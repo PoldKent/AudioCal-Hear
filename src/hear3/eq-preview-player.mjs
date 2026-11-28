@@ -41,36 +41,53 @@ function cascadeDbAt(filters,hz,rate){
  * neighbouring bands) and a constant pre-gain from the modelled peak.
  */
 export function planHear3PreviewFilters(rows,{sampleRateHz=HEAR3_PREVIEW_REFERENCE_RATE}={}){
- check(Array.isArray(rows)&&rows.length>=2&&rows.length<=31,'La curva debe tener de 2 a 31 bandas.');
+ check(Array.isArray(rows)&&rows.length>=2&&rows.length<=62,'La curva debe tener de 2 a 31 bandas por canal.');
  check(finite(sampleRateHz)&&sampleRateHz>=8000&&sampleRateHz<=384000,'Frecuencia de muestreo inválida.');
- let last=0;
+ // Rows may carry channel 'left' / 'right' (one curve per ear) or 'joint'.
+ const order=[],groups=new Map();
  for(const r of rows){
-  check(r&&finite(r.frequencyHz)&&r.frequencyHz>last&&r.frequencyHz>=20&&r.frequencyHz<=20000,
-   'Frecuencias de la curva inválidas.');
-  check(finite(r.gainDb)&&Math.abs(r.gainDb)<=12,'Ganancia fuera de rango.');
-  last=r.frequencyHz;
+  const channel=r?.channel??'joint';
+  check(['left','right','joint'].includes(channel),'Canal inválido.');
+  if(!groups.has(channel)){groups.set(channel,[]);order.push(channel);}
+  groups.get(channel).push(r);
  }
+ check(order.length===1||(order.length===2&&order[0]==='left'&&order[1]==='right'),
+  'Usa una curva común o una izquierda y otra derecha.');
  const nyquistSafe=sampleRateHz*0.45;
- const bands=rows.map((r,i)=>{
-  const left=rows[i-1],right=rows[i+1];
-  const spans=[left&&Math.log2(r.frequencyHz/left.frequencyHz),
-   right&&Math.log2(right.frequencyHz/r.frequencyHz)].filter(Boolean);
-  const octaves=spans.reduce((a,b)=>a+b,0)/spans.length;
-  return Object.freeze({frequencyHz:r.frequencyHz,gainDb:r.gainDb,q:Number(qForOctaves(octaves).toFixed(4)),
-   active:r.frequencyHz<nyquistSafe});
+ let peakDb=0,anyActive=false;
+ const channels=order.map(channel=>{
+  const list=groups.get(channel);
+  check(list.length>=2&&list.length<=31,'La curva debe tener de 2 a 31 bandas por canal.');
+  let last=0;
+  for(const r of list){
+   check(finite(r.frequencyHz)&&r.frequencyHz>last&&r.frequencyHz>=20&&r.frequencyHz<=20000,
+    'Frecuencias de la curva inválidas.');
+   check(finite(r.gainDb)&&Math.abs(r.gainDb)<=12,'Ganancia fuera de rango.');
+   last=r.frequencyHz;
+  }
+  const bands=list.map((r,i)=>{
+   const left=list[i-1],right=list[i+1];
+   const spans=[left&&Math.log2(r.frequencyHz/left.frequencyHz),
+    right&&Math.log2(right.frequencyHz/r.frequencyHz)].filter(Boolean);
+   const octaves=spans.reduce((a,b)=>a+b,0)/spans.length;
+   return Object.freeze({channel,frequencyHz:r.frequencyHz,gainDb:r.gainDb,
+    q:Number(qForOctaves(octaves).toFixed(4)),active:r.frequencyHz<nyquistSafe});
+  });
+  const modelled=bands.filter(b=>b.active&&b.gainDb!==0)
+   .map(b=>peakingCoefficients(b.frequencyHz,b.gainDb,b.q,sampleRateHz));
+  if(modelled.length){
+   anyActive=true;
+   const points=bands.map(b=>b.frequencyHz);
+   for(let i=0;i<=480;i++)points.push(20*(1000**(i/480))); // 20 Hz – 20 kHz, log grid
+   for(const hz of points)if(hz<sampleRateHz/2)peakDb=Math.max(peakDb,cascadeDbAt(modelled,hz,sampleRateHz));
+  }
+  return Object.freeze({channel,bands:Object.freeze(bands)});
  });
- const modelled=bands.filter(b=>b.active&&b.gainDb!==0)
-  .map(b=>peakingCoefficients(b.frequencyHz,b.gainDb,b.q,sampleRateHz));
- let peakDb=0;
- if(modelled.length){
-  const points=[...bands.map(b=>b.frequencyHz)];
-  for(let i=0;i<=480;i++)points.push(20*(1000**(i/480))); // 20 Hz – 20 kHz, log grid
-  for(const hz of points)if(hz<sampleRateHz/2)peakDb=Math.max(peakDb,cascadeDbAt(modelled,hz,sampleRateHz));
- }
- const need=modelled.length?Math.max(0,peakDb)+HEAR3_PREVIEW_GUARD_DB:0;
+ const need=anyActive?Math.max(0,peakDb)+HEAR3_PREVIEW_GUARD_DB:0;
  const preGainDb=need?-Math.ceil(need*4-1e-9)/4:0;
- return Object.freeze({bands:Object.freeze(bands),modelledPeakDb:Number(peakDb.toFixed(3)),
-  preGainDb,sampleRateHz});
+ return Object.freeze({channels:Object.freeze(channels),
+  bands:Object.freeze(channels.flatMap(c=>c.bands)),
+  stereo:channels.length===2,modelledPeakDb:Number(peakDb.toFixed(3)),preGainDb,sampleRateHz});
 }
 export function isHear3PreviewAudioFile(file){
  return Boolean(file)&&finite(file.size)&&file.size>0&&file.size<=HEAR3_PREVIEW_MAX_FILE_BYTES&&
@@ -105,13 +122,33 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   plan=planHear3PreviewFilters(rows,{sampleRateHz:finite(ctx.sampleRate)?ctx.sampleRate:HEAR3_PREVIEW_REFERENCE_RATE});
   const source=ctx.createMediaElementSource(audio);
   pre=ctx.createGain();
-  filters=plan.bands.map(()=>{const f=ctx.createBiquadFilter();f.type='peaking';return f;});
   source.connect(pre);
-  let node=pre;
-  for(const f of filters){node.connect(f);node=f;}
-  node.connect(ctx.destination);
+  const chain=(input,list,output,outIndex=0,inIndex=0)=>{
+   let node=input,first=true;
+   for(const _ of list){
+    const f=ctx.createBiquadFilter();f.type='peaking';filters.push(f);
+    if(first&&input.numberOfOutputs>1)node.connect(f,outIndex);else node.connect(f);
+    node=f;first=false;
+   }
+   if(output.numberOfInputs>1)node.connect(output,0,inIndex);else node.connect(output);
+  };
+  filters=[];
+  if(plan.stereo){
+   check(typeof ctx.createChannelSplitter==='function'&&typeof ctx.createChannelMerger==='function',
+    'Este navegador no permite escuchar la vista previa.');
+   // Mono songs are up-mixed so each ear receives its own curve.
+   pre.channelCount=2;pre.channelCountMode='explicit';pre.channelInterpretation='speakers';
+   const split=ctx.createChannelSplitter(2),merge=ctx.createChannelMerger(2);
+   pre.connect(split);
+   chain(split,plan.channels[0].bands,merge,0,0);
+   chain(split,plan.channels[1].bands,merge,1,1);
+   merge.connect(ctx.destination);
+  }else chain(pre,plan.bands,ctx.destination);
+  layout=signature(plan);
   applyGains();
  }
+ const signature=p=>p.channels.map(c=>c.channel+':'+c.bands.map(b=>b.frequencyHz).join(',')).join('|');
+ let layout='';
  return Object.freeze({
   loadFile(file){
    check(!disposed,'Vista previa cerrada.');
@@ -124,9 +161,9 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   },
   setEq(nextRows){
    check(Array.isArray(nextRows),'Curva inválida.');
-   const candidate=nextRows.map(r=>({frequencyHz:r.frequencyHz,gainDb:r.gainDb}));
+   const candidate=nextRows.map(r=>({channel:r.channel??'joint',frequencyHz:r.frequencyHz,gainDb:r.gainDb}));
    const nextPlan=planHear3PreviewFilters(candidate,{sampleRateHz:ctx&&finite(ctx.sampleRate)?ctx.sampleRate:HEAR3_PREVIEW_REFERENCE_RATE});
-   if(ctx&&nextPlan.bands.length!==filters.length){
+   if(ctx&&signature(nextPlan)!==layout){
     // Different band layout: rebuild on the next explicit play.
     audio.pause();state=url?'ready':'empty';
     void ctx.close?.();ctx=null;filters=[];pre=null;

@@ -1,0 +1,163 @@
+/**
+ * AudioCal Hear — HearID-style EQ: compare each tested frequency with a
+ * NORMAL-HEARING reference instead of the listener's own average.
+ *
+ * Hear has no calibrated output (dBFS ≠ dB SPL), so absolute loss cannot be
+ * known. We remove one common offset (the lower-quartile deviation of all
+ * reliable bands, across both ears) and compensate only the RELATIVE deviation from the
+ * ISO 226:2003 hearing-threshold shape. A listener whose thresholds follow the
+ * normal shape receives an almost flat curve; frequencies (or an ear) heard
+ * worse than that shape are boosted, frequencies heard better are reduced.
+ *
+ * Partial compensation (≈60 % of a deficit, 50 % of an excess) with device
+ * caps. Not a hearing test, diagnosis, SPL-safe or calibrated measurement,
+ * and never applied automatically.
+ */
+const check=(ok,message)=>{if(!ok)throw Error(message);};
+const finite=n=>typeof n==='number'&&Number.isFinite(n);
+const half=n=>Math.round(n*2)/2;
+export const HEAR3_REFERENCE_EQ_FORMAT='hear3-reference-hearing-eq-v1';
+export const HEAR3_REFERENCE_EQ_METHOD='iso226-relative-partial-compensation-v1';
+/** Device limits in dB (boost / cut). Speakers and cars stay gentler. */
+export const HEAR3_REFERENCE_EQ_LIMITS=Object.freeze({
+ headphones:Object.freeze({boostDb:12,cutDb:8}),
+ application:Object.freeze({boostDb:12,cutDb:8}),
+ interface:Object.freeze({boostDb:12,cutDb:8}),
+ speaker:Object.freeze({boostDb:8,cutDb:6}),
+ car:Object.freeze({boostDb:8,cutDb:6}),
+});
+export const HEAR3_REFERENCE_BOOST_RATIO=0.6;
+export const HEAR3_REFERENCE_CUT_RATIO=0.5;
+// ISO 226:2003 threshold of hearing (free field, dB SPL), 20 Hz–12.5 kHz.
+const ISO226_HZ=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,
+ 1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500];
+const ISO226_TF=[78.5,68.7,59.5,51.1,44.0,37.5,31.5,26.5,22.1,17.9,14.4,11.4,8.6,
+ 6.2,4.4,3.0,2.2,2.4,3.5,1.7,-1.3,-4.2,-6.0,-5.4,-1.5,6.0,12.6,13.9,12.3];
+// Above 12.5 kHz ISO 226 gives no value: a cautious 12 dB/octave rise is used
+// and flagged as an approximation (it limits treble boosts, not raises them).
+const EXTRAPOLATION_DB_PER_OCTAVE=12;
+export function hear3NormalThresholdDb(frequencyHz){
+ check(finite(frequencyHz)&&frequencyHz>=20&&frequencyHz<=20000,'Frecuencia fuera de 20–20000 Hz.');
+ if(frequencyHz>=12500)return ISO226_TF.at(-1)+EXTRAPOLATION_DB_PER_OCTAVE*Math.log2(frequencyHz/12500);
+ let i=ISO226_HZ.findIndex(f=>f>=frequencyHz);
+ if(ISO226_HZ[i]===frequencyHz)return ISO226_TF[i];
+ const share=Math.log(frequencyHz/ISO226_HZ[i-1])/Math.log(ISO226_HZ[i]/ISO226_HZ[i-1]);
+ return ISO226_TF[i-1]*(1-share)+ISO226_TF[i]*share;
+}
+function percentile(values,p){
+ const s=[...values].sort((a,b)=>a-b),pos=(s.length-1)*p,lo=Math.floor(pos),hi=Math.ceil(pos);
+ return s[lo]+(s[hi]-s[lo])*(pos-lo);
+}
+/** Share of best-heard reliable bands taken as "normal" (lower quartile). */
+export const HEAR3_REFERENCE_ANCHOR_PERCENTILE=0.25;
+/** Reads one completed ear (or joint) exam into per-band evidence. */
+function readEar(ear){
+ const {channel,examSnapshot:exam,sessionSnapshot:session,loudToneReports=[]}=ear??{};
+ check(['left','right','joint'].includes(channel),'Canal inválido.');
+ check(exam?.status==='completed'&&session?.status==='completed'&&exam.channel===channel&&
+  Array.isArray(exam.bands)&&exam.bands.length>=2&&exam.bands.length<=31,
+  'Cada oído necesita una prueba terminada.');
+ const range=session.authorizedDigitalRangeDbfs??exam.authorizedDigitalRangeDbfs;
+ check(range&&finite(range.minDbfs)&&finite(range.maxDbfs)&&range.minDbfs<range.maxDbfs,
+  'Falta el rango digital autorizado.');
+ const retired=new Set(session.invalidatedToneIds??[]);
+ const sessionTones=new Map((session.observations??[]).map(o=>[o.toneId,o]));
+ let previous=0;
+ const bands=exam.bands.map(band=>{
+  check(typeof band.id==='string'&&finite(band.frequencyHz)&&band.frequencyHz>previous&&
+   band.frequencyHz>=20&&band.frequencyHz<=20000,'Bandas inválidas o desordenadas.');
+  previous=band.frequencyHz;
+  const valid=(band.observations??[]).filter(o=>!retired.has(o.toneId));
+  for(const o of valid){
+   const logged=sessionTones.get(o.toneId);
+   check(logged&&logged.response===o.response&&logged.digitalLevelDbfs===o.digitalLevelDbfs&&
+    o.channel===channel&&o.frequencyHz===band.frequencyHz&&['heard','not-heard'].includes(o.response),
+    'Las respuestas no coinciden con el registro de audio.');
+  }
+  const heard=valid.filter(o=>o.response==='heard').map(o=>o.digitalLevelDbfs);
+  const missed=valid.filter(o=>o.response==='not-heard').map(o=>o.digitalLevelDbfs);
+  const quietestHeard=heard.length?Math.min(...heard):null;
+  const loudestMiss=missed.length?Math.max(...missed):null;
+  let kind='inconclusive',thresholdDbfs=null,width=null;
+  if(quietestHeard!==null&&loudestMiss!==null&&loudestMiss<quietestHeard&&
+   quietestHeard-loudestMiss<=12){
+   kind='bracket';thresholdDbfs=(quietestHeard+loudestMiss)/2;width=quietestHeard-loudestMiss;
+  }else if(quietestHeard!==null&&loudestMiss===null&&quietestHeard<=range.minDbfs+0.01){
+   kind='floor';thresholdDbfs=range.minDbfs;      // real threshold is at or below
+  }else if(loudestMiss!==null&&quietestHeard===null&&loudestMiss>=range.maxDbfs-0.01){
+   kind='ceiling';thresholdDbfs=range.maxDbfs;    // real threshold is above
+  }
+  return {bandId:band.id,frequencyHz:band.frequencyHz,kind,thresholdDbfs,width,
+   reference:hear3NormalThresholdDb(band.frequencyHz),observations:valid.length};
+ });
+ const loudIds=new Set();
+ for(const r of loudToneReports){
+  const tone=sessionTones.get(r?.toneId);
+  if(tone&&!retired.has(r.toneId)&&tone.response==='heard'&&tone.frequencyHz===r.frequencyHz)
+   loudIds.add(tone.frequencyHz);
+ }
+ return {channel,bands,loudFrequencies:loudIds};
+}
+/**
+ * ears: [{channel:'left'|'right'|'joint', examSnapshot, sessionSnapshot,
+ * loudToneReports}] — one joint exam, or left + right with the SAME bands.
+ */
+export function calculateHear3ReferenceEq({ears,deviceCategory='headphones'}={}){
+ check(Object.hasOwn(HEAR3_REFERENCE_EQ_LIMITS,deviceCategory),'Tipo de equipo desconocido.');
+ check(Array.isArray(ears)&&(ears.length===1||ears.length===2),'Se necesita uno o dos oídos.');
+ const read=ears.map(readEar);
+ if(read.length===2){
+  check(read[0].channel==='left'&&read[1].channel==='right','El orden debe ser izquierdo y derecho.');
+  check(read[0].bands.length===read[1].bands.length&&
+   read[0].bands.every((b,i)=>b.frequencyHz===read[1].bands[i].frequencyHz),
+   'Ambos oídos deben usar las mismas frecuencias.');
+ }else check(read[0].channel==='joint','Una sola curva requiere la prueba conjunta.');
+ const limits=HEAR3_REFERENCE_EQ_LIMITS[deviceCategory];
+ const reliable=read.flatMap(e=>e.bands.filter(b=>b.kind==='bracket'));
+ // The common offset absorbs unknown device sensitivity and volume. Like
+ // HearID, the best-heard frequencies (lower quartile of the deviations,
+ // across BOTH ears) are treated as normal: healthy bands stay near 0 dB and
+ // only what is heard worse is boosted.
+ const offset=reliable.length>=2?percentile(reliable.map(b=>b.thresholdDbfs-b.reference),
+  HEAR3_REFERENCE_ANCHOR_PERCENTILE):null;
+ const rows=read.flatMap(ear=>ear.bands.map(b=>{
+  let gainDb=0,source='neutral-inconclusive',confidence='none',deviationDb=null;
+  if(offset===null){
+   source='neutral-insufficient-coverage';
+  }else if(b.kind==='bracket'){
+   deviationDb=b.thresholdDbfs-b.reference-offset;
+   const reliability=b.width<=4?1:b.width<=8?0.85:0.7;
+   gainDb=(deviationDb>0?HEAR3_REFERENCE_BOOST_RATIO:HEAR3_REFERENCE_CUT_RATIO)*deviationDb*reliability;
+   source='reference-deviation';confidence=b.observations>=4?'medium':'low';
+  }else if(b.kind==='floor'){
+   // Heard even at the lowest level: at least this sensitive. Only a cut
+   // can be justified, and only by the guaranteed part of the difference.
+   deviationDb=b.thresholdDbfs-b.reference-offset;
+   gainDb=Math.min(0,HEAR3_REFERENCE_CUT_RATIO*deviationDb);
+   source='floor-bound';confidence='low';
+  }else if(b.kind==='ceiling'){
+   // Not heard even at the highest level: at least this much less sensitive.
+   // The boost is limited to half the device boost (equipment, fit or
+   // device range may explain the silence).
+   deviationDb=b.thresholdDbfs-b.reference-offset;
+   gainDb=Math.max(0,Math.min(limits.boostDb/2,HEAR3_REFERENCE_BOOST_RATIO*deviationDb));
+   source='ceiling-bound';confidence='low';
+  }
+  if(ear.loudFrequencies.has(b.frequencyHz)){
+   gainDb=Math.min(gainDb,-1);source='explicit-too-loud-attenuate';confidence='subjective-single-response';
+  }
+  gainDb=half(Math.max(-limits.cutDb,Math.min(limits.boostDb,gainDb)));
+  if(Object.is(gainDb,-0))gainDb=0;
+  return Object.freeze({channel:ear.channel,bandId:b.bandId,frequencyHz:b.frequencyHz,gainDb,source,
+   confidence,deviationDb:deviationDb===null?null:Number(deviationDb.toFixed(2)),
+   referenceExtrapolated:b.frequencyHz>12500});
+ }));
+ return Object.freeze({
+  format:HEAR3_REFERENCE_EQ_FORMAT,method:HEAR3_REFERENCE_EQ_METHOD,deviceCategory,
+  mode:read.length===2?'binaural':'joint',
+  limits,capDb:Math.max(limits.boostDb,limits.cutDb),
+  reliableBands:reliable.length,offsetDb:offset===null?null:Number(offset.toFixed(2)),
+  rows:Object.freeze(rows),
+  autoApplyAllowed:false,validatedForProduction:false,acousticCalibration:'not-established',
+ });
+}
