@@ -50,12 +50,14 @@ export function formatHear3ImmediateEq(review,{format='txt',title}={}){
  if(format==='txt')return [
   label(title,'AudioCal Hear · Mi ecualizador (no calibrado)'),
   review.warning,
-  ...review.rows.map(r=>r.frequencyHz+' Hz = '+signed(r.gainDb)+' dB'),
+  ...review.rows.map(r=>label(r.label,r.frequencyHz+' Hz')+' = '+signed(r.gainDb)+' dB'),
  ].join('\n')+'\n';
+ const perEar=review.rows.some(r=>r.channel==='left'||r.channel==='right');
  return [
-  'frecuencia_Hz,ganancia_dB,origen',
+  'frecuencia_Hz,ganancia_dB,origen'+(perEar?',canal':''),
   ...review.rows.map(r=>[r.frequencyHz,r.gainDb,
-   '"'+String(r.source??'provisional').replaceAll('"','""')+'"'].join(',')),
+   '"'+String(r.source??'provisional').replaceAll('"','""')+'"',
+   ...(perEar?[r.channel??'joint']:[])].join(',')),
   '"'+review.warning.replaceAll('"','""')+'"',
  ].join('\r\n')+'\r\n';
 }
@@ -63,7 +65,7 @@ export function paintHear3ImmediateEqPng(canvas,review,labels={}){
  check(canvas&&typeof canvas.getContext==='function','Canvas no disponible.');
  const rows=review.rows;
  check(rows?.length>=2&&rows.length<=31,'Curva EQ inválida.');
- canvas.width=Math.max(1000,rows.length*68+160);
+ canvas.width=Math.max(1000,rows.length*(rows.some(r=>String(r.label??'').length>9)?96:68)+160);
  canvas.height=480;
  const g=canvas.getContext('2d');
  check(g,'Canvas 2D no disponible.');
@@ -81,7 +83,7 @@ export function paintHear3ImmediateEqPng(canvas,review,labels={}){
   g.fillStyle=r.gainDb>=0?'#1888ae':'#ca8b27';
   g.fillRect(x,r.gainDb>=0?baseline-h:baseline,w,Math.max(2,h));
   g.font='12px system-ui';g.fillStyle='#122e42';
-  g.fillText(String(r.frequencyHz)+' Hz',x,baseline+30);
+  g.fillText(label(r.label,String(r.frequencyHz)+' Hz'),x,baseline+30);
   g.fillText(signed(r.gainDb)+' dB',x,r.gainDb>0?baseline-h-8:baseline+49);
  }
  g.font='14px system-ui';

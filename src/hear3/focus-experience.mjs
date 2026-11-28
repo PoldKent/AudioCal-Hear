@@ -6,14 +6,14 @@
  */
 import {createSweepPlan,planSweepConfirmations,frequencyAtSweepTime} from './sweep-planner.mjs';
 import {createSweepAudioRunner} from './sweep-audio-runner.mjs';
-import {proposeHear3ExperimentalListeningEq,summarizeHear3DigitalRangeCoverage} from './experimental-listening-eq.mjs';
+import {summarizeHear3DigitalRangeCoverage} from './experimental-listening-eq.mjs';
 import {createHear3EqPreviewPlayer} from './eq-preview-player.mjs';
+import {calculateHear3ReferenceEq} from './reference-hearing-eq.mjs';
 import {resolveHear3GraphicBandLayout} from './eq-band-layouts.mjs';
 import {inspectHear3AudioCapabilities} from './audio-capability-preflight.mjs';
 import {createHear3AdaptiveProgressStore} from './adaptive-progress-store.mjs';
 import {createHear3ResumableAdaptiveExam} from './resumable-adaptive-exam.mjs';
-import {calculateHear3BoundedJointEq} from './bounded-eq-engine.mjs';
-import {inspectHear3ImmediateEq,formatHear3ImmediateEq,paintHear3ImmediateEqPng} from './immediate-eq-result.mjs';
+import {formatHear3ImmediateEq,paintHear3ImmediateEqPng} from './immediate-eq-result.mjs';
 import {createHear3CatalogStore} from './catalog-backup-store.mjs';
 import {createHear3AdaptiveCatalogArchive} from './adaptive-catalog-archive.mjs';
 import {enableHear3Offline,disableHear3Offline,detectHear3OfflineSupport}
@@ -63,7 +63,26 @@ export function mountHearFocus({doc=document,env=window}={}){
    result=result.replaceAll('{'+name+'}',String(value));
   return result;
  };
- const store=createHear3AdaptiveProgressStore({profileId:HEAR_FOCUS_PROFILE_ID});
+ // HearID-style headphone test: left ear uses the main store (so every
+ // existing "unfinished test" tool still finds it); the right ear has its own.
+ const mainStore=createHear3AdaptiveProgressStore({profileId:HEAR_FOCUS_PROFILE_ID});
+ const rightStore=createHear3AdaptiveProgressStore({profileId:HEAR_FOCUS_PROFILE_ID+'-right'});
+ let store=mainStore,currentEar='joint',earMode='joint',examPlan=null,completedEars={},earSwitching=false;
+ const storeFor=ear=>ear==='right'?rightStore:mainStore;
+ const profileFor=ear=>ear==='right'?HEAR_FOCUS_PROFILE_ID+'-right':HEAR_FOCUS_PROFILE_ID;
+ function setEar(ear){currentEar=ear;store=storeFor(ear);}
+ const checkpointChannel=cp=>cp?.progress?.options?.channel??'joint';
+ function locateResume(){
+  const right=rightStore.load().checkpoint,main=mainStore.load().checkpoint;
+  if(right&&main&&checkpointChannel(main)==='left')
+   return {mode:'binaural',ear:'right',checkpoint:right,leftCheckpoint:main};
+  if(main&&checkpointChannel(main)==='left')
+   return main.progress?.phase==='completed'
+    ?{mode:'binaural',ear:'right',checkpoint:null,leftCheckpoint:main}
+    :{mode:'binaural',ear:'left',checkpoint:main};
+  if(main)return {mode:'joint',ear:'joint',checkpoint:main};
+  return null;
+ }
  // Only equipment category and declared EQ frequencies are remembered.
  // The verified tone checkpoint remains the source of truth for progression.
  const eqEquipmentKey='hear3:focus-equipment:v1';
@@ -89,6 +108,9 @@ export function mountHearFocus({doc=document,env=window}={}){
   }));}catch{}
  }
  restoreEquipment();
+ function syncEarPlan(){element('ear-plan-note').hidden=element('category').value!=='headphones'||
+  !inspectHear3AudioCapabilities(env).canAttemptIndependentDigitalChannels;}
+ syncEarPlan();
  const catalogStore=createHear3CatalogStore();
  let view='welcome',pendingRecovery=false,exam=null,eq=null,review=null;
  let levelCoverage=null,preview=null,previewStatus={key:'empty',values:{}};
@@ -213,7 +235,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    profileId:HEAR_FOCUS_PROFILE_ID,reports:loudReports,
   }));}catch{}
  }
- if(!store.load().checkpoint)clearLoud();
+ if(!mainStore.load().checkpoint&&!rightStore.load().checkpoint)clearLoud();
  const sweep=createSweepAudioRunner({
   onEnded:()=>{if(!disposed&&view==='sweep')void run(prepareTonesFromSweep);},
   onInterrupted:()=>{if(!disposed&&view==='sweep'){
@@ -297,14 +319,14 @@ export function mountHearFocus({doc=document,env=window}={}){
    heading?.focus({preventScroll:true});
   }
  }
- function readCheckpoint(){return store.load().checkpoint;}
+ function readCheckpoint(){return rightStore.load().checkpoint??mainStore.load().checkpoint;}
  function chooseBands(){
   const preset=element('bands').value;
   const custom=element('custom-bands').value;
   return buildHearFocusLayout({preset,custom});
  }
  function currentExamOptions(plan){
-  return {plan,profileId:HEAR_FOCUS_PROFILE_ID,
+  return {plan,profileId:profileFor(currentEar),channel:currentEar,
    ...hearFocusLimitsForLevel(initialLevel),
    initialDbfs:initialLevel,maxTrialsPerBand:7,coarseStepDb:6,
    durationSeconds:HEAR_FOCUS_TONE_DURATION_SECONDS,progressStore:store};
@@ -312,7 +334,43 @@ export function mountHearFocus({doc=document,env=window}={}){
  function createExam(plan){
   if(exam)throw Error('Esta prueba ya está en curso');
   exam=createHear3ResumableAdaptiveExam(currentExamOptions(plan));
+  examPlan=plan;
   return exam;
+ }
+ async function loadCompletedEar(ear,checkpoint){
+  // Reads a finished ear from its verified checkpoint without playing audio.
+  const previous=currentEar;setEar(ear);
+  const past=createHear3ResumableAdaptiveExam(currentExamOptions(checkpoint.plan));
+  try{
+   await past.recover({userInitiated:true});
+   if(past.snapshot().status!=='completed')throw Error('La prueba del oído izquierdo no está completa.');
+   if(past.getSession().status==='ready')past.finish();
+   completedEars[ear]={channel:ear,examSnapshot:past.snapshot(),sessionSnapshot:past.getSession(),
+    loudToneReports:past.getLoudToneReports?.()??[]};
+  }finally{await past.dispose();setEar(previous);}
+ }
+ async function completeEar(){
+  if(!exam||earSwitching)return false;
+  if(exam.snapshot().status!=='completed')return false;
+  if(exam.getSession().status==='ready')exam.finish();
+  if(earMode==='binaural'&&currentEar==='left'){
+   earSwitching=true;
+   try{
+    const session=exam.getSession();
+    completedEars.left={channel:'left',examSnapshot:exam.snapshot(),sessionSnapshot:session,
+     loudToneReports:verifiedLoudReports(session)};
+    const plan=examPlan;
+    await exam.dispose();exam=null;
+    // Tone IDs restart per ear: never mix discomfort marks between ears.
+    clearLoud();
+    setEar('right');
+    createExam(plan);
+    go('tones');
+   }finally{earSwitching=false;}
+   render();
+   return true;
+  }
+  return buildEq();
  }
  function editMsg(key,values={}){
   const lang=doc.documentElement.lang?.split('-')[0]||'es';
@@ -332,8 +390,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    const value=eqReason(row);
    if(labels[i]&&labels[i].textContent!==value)labels[i].textContent=value;
   });
-  output('eq-quality',msg('eqSummary',{
-   cap:eq.capDb,
+  output('eq-quality',msg('eqSummaryRef',{
+   boost:eq.limits.boostDb,cut:eq.limits.cutDb,
    up:review.rows.filter(r=>r.gainDb>0).length,
    down:review.rows.filter(r=>r.gainDb<0).length,
    flat:review.rows.filter(r=>r.gainDb===0).length,
@@ -414,23 +472,34 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!exam)return false;
   const state=exam.snapshot(),session=exam.getSession();
   if(state.status!=='completed'||session.status!=='completed')return false;
-  const base=calculateHear3BoundedJointEq({
-   examSnapshot:state,sessionSnapshot:session,
-   deviceCategory:element('category').value,
-  });
-  // All three perceptions affect a bounded hypothesis, never raw hardware.
-  const draft=proposeHear3ExperimentalListeningEq({
-   baseEq:base,examSnapshot:state,sessionSnapshot:session,
-   loudToneReports:verifiedLoudReports(session),
-  });
-  levelCoverage=summarizeHear3DigitalRangeCoverage({examSnapshot:state,sessionSnapshot:session});
-  originalReview=inspectHear3ImmediateEq(draft);eq=draft;
+  const current={channel:currentEar,examSnapshot:state,sessionSnapshot:session,
+   loudToneReports:verifiedLoudReports(session)};
+  if(earMode==='binaural'&&!completedEars.left)throw Error('Falta la prueba del oído izquierdo.');
+  const ears=earMode==='binaural'?[completedEars.left,current]:[current];
+  const category=earMode==='binaural'?'headphones':element('category').value;
+  // HearID-style: deviation from a normal-hearing reference, per ear.
+  const draft=calculateHear3ReferenceEq({ears,deviceCategory:category});
+  const floorHeard=ears.flatMap(e=>summarizeHear3DigitalRangeCoverage(e).floorHeard);
+  const ceilingBoosts=draft.rows.filter(r=>r.source==='ceiling-bound'&&r.gainDb>0);
+  levelCoverage=Object.freeze({total:draft.rows.length,floorHeard,
+   ceilingMissed:ceilingBoosts.map(r=>r.frequencyHz),
+   advice:floorHeard.length>=2&&draft.reliableBands<draft.rows.length/2?'volume-too-high':
+    ceilingBoosts.length>=2?'not-heard-at-ceiling':null,
+   minDbfs:session.authorizedDigitalRangeDbfs.minDbfs});
+  originalReview=Object.freeze({rows:draft.rows,capDb:draft.capDb,limits:draft.limits,
+   mode:draft.mode,warning:msg('copyCaution')});
+  eq=draft;
   eqHistory=createHear3EqEditHistory({initial:originalReview.rows.map(r=>r.gainDb),capDb:originalReview.capDb});
   element('eq-edit-options').open=false;
   createEqEditControls();
   syncEqEdits();
   go('result');return true;
  }
+ function labelFor(row){
+  const ear=row.channel==='left'?msg('earShortLeft')+' · ':row.channel==='right'?msg('earShortRight')+' · ':'';
+  return ear+row.frequencyHz+' Hz';
+ }
+ const labelledRows=()=>review.rows.map(r=>({...r,label:labelFor(r)}));
  function renderEqGraph(){
   const graph=element('eq-graph');
   graph.replaceChildren(...review.rows.map(row=>{
@@ -444,7 +513,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    bar.style.top=row.gainDb>=0?(80-height)+'px':'80px';
    area.append(zero,bar);
    const hz=doc.createElement('small');hz.className='eq-graph-frequency';
-   hz.textContent=row.frequencyHz+' Hz';
+   hz.textContent=labelFor(row);
+   cell.dataset.channel=row.channel??'joint';
    const db=doc.createElement('small');db.className='eq-graph-gain';
    db.textContent=formatHearFocusGain(row.gainDb);
    cell.append(area,db,hz);
@@ -456,7 +526,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    section.className='eq-row';
    section.dataset.direction=row.gainDb>0?'up':row.gainDb<0?'down':'neutral';
    const hz=doc.createElement('span');hz.className='hz';
-   hz.textContent=row.frequencyHz+' Hz';
+   hz.textContent=labelFor(row);
+   section.dataset.channel=row.channel??'joint';
    const reason=doc.createElement('small');
    reason.className='eq-reason';
    reason.textContent=eqReason(row);
@@ -482,9 +553,10 @@ export function mountHearFocus({doc=document,env=window}={}){
   container.replaceChildren(...originalReview.rows.map((r,i)=>{
    const row=doc.createElement('div');row.className='eq-edit-band';
    const id='focus-edit-band-'+i;
-   const label=doc.createElement('label');label.htmlFor=id;label.textContent=r.frequencyHz+' Hz';
+   const label=doc.createElement('label');label.htmlFor=id;label.textContent=labelFor(r);
    const input=doc.createElement('input');input.type='range';input.id=id;
-   input.min=String(-originalReview.capDb);input.max=String(originalReview.capDb);input.step='0.5';
+   input.min=String(-(originalReview.limits?.cutDb??originalReview.capDb));
+   input.max=String(originalReview.limits?.boostDb??originalReview.capDb);input.step='0.5';
    input.dataset.testid=id;input.value=String(r.gainDb);
    const value=doc.createElement('span');value.className='eq-edit-value';
    const reset=doc.createElement('button');reset.type='button';reset.className='small-action';
@@ -507,7 +579,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   const disabled=Boolean(saveResultId);
   [...element('focus-edit-bands').children].forEach((row,i)=>{
    const [label,input,value,reset]=row.children;
-   const hz=originalReview.rows[i].frequencyHz;
+   const hz=labelFor(originalReview.rows[i]).replace(/ Hz$/,'');
    input.value=String(values[i]);input.disabled=disabled;
    input.setAttribute('aria-label',editMsg('gainLabel',{hz}));
    input.setAttribute('aria-valuetext',formatHearFocusGain(values[i]));
@@ -602,6 +674,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  async function resetProgress(){
   if(!readCheckpoint())throw Error('No encontramos una prueba anterior para eliminar.');
+  if(!exam){const resume=locateResume();if(resume)setEar(resume.ear==='right'&&!resume.checkpoint?'left':resume.ear);}
   const wasResult=view==='result';
   if(!env.confirm(wasResult
    ?'¿Hacer otra prueba? Se descartará la sesión actual y el EQ no guardado. Los resultados que ya guardaste permanecerán intactos.'
@@ -613,6 +686,11 @@ export function mountHearFocus({doc=document,env=window}={}){
    exam=null;
   }else outcome=store.clear({confirmed:true});
   if(!outcome.cleared)throw Error('No pudimos verificar que el progreso anterior se haya eliminado.');
+  for(const other of [mainStore,rightStore]){
+   if(other!==store&&other.load().checkpoint&&!other.clear({confirmed:true}).cleared)
+    throw Error('No pudimos verificar que el progreso anterior se haya eliminado.');
+  }
+  completedEars={};earMode='joint';setEar('joint');
   pendingRecovery=false;eq=null;review=null;eqHistory=null;originalReview=null;levelCoverage=null;
   stopPreview();
   resetReference();referenceBlocked=false;initialLevel=-60;element('start-level').value='-60';element('start-level-options').hidden=false;
@@ -639,19 +717,32 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   if(pendingRecovery){
    if(!exam){
-    const existing=readCheckpoint();
-    if(!existing)throw Error('No encontramos una prueba anterior recuperable.');
+    const resume=locateResume();
+    if(!resume)throw Error('No encontramos una prueba anterior recuperable.');
+    const existing=resume.checkpoint??resume.leftCheckpoint;
     const savedLevel=existing.progress?.options?.initialDbfs;
     if(!HEAR_FOCUS_START_LEVELS.includes(savedLevel))throw Error('Invalid saved initial digital level');
     initialLevel=savedLevel;
-    // Completed data remains viewable without any elevated audio permission.
-    if(existing.audioSession?.status!=='completed'&&!checkElevatedReference())return;
-    createExam(existing.plan);
-    await exam.recover({userInitiated:true});
-    // One-time migration from older tab-only discomfort reports: the
-    // checkpoint strictly validates them against the restored audio log.
-    for(const report of loudReports){
-     try{exam.rememberLoudTone(report);}catch{/* invalid legacy hints are ignored */}
+    earMode=resume.mode;
+    if(earMode==='binaural')element('category').value='headphones';
+    if(resume.ear==='right'&&!completedEars.left)await loadCompletedEar('left',resume.leftCheckpoint);
+    setEar(resume.ear);
+    if(resume.checkpoint){
+     // Completed data remains viewable without any elevated audio permission.
+     if(existing.audioSession?.status!=='completed'&&!checkElevatedReference())return;
+     createExam(existing.plan);
+     await exam.recover({userInitiated:true});
+     // One-time migration from older tab-only discomfort reports: the
+     // checkpoint strictly validates them against the restored audio log.
+     for(const report of loudReports){
+      try{exam.rememberLoudTone(report);}catch{/* invalid legacy hints are ignored */}
+     }
+    }else{
+     // Left ear finished; the right ear starts silently with the same bands.
+     if(!checkElevatedReference())return;
+     clearLoud();
+     createExam(resume.leftCheckpoint.plan);
+     go('tones');return;
     }
    }
    // Recover only for a newly opened page. A still-live paused exam must
@@ -665,7 +756,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    }
    if(exam.snapshot().status==='completed'){
     if(exam.getSession().status==='ready')exam.finish();
-    if(buildEq())return;
+    if(await completeEar())return;
    }
    go('tones');return;
   }
@@ -678,6 +769,12 @@ export function mountHearFocus({doc=document,env=window}={}){
   bands=chooseBands();
   rememberEquipment();
   clearLoud();
+  // HearID-style: headphones are tested ear by ear (left, then right).
+  completedEars={};
+  // Without a stereo panner each ear cannot be isolated: fall back to one curve.
+  earMode=element('category').value==='headphones'&&preflight.canAttemptIndependentDigitalChannels
+   ?'binaural':'joint';
+  setEar(earMode==='binaural'?'left':'joint');
   sweepPlan=createSweepPlan({
    minHz:bands[0].frequencyHz,maxHz:bands.at(-1).frequencyHz,
    durationSeconds:20,
@@ -724,7 +821,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   if(status==='completed'){
    if(exam.getSession().status==='ready')exam.finish();
-   buildEq();return;
+   await completeEar();return;
   }
   if(status!=='ready')return;
   const started=await exam.playNext({userInitiated:true});
@@ -742,7 +839,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   const state=exam.snapshot();
   if(state.status==='completed'){
-   exam.finish();buildEq();return;
+   exam.finish();return completeEar();
   }
   if(response==='too-loud'&&initialLevel===-12){
    referenceBlocked=true;resetReference();
@@ -824,7 +921,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  async function copyEq(){
   if(!review)throw Error('No hay ajustes que copiar.');
-  const content=formatHear3ImmediateEq(review,{format:'txt',title:msg('copyTitle')});
+  const content=formatHear3ImmediateEq({...review,rows:labelledRows()},{format:'txt',title:msg('copyTitle')});
   if(!env.navigator?.clipboard?.writeText){
    // Clipboard APIs may be unavailable in an insecure/restricted context:
    // never claim success. TXT download remains available.
@@ -842,7 +939,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  function downloadEq(format='txt'){
   if(!review)throw Error('Primero termina la prueba.');
   if(format==='png'){
-   const canvas=paintHear3ImmediateEqPng(doc.createElement('canvas'),review,{
+   const canvas=paintHear3ImmediateEqPng(doc.createElement('canvas'),{...review,rows:labelledRows()},{
     title:msg('pngTitle'),subtitle:msg('pngSubtitle'),units:msg('pngUnits'),verify:msg('pngVerify')});
    const a=doc.createElement('a');
    a.href=canvas.toDataURL('image/png');
@@ -851,7 +948,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    return;
   }
   if(!['txt','csv'].includes(format))throw Error('Formato de descarga desconocido.');
-  const content=formatHear3ImmediateEq(review,{format,title:msg('copyTitle')});
+  const content=formatHear3ImmediateEq({...review,rows:labelledRows()},{format,title:msg('copyTitle')});
   downloadBlob(new Blob([content],{type:format==='csv'?
    'text/csv;charset=utf-8':'text/plain;charset=utf-8'}),
    'hear-ecualizador-experimental.'+format);
@@ -913,14 +1010,18 @@ export function mountHearFocus({doc=document,env=window}={}){
    }
   }
   if(view==='result'&&exam){
-   updateCorrectionOptions('result',exam.snapshot().reviewableBands);
+   updateCorrectionOptions('result',earMode==='binaural'?[]:exam.snapshot().reviewableBands);
   }
   if(view==='tones'&&exam){
    const state=exam.snapshot();
    if(state.status==='completed'){
-    if(exam.getSession().status==='completed'){buildEq();return;}
-    if(!starting){exam.finish();buildEq();return;}
+    if(!starting&&!earSwitching)void run(completeEar);
+    return;
    }
+   const ear=element('tone-ear');
+   ear.hidden=earMode!=='binaural';
+   if(earMode==='binaural')output('tone-ear',msg(currentEar==='left'?'earLeftStep':
+    (state.completedBands===0&&state.status==='ready'?'earSwitch':'earRightStep')));
    updateCorrectionOptions('tone',state.reviewableBands);
    // During selective correction, completedBands is not the same as the
    // position of the selected frequency: later bands remain verified.
@@ -1000,6 +1101,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('focus-edit-undo',()=>{if(!saveResultId&&eqHistory){eqHistory.undo();syncEqEdits();}});
  listen('focus-edit-redo',()=>{if(!saveResultId&&eqHistory){eqHistory.redo();syncEqEdits();}});
  listen('focus-edit-restore',()=>{if(!saveResultId&&eqHistory){eqHistory.restoreAll();syncEqEdits();}});
+ element('category').addEventListener('change',syncEarPlan);
  element('category').addEventListener('change',()=>{if(wantsElevated()){resetReference();element('volume-ok').checked=false;renderReference();}});
  element('bands').addEventListener('change',()=>{
   const custom=element('bands').value==='custom';
