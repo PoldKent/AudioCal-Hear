@@ -11,6 +11,7 @@ Hear 3 is an **experimental** static audio-personalization web app hosted on Git
 - **Automatic in-progress recovery:** during the sweep and individual tones, Hear may maintain a checkpoint in your browser's local storage (falling back to tab-session storage when needed). This can include your declared device/EQ format, tone frequencies and digital levels, responses, recovery state, an immutable audit of retired answers and **“Too loud”** reports bound to verified tones. It allows a test to resume **without autoplay**. The checkpoint can exist before you choose to save a final EQ.
 - **My EQs (optional):** only when you press “Save to My EQs” does Hear store, in this browser, the name you choose, the device type, and the curve's frequencies and values. Your tone answers are not stored there. Results saved with earlier versions appear in “My EQs” without changing the original copy.
 - **Preferences:** language, theme, device category and band layout can be remembered in the browser. Legacy loudness marks may remain in tab-session storage until cleared.
+- **Microphone (optional):** only if you press “Measure noise” or enable “Watch the noise” does the browser ask for microphone permission. Sound is analysed in memory (levels per band) and never recorded, stored or sent. The microphone closes when the measurement ends, when the test stops or when you leave.
 - **Offline copy retired:** if you enabled offline use in an earlier version, Hear removes that copy automatically the next time you open the page.
 
 Browser storage is not encrypted.

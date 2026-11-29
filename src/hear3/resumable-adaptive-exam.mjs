@@ -168,7 +168,7 @@ export function createHear3ResumableAdaptiveExam({
    if(JSON.stringify(bundle())!==before){touched=true;attemptSave();}
   }
  }
- function answer(response){return update(()=>exam.answer(response));}
+ function answer(response,options){return update(()=>exam.answer(response,options));}
  function retakePreviousBand(args){return update(()=>{
   const result=exam.retakePreviousBand(args);
   retireLoudReports();return result;

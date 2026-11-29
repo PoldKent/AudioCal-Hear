@@ -52,6 +52,19 @@
      <p class="tiny" data-hear-i18n="focus.ui.categoryTip">Usa solo las frecuencias reales que muestra tu ecualizador. No se detecta el hardware automáticamente.</p>
     </details>
    </fieldset>
+   <details id="effects-tips" class="quiet-options effects-tips" data-testid="focus-effects-tips">
+    <summary data-hear-i18n="focus.fx.summary">Antes de empezar: apaga los efectos de sonido</summary>
+    <ul id="effects-list"></ul>
+   </details>
+   <fieldset id="noise-check" class="quiet-options noise-check" data-testid="focus-noise">
+    <legend data-hear-i18n="focus.noise.title">Ruido del ambiente (opcional)</legend>
+    <p class="tiny" data-hear-i18n="focus.noise.lead">Mide 5 segundos de ruido con el micrófono. No se graba ni se envía nada.</p>
+    <button id="noise-measure" class="small-action" type="button" data-testid="focus-noise-measure" data-hear-i18n="focus.noise.measure">Medir el ruido</button>
+    <meter id="noise-meter" min="-100" max="-30" low="-72" high="-60" optimum="-95" value="-100" hidden aria-hidden="true"></meter>
+    <p id="noise-result" class="inline-hint" role="status" aria-live="polite" data-testid="focus-noise-result"></p>
+    <label id="noise-watch-label" class="noise-watch" hidden><input id="noise-watch" type="checkbox" data-testid="focus-noise-watch"> <span data-hear-i18n="focus.noise.watch">Vigilar el ruido durante la prueba y repetir un tono si hubo ruido</span></label>
+    <p id="noise-watch-note" class="tiny" hidden data-hear-i18n="focus.noise.bluetooth">Con auriculares Bluetooth no actives la vigilancia: el micrófono puede cambiar el audio a «manos libres».</p>
+   </fieldset>
    <fieldset id="start-level-options" class="quiet-options" style="margin:16px auto;border:1px solid var(--outline);border-radius:14px;padding:12px 16px">
     <legend data-hear-i18n="focus.level.title">Nivel digital inicial</legend>
     <label for="start-level" data-hear-i18n="focus.level.choose">Selecciona el nivel antes de comenzar</label>
@@ -115,6 +128,7 @@
    </div>
    <progress id="tone-time-progress" class="time-progress" max="3000" value="0" data-testid="focus-tone-timer" aria-label="Tiempo visual estimado del tono" data-hear-i18n-aria-label="focus.ui.ariaTone"></progress>
    <p class="tiny level-explainer" data-hear-i18n="focus.ui.levelExplainer">dBFS es el nivel de la señal digital, no mide el volumen físico ni la presión acústica.</p>
+   <p id="tone-feedback" class="inline-hint" role="status" aria-live="polite" data-testid="focus-tone-feedback"></p>
    <button id="tone-play" class="primary main-cta" type="button" data-testid="focus-tone-play">Escuchar tono <span aria-hidden="true">▶</span></button>
    <div class="answers perceptual-answers" id="tone-answers" hidden>
     <button type="button" class="answer positive" id="tone-yes" data-hear-i18n="focus.tones.yes" data-testid="focus-tone-yes">Lo escucho bien</button>

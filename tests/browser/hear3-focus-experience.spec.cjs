@@ -56,7 +56,7 @@ test('new Hear has one principal action, no visible dashboard, no autoplay and h
  await expect(page.getByTestId('focus-ready')).toBeVisible();
  await expect(page.getByTestId('focus-welcome')).toBeHidden();
  await page.getByTestId('focus-confirm').click();
- await expect(page.getByRole('status')).toContainText('Marca la confirmación');
+ await expect(page.locator('#ready-hint')).toContainText('Marca la confirmación');
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(0);
 });
 

@@ -13,6 +13,9 @@ import {estimateHear3Threshold,chooseHear3NextLevel,isHear3ThresholdSettled,
   estimateHear3FalseYesRate} from './threshold-estimator.mjs';
 // Silent catch trial position within a band (after 2–4 real answers),
 // derived from the band id so a recovered exam schedules the same trial.
+// A "not heard" answer during a burst of room noise is repeated at most
+// this many times per frequency (then the answer counts as given).
+export const HEAR3_MAX_NOISE_DISCARDS=3;
 const catchSlot=id=>2+[...id].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%3;
 
 export function createHear3AdaptiveDiscreteExam({
@@ -61,7 +64,7 @@ export function createHear3AdaptiveDiscreteExam({
     return {id:b.id,frequencyHz:b.frequencyHz,observations:[],
       status:'pending',intervalDbfs:null,confidence:'inconclusive',
       verificationAsked:false,reviewedOnce:false,
-      ...(bayesian?{estimate:null,catchAsked:false}:{})};
+      ...(bayesian?{estimate:null,catchAsked:false,noiseDiscards:0}:{})};
   });
   let position=0,sequence=0,phase='ready',nextDbfs=initialDbfs;
   let activeTone=null,requestEpoch=0,contradiction=null,nextCatch=false;
@@ -150,9 +153,12 @@ export function createHear3AdaptiveDiscreteExam({
         (b.reviewedOnce===undefined||typeof b.reviewedOnce==='boolean')&&
         ['inconclusive','low','medium','high'].includes(b.confidence)&&
         Array.isArray(b.observations)&&
-        b.observations.filter(o=>!o?.catchTrial).length<=maxTrialsPerBand*(b.reviewedOnce===true?2:1)&&
+        b.observations.filter(o=>!o?.catchTrial).length<=maxTrialsPerBand*(b.reviewedOnce===true?2:1)+
+          (bayesian?HEAR3_MAX_NOISE_DISCARDS:0)&&
         b.observations.filter(o=>o?.catchTrial).length<=(b.reviewedOnce===true?2:1)&&
-        (!bayesian||(typeof b.catchAsked==='boolean'&&(b.estimate===null||(typeof b.estimate==='object'&&
+        (!bayesian||(typeof b.catchAsked==='boolean'&&
+          (b.noiseDiscards===undefined||(Number.isInteger(b.noiseDiscards)&&b.noiseDiscards>=0&&
+            b.noiseDiscards<=HEAR3_MAX_NOISE_DISCARDS))&&(b.estimate===null||(typeof b.estimate==='object'&&
           finite(b.estimate.thresholdDbfs)&&finite(b.estimate.sdDbfs))))),
         'Invalid saved band status or observations');
       // Band coverage/order were verified together before this loop.
@@ -314,7 +320,7 @@ export function createHear3AdaptiveDiscreteExam({
     band.reviewedOnce=true;band.status='pending';
     band.intervalDbfs=null;band.confidence='inconclusive';
     band.verificationAsked=false;
-    if(bayesian){band.estimate=null;band.catchAsked=false;}
+    if(bayesian){band.estimate=null;band.catchAsked=false;band.noiseDiscards=0;}
     position=index;phase='ready';nextDbfs=initialDbfs;nextCatch=false;
     contradiction=null;activeTone=null;requestEpoch++;
     return snapshot();
@@ -352,7 +358,7 @@ export function createHear3AdaptiveDiscreteExam({
     band.intervalDbfs=null;
     band.confidence='inconclusive';
     band.verificationAsked=false;
-    if(bayesian){band.estimate=null;band.catchAsked=false;}
+    if(bayesian){band.estimate=null;band.catchAsked=false;band.noiseDiscards=0;}
     position=selected.index;
     phase='ready';
     nextDbfs=initialDbfs;
@@ -513,7 +519,7 @@ export function createHear3AdaptiveDiscreteExam({
     }
   }
 
-  function answer(response){
+  function answer(response,{maskedByNoise=false}={}){
     check(phase==='playing'&&activeTone,'No verified planned tone is playing');
     check(['heard','not-heard'].includes(response),'Invalid response');
     const expected=activeTone;
@@ -536,8 +542,18 @@ export function createHear3AdaptiveDiscreteExam({
       throw Error('Unverified or duplicate tone observation');
     }
     taken.add(recorded.toneId);
-    bands[position].observations.push(clone(recorded));
+    const band=bands[position];
+    band.observations.push(clone(recorded));
     activeTone=null;phase='ready';
+    // Room noise during a real tone answered "not heard": the answer may
+    // only mean the tone was masked. It is kept in the audit log but
+    // retired, and the same level is offered again.
+    if(bayesian&&maskedByNoise===true&&response==='not-heard'&&!recorded.catchTrial&&
+      (band.noiseDiscards??0)<HEAR3_MAX_NOISE_DISCARDS){
+      sessionController.invalidateReviewedTones({toneIds:[recorded.toneId],userConfirmed:true});
+      band.noiseDiscards=(band.noiseDiscards??0)+1;
+      return {...snapshot(),repeatedForNoise:true};
+    }
     planAfterAnswer();
     return snapshot();
   }
