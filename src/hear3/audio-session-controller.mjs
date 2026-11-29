@@ -52,10 +52,11 @@ export function createHear3AudioSession({
     return JSON.parse(JSON.stringify(session));
   }
 
-  async function startTone({ toneId, frequencyHz, digitalLevelDbfs, channel = 'joint', durationSeconds = 5 }) {
+  async function startTone({ toneId, frequencyHz, digitalLevelDbfs, channel = 'joint', durationSeconds = 5,
+    catchTrial = false, pulsed = false }) {
     assertLive();
     const next = transitionSession(session, {
-      type: 'START_TONE', toneId, frequencyHz, digitalLevelDbfs, channel,
+      type: 'START_TONE', toneId, frequencyHz, digitalLevelDbfs, channel, catchTrial,
     });
     session = next;
     audibleToneId = null;
@@ -63,6 +64,7 @@ export function createHear3AudioSession({
     try {
       const result = await adapter.playTone({
         toneId, frequencyHz, digitalLevelDbfs, channel, durationSeconds,
+        ...(catchTrial ? { silent: true } : {}), ...(pulsed ? { pulsed: true } : {}),
         authorizedDigitalRangeDbfs: session.authorizedDigitalRangeDbfs,
       });
       if (disposed || request !== epoch || session.status !== 'playing' || session.currentTone?.toneId !== toneId) {

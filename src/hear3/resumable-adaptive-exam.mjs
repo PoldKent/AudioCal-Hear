@@ -14,13 +14,15 @@ const clone=value=>JSON.parse(JSON.stringify(value));
 export function createHear3ResumableAdaptiveExam({
  plan,profileId,minDbfs,maxDbfs,routeId=null,adapterFactory,
  initialDbfs=-60,maxTrialsPerBand=7,coarseStepDb=6,durationSeconds=3,channel='joint',
+ strategy='bracket',targetSdDb=3,minTrialsPerBand=3,catchTrials=false,pulsed=false,
  progressStore=null,
 }={}){
  const store=progressStore??createHear3AdaptiveProgressStore({profileId});
  check(store&&typeof store.load==='function'&&typeof store.save==='function'&&
   typeof store.exportBackup==='function','Invalid adaptive progress store');
  const options={profileId,minDbfs,maxDbfs,routeId,adapterFactory};
- const examOptions={plan,initialDbfs,maxTrialsPerBand,coarseStepDb,durationSeconds,channel};
+ const examOptions={plan,initialDbfs,maxTrialsPerBand,coarseStepDb,durationSeconds,channel,
+  strategy,targetSdDb,minTrialsPerBand,catchTrials,pulsed};
  let controller=createHear3AudioSession(options);
  let exam=createHear3AdaptiveDiscreteExam({...examOptions,sessionController:controller});
  let touched=false,disposed=false;
@@ -32,7 +34,7 @@ export function createHear3ResumableAdaptiveExam({
   check(input.length<=64,'Too many sound discomfort records');
   const retired=new Set(session.invalidatedToneIds??[]);
   const heard=new Map(session.observations
-   .filter(o=>o.response==='heard'&&!retired.has(o.toneId))
+   .filter(o=>o.response==='heard'&&!o.catchTrial&&!retired.has(o.toneId))
    .map(o=>[o.toneId,o]));
   const seen=new Set();
   for(const report of input){

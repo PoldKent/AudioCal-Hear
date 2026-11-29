@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — nuevo motor de medición (entrega 1 del plan de precisión) · 2026-11-29
+
+- Cada frecuencia ya no se mide con "subir/bajar 6 dB y partir a la mitad". Ahora un **estimador bayesiano** (tipo Psi) guarda la probabilidad de dónde está tu umbral, elige el siguiente tono donde más información aporta y entrega el umbral con su margen de error.
+- **Tonos pulsados** (250 ms encendido / 150 ms apagado): se distinguen mejor de un zumbido o del ruido de fondo.
+- **Pruebas de control silenciosas**: una por frecuencia. Si alguien responde "lo escucho" cuando no sonó nada, la app lo tiene en cuenta en el cálculo.
+- El EQ usa todas tus respuestas, no solo dos: una respuesta suelta equivocada ya no deja la banda sin resultado ni mueve mucho el valor.
+- En simulación con oyentes virtuales (`node tools/simulate-threshold-precision.mjs`): las bandas sin resultado bajan de ≈40 % a menos de 2 %, el error típico por frecuencia queda en ≈3 dB y dos pruebas de la misma persona difieren ≈4 dB, con la misma cantidad de tonos que antes.
+- Las pruebas a medias guardadas antes de esta versión deben empezarse de nuevo.
+
 ## Hear 3 — resultado más claro, guía paso a paso y «Mis EQ» · 2026-11-29
 
 - Nuevo botón principal en el resultado: **«Aplicar en mi ecualizador paso a paso»**. Muestra una banda por pantalla (frecuencia grande, valor, un control que indica hacia dónde moverlo y la instrucción «Sube/Baja este control a…»), con Anterior / Listo, siguiente y una pantalla final. Pensado para copiar los valores a mano en un ecualizador físico o en una app.

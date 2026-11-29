@@ -21,6 +21,11 @@ import {createWebAudioToneAdapter} from './web-audio-adapter.mjs';
 
 export const HEAR_FOCUS_PROFILE_ID='hear3-integrated-pilot';
 export const HEAR_FOCUS_LIMITS=Object.freeze({minDbfs:-80,maxDbfs:-42});
+// Bayesian threshold search with pulsed tones and silent catch trials.
+// In simulation: ±3 dB per frequency, two tests differ by ≈4 dB (SD), and
+// almost no band is left without a result (the old bracket left ≈40 %).
+export const HEAR_FOCUS_THRESHOLD_OPTIONS=Object.freeze({strategy:'bayesian',
+ maxTrialsPerBand:8,minTrialsPerBand:3,targetSdDb:3,catchTrials:true,pulsed:true,coarseStepDb:6});
 export const HEAR_FOCUS_TONE_DURATION_SECONDS=3;
 export const HEAR_FOCUS_START_LEVELS=Object.freeze([-60,-54,-48,-12]);
 export const HEAR_FOCUS_REFERENCE_STEPS=Object.freeze([-60,-54,-48,-42,-36,-30,-24,-18,-12]);
@@ -233,6 +238,17 @@ export function mountHearFocus({doc=document,env=window}={}){
    profileId:HEAR_FOCUS_PROFILE_ID,reports:loudReports,
   }));}catch{}
  }
+ // A test saved by an older measurement engine cannot be continued with the
+ // new one (its answers were chosen differently): start it again cleanly.
+ let retiredOldProgress=false;
+ for(const old of [mainStore,rightStore]){
+  try{
+   const saved=old.load().checkpoint;
+   if(saved&&saved.progress?.options?.strategy!==HEAR_FOCUS_THRESHOLD_OPTIONS.strategy){
+    old.clear({confirmed:true});retiredOldProgress=true;
+   }
+  }catch{/* unreadable progress is handled by the normal recovery checks */}
+ }
  if(!mainStore.load().checkpoint&&!rightStore.load().checkpoint)clearLoud();
  const sweep=createSweepAudioRunner({
   onEnded:()=>{if(!disposed&&view==='sweep')void run(prepareTonesFromSweep);},
@@ -310,8 +326,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  function currentExamOptions(plan){
   return {plan,profileId:profileFor(currentEar),channel:currentEar,
    ...hearFocusLimitsForLevel(initialLevel),
-   initialDbfs:initialLevel,maxTrialsPerBand:7,coarseStepDb:6,
-   durationSeconds:HEAR_FOCUS_TONE_DURATION_SECONDS,progressStore:store};
+   initialDbfs:initialLevel,durationSeconds:HEAR_FOCUS_TONE_DURATION_SECONDS,progressStore:store,
+   ...HEAR_FOCUS_THRESHOLD_OPTIONS};
  }
  function createExam(plan){
   if(exam)throw Error('Esta prueba ya está en curso');
@@ -634,6 +650,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    output('ready-hint',msg('resumeHint'));
   }
   go('ready');
+  if(retiredOldProgress){notice(msg('oldProgressRetired'));retiredOldProgress=false;}
  }
  async function resetProgress(){
   if(!readCheckpoint()&&view==='result'){
@@ -799,7 +816,9 @@ export function mountHearFocus({doc=document,env=window}={}){
   const active=exam.snapshot();
   const band=active.bands.find(b=>b.id===active.currentBandId);
   exam.answer(response==='too-loud'?'heard':response);
-  if(response==='too-loud'&&band){
+  // A silent control trial has no sound to attenuate: never mark it "too loud".
+  const silentControl=exam.snapshot().bands.find(b=>b.id===band?.id)?.observations.at(-1)?.catchTrial===true;
+  if(response==='too-loud'&&band&&!silentControl){
    markLoud({toneId:active.activeToneId,frequencyHz:band.frequencyHz});
   }
   const state=exam.snapshot();

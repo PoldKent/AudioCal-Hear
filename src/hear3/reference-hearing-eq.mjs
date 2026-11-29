@@ -13,6 +13,7 @@
  * caps. Not a hearing test, diagnosis, SPL-safe or calibrated measurement,
  * and never applied automatically.
  */
+import {estimateHear3Threshold,estimateHear3FalseYesRate} from './threshold-estimator.mjs';
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const half=n=>Math.round(n*2)/2;
@@ -50,6 +51,11 @@ function percentile(values,p){
 }
 /** Share of best-heard reliable bands taken as "normal" (lower quartile). */
 export const HEAR3_REFERENCE_ANCHOR_PERCENTILE=0.25;
+function earFalseYesRate(bands,retired){
+ const catches=bands.flatMap(b=>(b.observations??[]).filter(o=>o.catchTrial&&!retired.has(o.toneId)));
+ return estimateHear3FalseYesRate({catchTrials:catches.length,
+  falseYes:catches.filter(o=>o.response==='heard').length});
+}
 /** Reads one completed ear (or joint) exam into per-band evidence. */
 function readEar(ear){
  const {channel,examSnapshot:exam,sessionSnapshot:session,loudToneReports=[]}=ear??{};
@@ -62,32 +68,35 @@ function readEar(ear){
   'Falta el rango digital autorizado.');
  const retired=new Set(session.invalidatedToneIds??[]);
  const sessionTones=new Map((session.observations??[]).map(o=>[o.toneId,o]));
+ const fyRate=earFalseYesRate(exam.bands,retired);
  let previous=0;
  const bands=exam.bands.map(band=>{
   check(typeof band.id==='string'&&finite(band.frequencyHz)&&band.frequencyHz>previous&&
    band.frequencyHz>=20&&band.frequencyHz<=20000,'Bandas inválidas o desordenadas.');
   previous=band.frequencyHz;
-  const valid=(band.observations??[]).filter(o=>!retired.has(o.toneId));
-  for(const o of valid){
+  const live=(band.observations??[]).filter(o=>!retired.has(o.toneId));
+  for(const o of live){
    const logged=sessionTones.get(o.toneId);
    check(logged&&logged.response===o.response&&logged.digitalLevelDbfs===o.digitalLevelDbfs&&
+    Boolean(logged.catchTrial)===Boolean(o.catchTrial)&&
     o.channel===channel&&o.frequencyHz===band.frequencyHz&&['heard','not-heard'].includes(o.response),
     'Las respuestas no coinciden con el registro de audio.');
   }
-  const heard=valid.filter(o=>o.response==='heard').map(o=>o.digitalLevelDbfs);
-  const missed=valid.filter(o=>o.response==='not-heard').map(o=>o.digitalLevelDbfs);
-  const quietestHeard=heard.length?Math.min(...heard):null;
-  const loudestMiss=missed.length?Math.max(...missed):null;
+  // Silent control trials are never threshold evidence.
+  const valid=live.filter(o=>!o.catchTrial);
+  // Bayesian estimate from every answer (robust to a stray "yes" or "no"),
+  // instead of the old midpoint between two single answers.
+  const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate});
   let kind='inconclusive',thresholdDbfs=null,width=null;
-  if(quietestHeard!==null&&loudestMiss!==null&&loudestMiss<quietestHeard&&
-   quietestHeard-loudestMiss<=12){
-   kind='bracket';thresholdDbfs=(quietestHeard+loudestMiss)/2;width=quietestHeard-loudestMiss;
-  }else if(quietestHeard!==null&&loudestMiss===null&&quietestHeard<=range.minDbfs+0.01){
+  if(e.kind==='estimate'){
+   kind='bracket';thresholdDbfs=e.thresholdDbfs;width=2*e.sdDbfs;
+  }else if(e.kind==='floor'){
    kind='floor';thresholdDbfs=range.minDbfs;      // real threshold is at or below
-  }else if(loudestMiss!==null&&quietestHeard===null&&loudestMiss>=range.maxDbfs-0.01){
+  }else if(e.kind==='ceiling'){
    kind='ceiling';thresholdDbfs=range.maxDbfs;    // real threshold is above
   }
   return {bandId:band.id,frequencyHz:band.frequencyHz,kind,thresholdDbfs,width,
+   sdDbfs:e.kind==='estimate'?e.sdDbfs:null,
    reference:hear3NormalThresholdDb(band.frequencyHz),observations:valid.length};
  });
  const loudIds=new Set();
@@ -175,15 +184,13 @@ export function summarizeHear3DigitalRangeCoverage({examSnapshot,sessionSnapshot
  const range=sessionSnapshot.authorizedDigitalRangeDbfs??examSnapshot.authorizedDigitalRangeDbfs;
  check(range&&finite(range.minDbfs)&&finite(range.maxDbfs),'Coverage requires the authorized range');
  const retired=new Set(sessionSnapshot.invalidatedToneIds??[]);
+ const fyRate=earFalseYesRate(examSnapshot.bands,retired);
  const floorHeard=[],ceilingMissed=[];
  for(const band of examSnapshot.bands){
-  const valid=(band.observations??[]).filter(o=>!retired.has(o.toneId));
-  const heard=valid.filter(o=>o.response==='heard');
-  const missed=valid.filter(o=>o.response==='not-heard');
-  if(heard.length&&!missed.length&&
-   Math.min(...heard.map(o=>o.digitalLevelDbfs))<=range.minDbfs+0.01)floorHeard.push(band.frequencyHz);
-  if(missed.length&&!heard.length&&
-   Math.max(...missed.map(o=>o.digitalLevelDbfs))>=range.maxDbfs-0.01)ceilingMissed.push(band.frequencyHz);
+  const valid=(band.observations??[]).filter(o=>!retired.has(o.toneId)&&!o.catchTrial);
+  const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate});
+  if(e.kind==='floor')floorHeard.push(band.frequencyHz);
+  if(e.kind==='ceiling')ceilingMissed.push(band.frequencyHz);
  }
  const total=examSnapshot.bands.length;
  // One silent extreme band (e.g. 16 kHz) is normal; advise only on a pattern.
