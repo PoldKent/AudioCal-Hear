@@ -2,6 +2,14 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — quick and precise modes (precision plan, delivery 2) · 2026-11-29
+
+- The test no longer measures at your equalizer's bands but at **fixed audiometric frequencies** (63 Hz to 12 kHz). The result is then adapted to your equalizer's bands, so precision no longer depends on whether it has 5 or 31 bands.
+- **Test precision:** “Quick” (about 5 frequencies per ear, ≈4 min with headphones) or “Precise” (up to 11 frequencies and more tones per frequency, ≈13 min). The app shows how many frequencies and how long before starting.
+- On the result you can **choose another equalizer** (e.g. from 5 to 10 bands) and the same measurement adapts without repeating the test.
+- Changes smaller than 2 dB are no longer recommended: they are within the test's margin of error.
+- Simulation: quick has a typical error of ≈3 dB per frequency; precise ≈2 dB, and two tests of the same person differ by ≈2.7 dB.
+
 ## Hear 3 — new measurement engine (precision plan, delivery 1) · 2026-11-29
 
 - Frequencies are no longer measured by "6 dB up/down and halve". A **Bayesian estimator** (Psi-style) keeps the probability of where your threshold is, picks the next tone where it is most informative and reports the threshold with its margin of error.

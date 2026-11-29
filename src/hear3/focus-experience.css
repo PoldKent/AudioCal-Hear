@@ -204,3 +204,10 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 @media(max-width:340px){.result-secondary{grid-template-columns:1fr}}
 .result-secondary .small-action{font-size:.9rem;line-height:1.25;padding:8px 10px}
 #clear-status:empty{display:none}
+/* Result re-mapped to another equalizer layout */
+.result-layout{max-width:480px;margin:14px auto 0;text-align:left;display:grid;gap:6px}
+.result-layout label{color:var(--muted);font-size:.82rem}
+.result-layout select{width:100%;background:var(--surface);border:1px solid var(--outline);color:var(--text);padding:11px 14px;border-radius:12px;font:inherit}
+.result-layout .tiny{margin:0}
+.result-layout[hidden]{display:none}
+.mode-estimate{margin:4px 0 0;text-align:left}

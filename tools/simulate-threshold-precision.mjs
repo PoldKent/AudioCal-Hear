@@ -15,7 +15,7 @@
 import {createHear3AudioSession} from '../src/hear3/audio-session-controller.mjs';
 import {createHear3AdaptiveDiscreteExam} from '../src/hear3/adaptive-discrete-exam.mjs';
 import {createSweepPlan,planSweepConfirmations} from '../src/hear3/sweep-planner.mjs';
-import {estimateHear3Threshold} from '../src/hear3/threshold-estimator.mjs';
+import {HEAR3_TEST_MODES} from '../src/hear3/test-frequency-plan.mjs';
 
 const RANGE={minDbfs:-80,maxDbfs:-42};
 const FREQS=[250,500,1000,2000,4000,8000];
@@ -132,13 +132,12 @@ if(process.argv[1]&&import.meta.url.endsWith(process.argv[1].split('/').pop())){
  const runs=Number(process.argv[2]??150);
  const strategies=[
   {name:'actual (horquilla)',strategy:'bracket',options:{maxTrialsPerBand:7,coarseStepDb:6}},
-  {name:'bayesiano rápido',strategy:'bayesian',options:{maxTrialsPerBand:8,targetSdDb:3,minTrialsPerBand:3,catchTrials:true}},
-  {name:'bayesiano preciso',strategy:'bayesian',options:{maxTrialsPerBand:12,targetSdDb:2,minTrialsPerBand:4,catchTrials:true}},
+  {name:'rápida (app)',strategy:'bayesian',options:HEAR3_TEST_MODES.quick},
+  {name:'precisa (app)',strategy:'bayesian',options:HEAR3_TEST_MODES.precise},
  ];
  for(const [label,profile] of [['oyente atento',{}],['oyente con falsos "sí" (15 %)',{falseYes:0.15}],
   ['oyente impreciso (dispersión 4 dB)',{spreadDb:4}],['bandas fuera de rango (volumen alto o bajo)',{outOfRange:true}]]){
   console.log('\n== '+label);
   console.table(await compareStrategies({runs,listenerProfile:profile,strategies}));
  }
- void estimateHear3Threshold;
 }
