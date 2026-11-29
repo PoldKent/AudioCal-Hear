@@ -211,3 +211,18 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .result-layout .tiny{margin:0}
 .result-layout[hidden]{display:none}
 .mode-estimate{margin:4px 0 0;text-align:left}
+/* Noise check and effect tips */
+.noise-check,.effects-tips{margin:14px auto;border:1px solid var(--outline);border-radius:14px;padding:12px 16px;text-align:left}
+.effects-tips summary{text-align:left}
+.effects-tips ul{margin:10px 0 2px;padding-left:20px;color:var(--muted);font-size:.84rem;line-height:1.55}
+.effects-tips li{margin:6px 0}
+.noise-check .small-action{margin:6px 0 2px}
+.noise-check meter{display:block;width:100%;height:10px;margin:8px 0}
+.noise-check meter[hidden]{display:none}
+#noise-result[data-verdict="noisy"]{color:var(--alert)}
+.noise-watch{display:flex;gap:10px;align-items:flex-start;font-size:.86rem;color:var(--text);margin:8px 0 2px}
+.noise-watch[hidden]{display:none}
+.noise-watch input{margin-top:3px;width:18px;height:18px;flex:none}
+#tone-feedback:empty{display:none}
+.noise-check legend{color:var(--muted);font-size:.86rem;padding:0 6px}
+#noise-result:empty{display:none}

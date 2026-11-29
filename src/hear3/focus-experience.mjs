@@ -11,6 +11,7 @@ import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage} from './re
 import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
+import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
 import {planHear3TestFrequencies,mapHear3EqToBands,estimateHear3TestMinutes,HEAR3_TEST_MODES,
  hear3ModeFromOptions} from './test-frequency-plan.mjs';
 import {resolveHear3GraphicBandLayout} from './eq-band-layouts.mjs';
@@ -111,6 +112,24 @@ export function mountHearFocus({doc=document,env=window}={}){
   }));}catch{}
  }
  restoreEquipment();
+ // iPhone: play the test even with the ring/silent switch on (Safari 16.4+).
+ try{if(env.navigator?.audioSession)env.navigator.audioSession.type='playback';}catch{}
+ // Sound effects that change the test tones, by platform (shown before starting).
+ function platformTips(){
+  const ua=env.navigator?.userAgent??'';
+  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&(env.navigator?.maxTouchPoints??0)>1);
+  const android=/Android/.test(ua);
+  const windows=/Windows/.test(ua);
+  const mac=!ios&&/Macintosh/.test(ua);
+  const keys=ios?['ios','iosSilent']:android?['android']:windows?['windows','vendor']:mac?['mac','vendor']:['vendor'];
+  return [...keys,'apps'];
+ }
+ function renderTips(){
+  const lang=uiLang();
+  element('effects-list').replaceChildren(...platformTips().map(k=>{
+   const li=doc.createElement('li');li.textContent=translateHear3Ui('focus.fx.'+k,lang)??'';return li;
+  }));
+ }
  // The result offers the same equalizer layouts to re-map a finished test.
  element('result-bands').replaceChildren(...[...element('bands').options].map(o=>o.cloneNode(true)));
  function syncEarPlan(){element('ear-plan-note').hidden=element('category').value!=='headphones'||
@@ -307,6 +326,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   const changed=view!==next;
   view=next;
   if(next!=='result')stopPreview();
+  if(next==='tones')void noiseWatch.start();else noiseWatch.stop();
   for(const id of VIEWS)element(id).hidden=id!==next;
   const step=next==='welcome'||next==='ready'||next==='saved'?1:next==='result'||next==='guide'?3:2;
   if(next==='welcome')renderWelcomeSaved();
@@ -832,6 +852,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  async function toneAction(){
   if(!exam)throw Error('Todavía no hay tonos preparados.');
+  await noiseWatch.start();   // re-opens only if the user chose noise watching
   if(initialLevel===-12&&(referenceBlocked||referencePhase!=='done')){
    exam.interrupt({routeMayHaveChanged:true});pendingRecovery=true;
    element('volume-ok').checked=false;element('start-level-options').hidden=true;
@@ -848,6 +869,7 @@ export function mountHearFocus({doc=document,env=window}={}){
     const replay=await exam.playNext({userInitiated:true});
     if(!replay.started)throw Error('El tono no se pudo repetir. Comprueba el sonido.');
     activeToneStartedAt=env.performance?.now?.()??Date.now();
+    noiseWatch.toneStarted();
     render();return;
    }
    pendingRecovery=true;
@@ -866,13 +888,16 @@ export function mountHearFocus({doc=document,env=window}={}){
   const started=await exam.playNext({userInitiated:true});
   if(!started.started)throw Error('El tono no llegó a reproducirse de forma verificable.');
   activeToneStartedAt=env.performance?.now?.()??Date.now();
+  noiseWatch.toneStarted();
   render();
  }
  function answer(response){
   if(!exam||exam.snapshot().status!=='playing')throw Error('Primero escucha el tono.');
   const active=exam.snapshot();
   const band=active.bands.find(b=>b.id===active.currentBandId);
-  exam.answer(response==='too-loud'?'heard':response);
+  const masked=response==='no'||response==='not-heard'?noiseWatch.toneWasNoisy():false;
+  const after=exam.answer(response==='too-loud'?'heard':response,{maskedByNoise:masked});
+  if(after?.repeatedForNoise){render();output('tone-feedback',noiseMsg('repeat'));return;}
   // A silent control trial has no sound to attenuate: never mark it "too loud".
   const silentControl=exam.snapshot().bands.find(b=>b.id===band?.id)?.observations.at(-1)?.catchTrial===true;
   if(response==='too-loud'&&band&&!silentControl){
@@ -903,7 +928,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    go('ready');
    notice(msg('sweepStopped'));
   }else if(exam&&['playing','ready','starting'].includes(exam.snapshot().status)){
-   exam.interrupt({routeMayHaveChanged:false});render();
+   exam.interrupt({routeMayHaveChanged:false});noiseWatch.stop();render();
   }
  }
  function reviewPrevious(){
@@ -955,6 +980,59 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('confirm',tr('recover')+' →');
   go('ready');
   notice(msg('correctionNotice',{hz:selected.frequencyHz}));
+ }
+ // ---- Ambient noise (optional, microphone only after a click) ----
+ const noiseMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.noise.'+key,uiLang())??key);
+ let noiseBaseline=null,noiseResult=null;
+ const noiseWatch={monitor:null,timer:null,max:null,
+  async start(){
+   if(this.monitor||!element('noise-watch').checked||noiseBaseline===null)return;
+   try{
+    this.monitor=await openHear3NoiseMeter({env,durationMs:300,keepOpen:true});
+    this.timer=env.setInterval(()=>{
+     if(view!=='tones'||!this.monitor)return;
+     const level=this.monitor.sample().levelDbfs;
+     if(this.max!==null)this.max=Math.max(this.max,level);
+    },100);
+   }catch{this.stop();}
+  },
+  toneStarted(){this.max=this.monitor?-160:null;output('tone-feedback','');},
+  toneWasNoisy(){
+   const noisy=this.max!==null&&isHear3NoiseSpike(this.max,noiseBaseline);
+   this.max=null;return noisy;
+  },
+  stop(){
+   if(this.timer!==null)env.clearInterval(this.timer);
+   this.timer=null;this.max=null;
+   try{this.monitor?.close();}catch{}
+   this.monitor=null;
+  },
+ };
+ async function measureNoise(){
+  const button=element('noise-measure');
+  button.disabled=true;
+  output('noise-result',noiseMsg('measuring'));
+  const meter=element('noise-meter');meter.hidden=false;
+  try{
+   const result=await openHear3NoiseMeter({env,durationMs:5000,onLevel:v=>{meter.value=Math.max(-100,Math.min(-30,v));}});
+   noiseResult=result;noiseBaseline=result.levelDbfs;
+   renderNoise();
+   element('noise-watch-label').hidden=false;
+   element('noise-watch-note').hidden=false;
+  }catch(error){
+   noiseResult=null;
+   output('noise-result',error?.name==='NotAllowedError'?noiseMsg('denied'):noiseMsg('unavailable'));
+  }finally{button.disabled=false;meter.hidden=true;}
+ }
+ function renderNoise(){
+  if(!noiseResult)return;
+  const r=noiseResult;
+  let text=noiseMsg(r.verdict);
+  if(r.verdict!=='quiet'&&r.lowFrequencyNoise)text+=' '+noiseMsg('lowFrequency');
+  if(!r.reliable)text+=' '+noiseMsg('orientation');
+  output('noise-result',text);
+  element('noise-result').dataset.verdict=r.verdict;
  }
  function closeResult(){
   review=null;eq=null;eqHistory=null;originalReview=null;levelCoverage=null;savedEqId=null;measuredDraft=null;
@@ -1183,6 +1261,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
  }
  const onLanguageChange=()=>{
+  renderTips();renderNoise();
   renderModeEstimate();if(measuredDraft&&originalReview)renderResultLayout();
   render();
   if(view==='result'&&review){renderEqGraph();syncEqEditor();renderSaveButton();}
@@ -1272,6 +1351,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(disposed)return;
   resetReference();
   stopPreview();
+  noiseWatch.stop();
   if(event?.persisted===true){
    // The audio runner registered its pagehide listener before this one.
    // It may already have silenced the sweep and switched to 'ready', so
@@ -1315,6 +1395,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  };
  // Do not use once:true: pagehide may fire repeatedly for BFCache cycles.
  env.addEventListener('pagehide',onLeave);
+ listen('noise-measure',measureNoise);
+ renderTips();
  renderWelcomeSaved();
  renderModeEstimate();
  render();

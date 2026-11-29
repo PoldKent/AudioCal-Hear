@@ -2,6 +2,13 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — ambient noise and sound effects (precision plan, delivery 3) · 2026-11-29
+
+- **Measure noise (optional):** 5 seconds with the phone or computer microphone, nothing recorded or sent. Result: quiet, some noise or too noisy, with a note when the noise is low-pitched (engine, fan) because it affects low frequencies. If the browser cannot turn off the microphone’s automatic gain, the result is marked as a guide only.
+- **Watch the noise during the test (optional):** if a loud noise happened while a tone played and you answered “not heard”, that tone is repeated at the same level (at most 3 times per frequency). The microphone closes when the test stops or you leave. Not recommended with Bluetooth headphones.
+- **Before starting: turn off sound effects.** Tips per system: Spatial Audio and Music EQ on iPhone; Dolby Atmos and the system equalizer on Android; “Audio enhancements” and “Spatial sound” on Windows; headphone or sound-card software (virtual 7.1 in Roccat Swarm, Realtek, Dolby, Sonic, Blue VO!CE).
+- On iPhone the test plays even with the silent switch on (Safari 16.4 or later).
+
 ## Hear 3 — quick and precise modes (precision plan, delivery 2) · 2026-11-29
 
 - The test no longer measures at your equalizer's bands but at **fixed audiometric frequencies** (63 Hz to 12 kHz). The result is then adapted to your equalizer's bands, so precision no longer depends on whether it has 5 or 31 bands.

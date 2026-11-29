@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — ruido del ambiente y efectos de sonido (entrega 3 del plan de precisión) · 2026-11-29
+
+- **Medir el ruido (opcional):** 5 segundos con el micrófono del celular o la computadora, sin grabar ni enviar nada. Resultado: silencioso, algo de ruido o demasiado ruido, y aviso si el ruido es grave (motor, ventilador) porque afecta a las frecuencias bajas. Si el navegador no deja apagar el ajuste automático del micrófono, se indica que es solo orientativo.
+- **Vigilar el ruido durante la prueba (opcional):** si hubo un ruido fuerte justo mientras sonaba un tono y respondiste «no lo escucho», ese tono se repite al mismo nivel (máximo 3 veces por frecuencia). El micrófono se cierra al detener la prueba o salir. No se recomienda con auriculares Bluetooth.
+- **Antes de empezar: apaga los efectos de sonido.** Consejos según el sistema: Audio espacial y ecualizador de Música en iPhone; Dolby Atmos y ecualizador del sistema en Android; «Mejoras de audio» y «Audio espacial» en Windows; software de auriculares o tarjeta de sonido (7.1 virtual de Roccat Swarm, Realtek, Dolby, Sonic, Blue VO!CE).
+- En iPhone, la prueba suena aunque el interruptor de silencio esté activado (Safari 16.4 o posterior).
+
 ## Hear 3 — modos rápida y precisa (entrega 2 del plan de precisión) · 2026-11-29
 
 - La prueba ya no mide en las bandas de tu ecualizador, sino en **frecuencias fijas de audiometría** (63 Hz a 12 kHz). El resultado se adapta después a las bandas de tu ecualizador, así que la precisión no depende de si tiene 5 o 31 bandas.
