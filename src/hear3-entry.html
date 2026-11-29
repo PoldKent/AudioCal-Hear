@@ -40,6 +40,7 @@
     <select id="bands" data-testid="focus-bands"><option value="4" data-hear-i18n="focus.ui.bands4">4 bandas</option><option value="android-5" selected data-hear-i18n="focus.ui.bands5wide">5 bandas (60 Hz–14 kHz)</option><option value="5" data-hear-i18n="focus.ui.bands5">5 bandas (125 Hz–2 kHz)</option><option value="7" data-hear-i18n="focus.ui.bands7">7 bandas</option><option value="10" data-hear-i18n="focus.ui.bands10">10 bandas</option><option value="15" data-hear-i18n="focus.ui.bands15">15 bandas</option><option value="31" data-hear-i18n="focus.ui.bands31">31 bandas</option><option value="custom" data-hear-i18n="focus.ui.bandsCustom">Mis frecuencias</option></select>
     <label id="custom-label" for="custom-bands" data-hear-i18n="focus.ui.custom" hidden>Frecuencias en Hz, separadas por comas</label>
     <input id="custom-bands" type="text" maxlength="360" placeholder="60, 230, 910, 3600, 14000" hidden>
+    <p id="ear-plan-note" class="tiny ear-plan-note" data-hear-i18n="focus.ear.plan">Con auriculares la prueba es por oído, como HearID: primero el izquierdo y luego el derecho. Revisa que cada auricular esté en su oído.</p>
     <details id="device-options">
      <summary data-hear-i18n="focus.device.summary">¿Cómo elijo las bandas?</summary>
      <p class="tiny" data-hear-i18n="focus.device.howto">Abre el ecualizador de tu equipo y elige aquí la opción con las mismas frecuencias. Si ninguna coincide, elige «Mis frecuencias» y escríbelas.</p>
@@ -97,6 +98,7 @@
 
   <section id="tones" class="stage" hidden data-testid="focus-tones">
    <span class="eyebrow" id="test-step" data-hear-i18n="focus.ui.tonesTag">TU PRUEBA DE SONIDO</span>
+   <p id="tone-ear" class="ear-badge" role="status" data-testid="focus-tone-ear" hidden></p>
    <h1 id="tone-title">Escucha el siguiente tono</h1>
    <p class="sr-only" id="tone-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
    <p class="lead" id="tone-note">Escucha cada tono y responde con un toque.</p>
@@ -190,8 +192,9 @@
     <button type="button" class="small-action" id="download-eq" data-hear-i18n="focus.result.download">Descargar TXT</button>
     <button type="button" class="small-action" id="download-eq-csv" data-hear-i18n="focus.ui.downloadCsv">Descargar CSV</button>
     <button type="button" class="small-action" id="download-eq-png" data-hear-i18n="focus.ui.downloadPng">Guardar imagen PNG</button>
-    <label class="agree small-agree"><input id="save-consent" type="checkbox"><span data-hear-i18n="focus.result.saveConsent">Quiero guardar este resultado provisional en este navegador.</span></label>
-    <button type="button" class="small-action" id="save-eq" data-hear-i18n="focus.result.save">Guardar resultado</button>
+    <p class="tiny" data-hear-i18n="focus.result.saveLater">Por ahora este EQ por oído se guarda descargándolo (TXT, CSV o PNG). La biblioteca del navegador todavía usa el formato anterior.</p>
+    <label class="agree small-agree" hidden><input id="save-consent" type="checkbox"><span data-hear-i18n="focus.result.saveConsent">Quiero guardar este resultado provisional en este navegador.</span></label>
+    <button type="button" class="small-action" id="save-eq" hidden data-hear-i18n="focus.result.save">Guardar resultado</button>
     <p id="save-status" class="inline-hint" role="status"></p>
     <a id="saved-eq-link" class="quiet-link" data-hear-i18n="focus.ui.savedEq" hidden href="./hear3-eq-editor/" data-testid="focus-saved-eq">Ver y editar mi EQ guardado</a>
    </details>

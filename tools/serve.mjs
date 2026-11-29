@@ -48,6 +48,7 @@ const allowedFiles = new Map([
   ['/src/hear3/eq-control-quantization.mjs', 'src/hear3/eq-control-quantization.mjs'],
   ['/src/hear3/eq-band-layouts.mjs', 'src/hear3/eq-band-layouts.mjs'],
   ['/src/hear3/eq-preview-player.mjs', 'src/hear3/eq-preview-player.mjs'],
+  ['/src/hear3/reference-hearing-eq.mjs', 'src/hear3/reference-hearing-eq.mjs'],
   ['/src/hear3/coordinated-catalog-writer.mjs', 'src/hear3/coordinated-catalog-writer.mjs'],
   ['/hear3-privacy/', 'hear3-privacy/index.html'],
   ['/hear3-privacy/index.html', 'hear3-privacy/index.html'],

@@ -2,6 +2,16 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — HearID-style EQ · 2026-11-28
+
+- The EQ compares your thresholds with normal hearing (ISO 226:2003 curve shape) instead of your own average. Normal hearing gives an almost flat curve; only frequencies (or the ear) heard worse are boosted.
+- With headphones the test runs ear by ear, left then right, with one curve per ear. Speakers, cars and browsers without stereo panning keep a single curve.
+- Partial compensation (≈60 % of a deficit, 50 % of an excess), limited to +12 / −8 dB for headphones, apps and interfaces and +8 / −6 dB for speakers and cars.
+- Frequencies not heard even at the highest level get at most half of the allowed boost; frequencies heard even at the lowest level can only be reduced.
+- The own-song preview applies each ear's curve separately.
+- An interrupted right-ear test resumes without losing the left ear.
+- Pending: saving this per-ear EQ to the browser library; for now keep it by downloading TXT, CSV or PNG.
+
 ## Hear 3 — EQ accuracy and preview · 2026-11-28
 
 - Default bands now cover bass and treble: 5 bands from 60 Hz to 14 kHz (Android's built-in equalizer). The 125 Hz–2 kHz 5-band layout remains available.

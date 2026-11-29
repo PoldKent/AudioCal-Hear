@@ -2,6 +2,16 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — EQ estilo HearID · 2026-11-28
+
+- El EQ se calcula comparando tus umbrales con los de un oído normal (forma de la curva ISO 226:2003), no con tu propio promedio. Con audición normal la curva queda casi plana; solo se suben las frecuencias (o el oído) que oyes peor.
+- Con auriculares la prueba es por oído: primero el izquierdo y luego el derecho, con una curva para cada uno. Parlantes, auto y navegadores sin panorama estéreo siguen con una sola curva.
+- Compensación parcial (≈60 % de un déficit, 50 % de un exceso) con límites de +12 / −8 dB en auriculares, aplicaciones e interfaces, y +8 / −6 dB en parlantes y auto.
+- Las frecuencias no oídas ni al nivel máximo reciben como mucho la mitad de la subida permitida; las oídas incluso al mínimo solo pueden bajar.
+- La vista previa con canción propia aplica la curva de cada oído por separado.
+- Si se interrumpe la prueba en el oído derecho, se retoma sin perder el izquierdo.
+- Pendiente: guardar este EQ por oído en la biblioteca del navegador; por ahora se conserva descargando TXT, CSV o PNG.
+
 ## Hear 3 — precisión del EQ y vista previa · 2026-11-28
 
 - Las bandas por defecto ahora cubren graves y agudos: 5 bandas de 60 Hz a 14 kHz (las del ecualizador integrado de Android). Las 5 bandas de 125 Hz a 2 kHz siguen disponibles.

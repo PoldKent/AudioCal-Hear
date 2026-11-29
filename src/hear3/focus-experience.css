@@ -160,3 +160,6 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .eq-preview-panel{max-width:650px}
 .eq-preview-panel input[type=file]{max-width:100%;color:var(--muted)}
 .eq-preview-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:12px}
+/* HearID-style per-ear test */
+.ear-badge{display:inline-block;margin:0 auto 6px;padding:4px 12px;border-radius:999px;border:1px solid var(--outline);color:var(--mint);font-size:.78rem;font-weight:700;letter-spacing:.04em}
+.eq-row[data-channel=right] .hz,.eq-graph-band[data-channel=right] .eq-graph-frequency{color:var(--muted)}

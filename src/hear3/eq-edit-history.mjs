@@ -2,12 +2,13 @@
  * the opt-in persistent catalog. Keeps the immutable starting curve available.
  * No audio, storage, device application, or external requests. */
 const ensure=(ok,message)=>{if(!ok)throw Error(message);};
-const valid=(a,cap)=>Array.isArray(a)&&a.length>=2&&a.length<=31&&
+// Up to 62 values: 31 bands per ear for a left/right (binaural) curve.
+const valid=(a,cap)=>Array.isArray(a)&&a.length>=2&&a.length<=62&&
  a.every(v=>typeof v==='number'&&Number.isFinite(v)&&
  Number.isInteger(v*2)&&Math.abs(v)<=cap);
 const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 export function createHear3EqEditHistory({initial,capDb,maxSteps=80}={}){
- ensure(typeof capDb==='number'&&Number.isFinite(capDb)&&capDb>0&&capDb<=3,
+ ensure(typeof capDb==='number'&&Number.isFinite(capDb)&&capDb>0&&capDb<=12,
   'Invalid EQ gain cap');
  ensure(valid(initial,capDb),'Invalid initial EQ gains');
  ensure(Number.isInteger(maxSteps)&&maxSteps>=2&&maxSteps<=500,'Invalid undo capacity');
