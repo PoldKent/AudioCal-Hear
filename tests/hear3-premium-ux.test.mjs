@@ -41,17 +41,12 @@ test('first click responds with safety consent and never auto-starts audio',()=>
  assert.match(app,/\bdispose\(\)/);
 });
 
-test('no legacy active exam, editor, privacy or recovery feature is removed',()=>{
- const exam=read('hear3-exam/index.html');
- const visible=exam.split('<details class="app-safety-disclosure">')[0];
- assert.match(visible,/No es una audiometría clínica/i);
- for(const id of ['hear-listening-console','hear-console-heard','hear-console-not','hear-console-stop','hear-console-route']){
-  assert.ok(exam.includes('data-testid="'+id+'"'));
- }
+test('secondary tools keep their features after removing the duplicated exam',()=>{
  const editor=read('hear3-eq-editor/index.html');
  for(const id of ['copy','txt','csv','json','png','undo','redo','review','restore','commit']){
   assert.match(editor,new RegExp('id="'+id+'"'));
  }
+ assert.match(read('hear3-exam/index.html'),/url=\.\.\//);
 });
 
 test('new focus layout uses a strictly limited number of test choices',()=>{
@@ -103,7 +98,7 @@ test('principal listening path is translated to eight languages without changing
 
 test('core language options remain available in eight languages',()=>{
  for(const language of HEAR3_LANGUAGE_CHOICES)
-  for(const key of ['home.headline','home.lead','console.heard','console.not']){
+  for(const key of ['home.headline','home.lead','focus.tones.yes','focus.tones.no']){
    assert.equal(typeof translateHear3Ui(key,language),'string');
   }
 });

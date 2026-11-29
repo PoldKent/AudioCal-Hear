@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "index.html"
-      - "hear2/index.html"
       - ".github/workflows/static-integrity.yml"
   pull_request:
     paths:
@@ -24,7 +23,6 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          import vm from 'node:vm';
           const entry=fs.readFileSync('index.html','utf8');
           if(!entry.includes('data-testid="focus-begin"')||
              !entry.includes('data-testid="focus-result"')||
@@ -39,15 +37,5 @@ jobs:
           for(const dependency of ['src/hear3/focus-experience.mjs','src/hear3/focus-experience.css']){
             if(!fs.existsSync(dependency))throw Error('Missing focused experience asset: '+dependency);
           }
-          const html=fs.readFileSync('hear2/index.html','utf8');
-          if(!html.startsWith('<!doctype html>') || !html.trimEnd().endsWith('</html>')) throw Error('HTML wrapper missing');
-          const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
-          const js=scripts.filter(m=>!m[0].includes('type="application/json"')).map(m=>m[1]);
-          const json=scripts.find(m=>m[0].includes('id="audiocal-translations"'));
-          if(!json || js.length!==1) throw Error('Unexpected script structure');
-          const dictionaries=JSON.parse(json[1]);
-          for(const locale of ['en','fr','pt','it','de','zh','ja'])if(!dictionaries[locale])throw Error('Missing locale '+locale);
-          new vm.Script(js[0],{filename:'audiocal-embedded.js'});
-          for(const token of ['function answerTone(', 'function playTone(', 'function recommend(', 'function updatePlayerFilters(', 'function normalizedProfile(', 'TEST_END_DB=-100'])if(!js[0].includes(token))throw Error('Missing critical feature: '+token);
-          console.log('AudioCal Hear: HTML wrapper, 8 languages, JS syntax and feature markers OK');
+          console.log('AudioCal Hear: focused entry and dependencies OK');
           NODE

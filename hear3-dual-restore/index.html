@@ -1,24 +1,9 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%2313755f%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23a7ffde%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-hear-i18n="tech.restore.title">Restaurar respaldos · AudioCal Hear</title>
-<style>
-:root{color-scheme:light dark;font-family:system-ui,sans-serif}
-body{max-width:49rem;margin:1.5rem auto;padding:0 1rem;line-height:1.55}
-button,input{font:inherit;box-sizing:border-box;min-height:2.75rem}
-button{display:block;width:100%;margin:.7rem 0;padding:.7rem;touch-action:manipulation}
-input[type=file]{display:block;width:100%;padding:.5rem 0;margin:.25rem 0 1rem}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-.notice{border:1px solid;border-radius:.5rem;padding:1rem}
-p{overflow-wrap:anywhere}
-fieldset{border:1px solid;border-radius:.5rem;padding:1rem;margin:1rem 0}
-label{display:block;font-weight:600}
-[role=alert]{min-height:1.5rem}
-.skip{position:absolute;left:-10000px}.skip:focus{position:static}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
 <link rel="stylesheet" href="../src/hear3/app-shell.css">
 <script type="module" src="../src/hear3/app-theme.mjs"></script>
 <script type="module" src="../src/hear3/app-i18n.mjs"></script>
@@ -26,16 +11,18 @@ label{display:block;font-weight:600}
 <body>
 <a href="#main" class="skip" data-hear-i18n="focus.ui.skip">Saltar al contenido principal</a>
 <header class="app-topbar">
- <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>AudioCal Hear</span></a>
+ <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>hear<span class="app-dot">.</span></span></a>
  <nav class="app-nav" aria-label="Navegación principal" data-hear-i18n-aria-label="tech.navigation">
   <a href="../" data-hear-i18n="nav.home">Inicio</a>
-  <a href="../hear3-exam/" data-hear-i18n="nav.exam">Examen</a>
   <a href="../hear3-eq-editor/" data-hear-i18n="nav.eq">Mi ecualizador</a>
+  <a href="../hear3-library/" data-hear-i18n="nav.history">Historial</a>
   <details class="app-nav-more">
    <summary data-hear-i18n="nav.more">Más</summary>
    <div class="app-nav-more-links">
-    <a href="../hear3-library/" data-hear-i18n="nav.history">Historial</a>
-    <a href="../#ajustes" data-hear-i18n="nav.settings">Ajustes</a>
+    <a href="../hear3-dual-restore/" aria-current="page" data-hear-i18n="focus.ui.footRestore">Restaurar copia</a>
+    <a href="../hear3-privacy/" data-hear-i18n="focus.ui.footPrivacy">Privacidad</a>
+    <a href="../hear3-photo-privacy/" data-hear-i18n="focus.ui.footPhoto">Imagen privada del ecualizador</a>
+    <a href="../hear3-diagnostics/" data-hear-i18n="focus.ui.footDiagnostics">Diagnóstico</a>
    </div>
   </details>
  </nav> <label class="app-language-control">
@@ -56,21 +43,19 @@ label{display:block;font-weight:600}
 <main id="main" class="app-page" tabindex="-1">
 <p data-hear-language-note hidden class="app-language-note" role="note"></p>
 <h1 data-hear-i18n="tech.restore.title">Restaurar respaldos completos</h1>
-<p class="notice" data-hear-i18n="tech.restore.notice">Restauración avanzada, con confirmación. Esta función requiere un catálogo actual y un archivo de historial antiguo previamente conservado. No reproduce audio ni aplica ecualización. Las restauraciones en dos claves NO son atómicas; un corte puede exigir volver a restaurar manualmente ambos archivos.</p>
+<p class="notice" data-hear-i18n="tech.restore.notice">Restauración avanzada: vuelve a cargar tus resultados y el historial de la versión anterior desde dos archivos de respaldo. Antes de reemplazar algo te pedimos confirmación y una copia de lo actual. No reproduce sonido.</p>
 <p data-hear-i18n="tech.restore.backupNote">Antes de reemplazar, conservarás dos respaldos del estado anterior fuera del navegador. Este sitio solo puede solicitar la descarga, no confirmar que tu disco la guardó.</p>
 <section aria-labelledby="recover-h">
 <h2 id="recover-h" data-hear-i18n="tech.restore.recover">Estado de recuperación anterior</h2>
 <p data-testid="recovery-status" id="recovery-status" role="status" aria-live="polite"></p>
-<button type="button" id="recovery-review" data-testid="recovery-review" data-hear-i18n="tech.restore.reviewRecovery">
-Revisar estado de los dos almacenes</button>
-<button type="button" id="recovery-ack" data-testid="recovery-ack" disabled data-hear-i18n="tech.restore.ack">
-Reconocer pareja coherente y retirar marcador de recuperación</button>
+<button type="button" id="recovery-review" data-testid="recovery-review" data-hear-i18n="tech.restore.reviewRecovery">Comprobar si quedó una restauración a medias</button>
+<button type="button" id="recovery-ack" data-testid="recovery-ack" disabled data-hear-i18n="tech.restore.ack">Confirmar que todo está bien y cerrar el aviso</button>
 </section>
 <section aria-labelledby="source-h">
 <h2 id="source-h" data-hear-i18n="tech.restore.source">1 · Revisar dos archivos fuente</h2>
-<label for="v3-file" data-hear-i18n="tech.restore.v3">Catálogo original de AudioCal Hear · JSON actual</label>
+<label for="v3-file" data-hear-i18n="tech.restore.v3">Respaldo actual de mis resultados</label>
 <input type="file" id="v3-file" data-testid="v3-file" accept=".json,application/json">
-<label for="v2-file" data-hear-i18n="tech.restore.v2">Historial íntegro conservado · archivo portátil histórico</label>
+<label for="v2-file" data-hear-i18n="tech.restore.v2">Respaldo del historial de la versión anterior</label>
 <input type="file" id="v2-file" data-testid="v2-file" accept=".json,application/json">
 <button type="button" id="review" data-testid="review" data-hear-i18n="tech.restore.review">Comprobar ambos archivos sin escribir datos</button>
 <p id="review-status" data-testid="review-status" role="status" aria-live="polite">
@@ -79,8 +64,7 @@ No se han revisado archivos.</p>
 <section aria-labelledby="rollback-h">
 <h2 id="rollback-h" data-hear-i18n="tech.restore.backup">2 · Descargar respaldo del estado anterior</h2>
 <p data-hear-i18n="tech.restore.backupHelp">Los siguientes archivos contienen datos anteriores a la restauración. Descárgalos por separado y guárdalos en una ubicación externa recuperable. No son una copia nueva automática en la nube.</p>
-<button type="button" id="previous-v3" data-testid="previous-v3" disabled data-hear-i18n="tech.restore.previous3">
-Descargar catálogo actual anterior</button>
+<button type="button" id="previous-v3" data-testid="previous-v3" disabled data-hear-i18n="tech.restore.previous3">Descargar mis resultados actuales</button>
 <button type="button" id="previous-v2" data-testid="previous-v2" disabled data-hear-i18n="tech.restore.previous2">
 Descargar historial histórico anterior</button>
 <p id="backup-status" data-testid="backup-status" role="status">Descargas previas no solicitadas.</p>

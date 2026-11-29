@@ -1,54 +1,26 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%2313755f%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23a7ffde%27/%3E%3C/svg%3E"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-hear-i18n="library.title">Mis resultados y respaldos · AudioCal Hear</title>
-<style>
-:root{color-scheme:light dark;font-family:system-ui,sans-serif}
-body{max-width:42rem;margin:2rem auto;padding:0 1rem;line-height:1.55}
-button,input,select{font:inherit;min-height:2.75rem;box-sizing:border-box}
-/* Make the pilot touch-safe on narrow Android viewport: adjacent inline
-   controls had overlapping hit targets in Playwright mobile regression. */
-button{display:block;width:100%;max-width:100%;margin:.65rem 0;padding:.65rem .85rem;touch-action:manipulation}
-input,select{display:block;width:100%;max-width:100%;margin:.45rem 0 .9rem}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid currentColor;outline-offset:2px}
-.warning{border:1px solid;padding:.75rem;border-radius:.5rem}
-
-:root{--hear-bg:#071321;--hear-surface:#102337;--hear-line:#55738a;--hear-link:#86e1ff;--hear-text:#edf7ff;color-scheme:dark}
-body{background:var(--hear-bg);color:var(--hear-text);max-width:58rem;margin:1rem auto}
-a{color:var(--hear-link)}.hear-nav{display:flex;gap:.45rem;flex-wrap:wrap;
-  padding-bottom:1rem;border-bottom:1px solid var(--hear-line)}
-.hear-nav a{display:inline-flex;align-items:center;min-height:44px;padding:.4rem .65rem;
-  text-decoration:none;border:1px solid var(--hear-line);border-radius:.6rem}
-.hear-nav a[aria-current="page"]{background:#214968;font-weight:750}
-.warning{background:#233543;border-color:var(--hear-line)}
-button{border:1px solid var(--hear-line);border-radius:.65rem;background:#21445d;color:var(--hear-text);
-  cursor:pointer}button:disabled{opacity:.58;cursor:not-allowed}
-button:not(:disabled):hover{background:#315c78}
-input,select{background:#172f45;color:var(--hear-text);border:1px solid var(--hear-line);
-  border-radius:.5rem;padding:.35rem}
-label input[type="checkbox"]{display:inline;width:auto;min-height:unset;margin-right:.5rem}
-h2{border-top:1px solid var(--hear-line);padding-top:1.1rem;line-height:1.3}
-a:focus-visible{outline:3px solid #ffd178;outline-offset:3px}
-@media(max-width:560px){body{margin:.5rem auto;padding:0 .85rem}
-.hear-nav a{padding:.35rem .45rem;font-size:.92rem}}
-</style>
 <link rel="stylesheet" href="../src/hear3/app-shell.css">
 <script type="module" src="../src/hear3/app-theme.mjs"></script>
 <script type="module" src="../src/hear3/app-i18n.mjs"></script>
 </head>
 <body>
 <header class="app-topbar">
- <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>AudioCal Hear</span></a>
+ <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>hear<span class="app-dot">.</span></span></a>
  <nav class="app-nav" aria-label="Navegación principal" data-hear-i18n-aria-label="tech.navigation">
   <a href="../" data-hear-i18n="nav.home">Inicio</a>
-  <a href="../hear3-exam/" data-hear-i18n="nav.exam">Examen</a>
   <a href="../hear3-eq-editor/" data-hear-i18n="nav.eq">Mi ecualizador</a>
+  <a href="../hear3-library/" aria-current="page" data-hear-i18n="nav.history">Historial</a>
   <details class="app-nav-more">
    <summary data-hear-i18n="nav.more">Más</summary>
    <div class="app-nav-more-links">
-    <a href="../hear3-library/" aria-current="page" data-hear-i18n="nav.history">Historial</a>
-    <a href="../#ajustes" data-hear-i18n="nav.settings">Ajustes</a>
+    <a href="../hear3-dual-restore/" data-hear-i18n="focus.ui.footRestore">Restaurar copia</a>
+    <a href="../hear3-privacy/" data-hear-i18n="focus.ui.footPrivacy">Privacidad</a>
+    <a href="../hear3-photo-privacy/" data-hear-i18n="focus.ui.footPhoto">Imagen privada del ecualizador</a>
+    <a href="../hear3-diagnostics/" data-hear-i18n="focus.ui.footDiagnostics">Diagnóstico</a>
    </div>
   </details>
  </nav> <label class="app-language-control">
@@ -70,12 +42,12 @@ a:focus-visible{outline:3px solid #ffd178;outline-offset:3px}
 <p data-hear-language-note hidden class="app-language-note" role="note"></p>
 <h1 data-hear-i18n="library.title">Mis resultados e historial</h1>
 <p class="warning" data-hear-i18n="tech.library.privacy">Tus datos se guardan en este navegador. No se envían a la nube ni se reproduce sonido en esta sección. Puedes exportar copias, revisar resultados o recuperar datos anteriores sin modificarlos automáticamente.</p>
-<p><a href="../hear3-exam/" data-hear-i18n="tech.library.exam">Comenzar otro examen</a> ·
+<p><a href="../" data-hear-i18n="tech.library.exam">Hacer otra prueba</a> ·
 <a href="../hear3-eq-editor/" data-hear-i18n="tech.library.edit">Abrir EQ guardado</a> ·
 <a href="../hear3-dual-restore/" data-hear-i18n="tech.restore.title">Restaurar respaldos completos</a></p>
 <p id="summary" data-testid="summary" role="status">Cargando…</p>
 <p id="durability" data-testid="durability" role="status"></p>
-<button type="button" id="download" data-testid="download" data-hear-i18n="tech.library.download">Descargar respaldo de mis resultados (JSON)</button>
+<button type="button" id="download" data-testid="download" data-hear-i18n="tech.library.download">Descargar respaldo de mis resultados</button>
 <h2 data-hear-i18n="tech.library.last">Último resultado del perfil activo (solo lectura)</h2>
 <p data-hear-i18n="tech.library.lastHelp">Esta vista no modifica resultados, no inicia sonido y no valida acústicamente el equipo.</p>
 <button type="button" id="history-show" data-testid="history-show" data-hear-i18n="tech.library.history">Consultar último resultado</button>
@@ -94,12 +66,12 @@ a:focus-visible{outline:3px solid #ffd178;outline-offset:3px}
 <button type="button" id="delete-commit" data-testid="delete-commit" disabled data-hear-i18n="tech.library.deleteCommit">Confirmar eliminación seleccionada</button>
 <p id="delete-summary" data-testid="delete-summary" role="status">Ninguna eliminación revisada.</p>
 <h2 data-hear-i18n="tech.library.import">Importar resultados guardados</h2>
-<label for="file" data-hear-i18n="tech.library.file">Archivo JSON local</label>
+<label for="file" data-hear-i18n="tech.library.file">Archivo de respaldo</label>
 <input id="file" data-testid="file" type="file" accept=".json,application/json">
 <label for="mode" data-hear-i18n="tech.library.mode">Modo de importación</label>
 <select id="mode" data-testid="mode">
 <option value="merge-new" data-hear-i18n="tech.library.merge">Agregar registros nuevos, sin sobrescribir</option>
-<option value="replace" data-hear-i18n="tech.library.replace">Reemplazar catálogo completo (requiere confirmación)</option>
+<option value="replace" data-hear-i18n="tech.library.replace">Reemplazar todo con este respaldo (pide confirmación)</option>
 </select>
 <div>
 <button type="button" id="preview" data-testid="preview" data-hear-i18n="tech.library.preview">Revisar respaldo</button>
@@ -113,17 +85,17 @@ a:focus-visible{outline:3px solid #ffd178;outline-offset:3px}
 <label for="legacy-source" data-hear-i18n="tech.library.legacySource">Origen de los perfiles de la instalación anterior</label>
 <select id="legacy-source" data-testid="legacy-source">
 <option value="browser" data-hear-i18n="tech.library.legacyBrowser">Datos históricos existentes en este navegador</option>
-<option value="file" data-hear-i18n="tech.library.legacyFile">Archivo JSON histórico exportado previamente</option>
+<option value="file" data-hear-i18n="tech.library.legacyFile">Respaldo de la versión anterior</option>
 </select>
-<label for="legacy-file" data-hear-i18n="tech.library.legacyFileLabel">Archivo oficial de la instalación anterior o matriz JSON de perfiles históricos</label>
+<label for="legacy-file" data-hear-i18n="tech.library.legacyFileLabel">Archivo exportado desde la versión anterior de AudioCal Hear</label>
 <input id="legacy-file" data-testid="legacy-file" type="file" accept=".json,application/json">
 <p data-hear-i18n="tech.library.legacyFileHelp">El archivo se revisa únicamente aquí: nunca reemplaza los datos históricos locales. Si confirmas la migración, se importarán solo dispositivos y frecuencias verificadas; el archivo original completo debe conservarse aparte.</p>
 <button type="button" id="legacy-preview" data-testid="legacy-preview" data-hear-i18n="tech.library.legacyReview">Revisar perfiles de la instalación anterior</button>
 <button type="button" id="legacy-export" data-testid="legacy-export" disabled data-hear-i18n="tech.library.legacyExport">Exportar archivo original histórico</button>
-<button type="button" id="legacy-import" data-testid="legacy-import" disabled data-hear-i18n="tech.library.legacyImport">Importar solo metadatos compatibles</button>
+<button type="button" id="legacy-import" data-testid="legacy-import" disabled data-hear-i18n="tech.library.legacyImport">Importar equipos y perfiles compatibles</button>
 <h3 data-hear-i18n="tech.library.vault">Conservar íntegro el historial, separado de los resultados actuales</h3>
-<p data-hear-i18n="tech.library.vaultHelp">Esta operación es adicional y opcional. Se preserva todo el texto histórico original como archivo opaco, incluidos medidas, controles y campos desconocidos; no equivale a migrar umbrales clínicos ni ganancias EQ. Exporta primero una copia independiente. El respaldo del catálogo actual no incluye este historial: descarga también el respaldo histórico conservado.</p>
-<button type="button" id="legacy-vault-export" data-testid="legacy-vault-export" disabled data-hear-i18n="tech.library.vaultExport">Descargar respaldo portátil íntegro del historial para otra instalación</button>
+<p data-hear-i18n="tech.library.vaultHelp">Opcional: guarda una copia completa del historial de la versión anterior tal como estaba, sin convertirlo. Descarga primero una copia por seguridad.</p>
+<button type="button" id="legacy-vault-export" data-testid="legacy-vault-export" disabled data-hear-i18n="tech.library.vaultExport">Descargar copia completa del historial anterior</button>
 <button type="button" id="legacy-vault-save" data-testid="legacy-vault-save" disabled data-hear-i18n="tech.library.vaultSave">Guardar historial íntegro en archivo local separado</button>
 <button type="button" id="legacy-vault-stored-export" data-testid="legacy-vault-stored-export" disabled data-hear-i18n="tech.library.vaultDownload">Volver a descargar historial previamente conservado</button>
 <p id="legacy-vault-status" data-testid="legacy-vault-status" role="status">
@@ -215,10 +187,9 @@ function render() {
  const loaded=store.load(),counts=loaded.catalog;
  renderDeleteOptions(counts);
  $('summary').textContent=tr('summary',{d:counts.devices.length,p:counts.profiles.length,r:counts.results.length});
- $('durability').textContent=tr('storage',{v:loaded.durability})+
- ' ('+tr(loaded.persistedOnDevice?'persisted':'temporary')+')'+
- (loaded.warnings?.length?' · '+loaded.warnings.map(technicalMessage).join(' '):'')+
- ' · '+tr('coordination')+(writer.supported()?'':' '+tr('noLocks'));
+ $('durability').textContent=tr(loaded.persistedOnDevice?'persistedPlain':'temporaryPlain')+
+ (loaded.warnings?.length?' '+loaded.warnings.map(technicalMessage).join(' '):'')+
+ (writer.supported()?'':' '+tr('noLocksPlain'));
  $('commit').disabled=!preview;
  $('legacy-export').disabled=!legacyPreview;
  $('legacy-import').disabled=!legacyPreview||!legacyArchiveExportAttempted;

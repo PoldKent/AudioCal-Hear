@@ -50,16 +50,3 @@ test('all eight supported languages remain selectable without rewriting historic
  expect(await page.evaluate(()=>localStorage.getItem('audiocal-hear-profiles-v1'))).toBe('KEEP_HISTORIC');
 });
 
-test('changing the language while viewing the exam re-renders the safe action only',async({page})=>{
- await page.goto('/hear3-exam/');
- await expect(page.getByTestId('hear-console-action')).toHaveText('Comenzar mi prueba');
- await page.getByTestId('hear-language').selectOption('de');
- await expect(page.getByTestId('hear-console-action')).toHaveText('Meinen Test starten');
- await expect(page.getByTestId('hear-console-heard')).toHaveText('Ich höre ihn');
- await expect(page.getByTestId('hear-console-not')).toHaveText('Ich höre ihn nicht');
- await expect(page.getByTestId('hear-console-prompt')).toContainText('Wähle dein Gerät');
- await expect(page.getByTestId('sweep-start')).toBeEnabled();
- expect(await page.evaluate(()=>window.hear3IntegratedPilot.snapshot())).toBe(null);
- await page.reload();
- await expect(page.getByTestId('hear-console-action')).toHaveText('Meinen Test starten');
-});

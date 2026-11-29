@@ -1,5 +1,5 @@
 /* HEAR — standalone listening experience. No dashboard styles or inherited menus. */
-:root{color-scheme:dark;--bg:#090d18;--surface:#141b2c;--surface2:#202a40;--text:#f6f8fc;--muted:#a9b4c8;--outline:#2f3b53;--mint:#a7ffde;--mint2:#58dcbc;--alert:#ffd0b6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-synthesis:none}
+:root{color-scheme:dark;--bg:#090d18;--surface:#141b2c;--surface2:#202a40;--text:#f6f8fc;--muted:#a9b4c8;--outline:#2f3b53;--mint:#a7ffde;--mint2:#58dcbc;--alert:#ffd0b6;--panel:#0c1321;--line:#334154;--track:#303e50;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-synthesis:none}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:radial-gradient(ellipse 70% 40% at 50% 35%,#182b36 0%,transparent 80%),var(--bg);color:var(--text);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit}button{cursor:pointer}
@@ -40,7 +40,7 @@ h1{font-size:clamp(2.35rem,7vw,4.75rem);line-height:1.08;letter-spacing:-.065em;
 .quiet-options{max-width:475px;margin:30px auto 12px;border-top:1px solid var(--outline);padding:12px 2px}
 .quiet-options summary{cursor:pointer;font-size:.86rem;color:var(--muted);list-style:none;text-align:center;padding:8px}
 .quiet-options summary::after{content:'  ↗';color:var(--mint)}
-.quiet-options[open]{background:#0c1321;border-radius:14px;padding:16px}
+.quiet-options[open]{background:var(--panel);border:1px solid var(--outline);border-radius:14px;padding:16px}
 .quiet-options label:not(.agree){text-align:left;display:block;color:var(--muted);font-size:.82rem;margin:12px 0 5px}
 .quiet-options select,.quiet-options input[type=text]{width:100%;background:var(--surface);border:1px solid var(--outline);color:var(--text);padding:13px 15px;border-radius:12px}
 .quiet-options .small-agree{font-size:.83rem;margin:15px auto}
@@ -68,12 +68,12 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .quiet-link{border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;min-height:46px;font-size:.86rem;margin-top:7px;padding:7px 14px;text-decoration:underline;text-decoration-color:#65738b;cursor:pointer}
 .error{color:var(--alert);padding:14px;background:#3a2123;border-radius:12px;line-height:1.5;margin:15px auto}
 .eq-rows{max-width:580px;margin:25px auto 28px;display:grid;gap:6px}
-.eq-row{display:grid;grid-template-columns:108px 1fr 70px;gap:15px;align-items:center;padding:13px 12px;border-bottom:1px solid #334154;text-align:left}
+.eq-row{display:grid;grid-template-columns:108px 1fr 70px;gap:15px;align-items:center;padding:13px 12px;border-bottom:1px solid var(--line);text-align:left}
 .eq-row .hz{color:var(--muted);font-size:.88rem}
 .eq-reason{display:block;color:var(--muted);font-size:.69rem;line-height:1.35;margin-top:3px;font-weight:600}
 .eq-row[data-direction="down"] .eq-fill{background:#e7a078}
 .eq-row[data-direction="up"] .eq-fill{background:var(--mint2)}.eq-row .gain{font-size:.99rem;text-align:right;font-weight:750}
-.eq-track{height:10px;border-radius:10px;background:#303e50;position:relative;overflow:hidden}
+.eq-track{height:10px;border-radius:10px;background:var(--track);position:relative;overflow:hidden}
 .eq-zero{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#899ab0}
 .eq-fill{position:absolute;top:0;bottom:0;background:var(--mint2);border-radius:12px}
 .caution{max-width:560px;padding-top:15px}
@@ -83,7 +83,7 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .foot-more summary{cursor:pointer;padding:10px 4px;font-weight:650;color:var(--muted)}
 .foot-links{position:absolute;right:0;bottom:calc(100% + 8px);width:220px;border-radius:14px;background:#182233;border:1px solid var(--outline);padding:14px;display:grid;gap:11px;box-shadow:0 15px 40px #0009;z-index:5}
 .foot-links label{display:grid;gap:5px}
-.foot-links select{background:#0d1725;color:white;border:1px solid var(--outline);border-radius:8px;padding:10px}
+.foot-links select{background:var(--surface);color:var(--text);border:1px solid var(--outline);border-radius:8px;padding:10px}
 .language-note{max-width:300px;font-size:.75rem;color:var(--muted);margin:0 auto 8px;text-align:center}
 @keyframes appear{from{opacity:.3;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @keyframes ring{0%,100%{opacity:.3;transform:scale(.96)}50%{opacity:.8;transform:scale(1.05)}}
@@ -116,7 +116,7 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
  .eq-graph-band{width:49px;flex-basis:49px}
 }
 /* Theme preference lives only in the secondary tools; the main journey remains unchanged. */
-:root[data-hear3-theme="light"]{color-scheme:light;--bg:#f4f8f8;--surface:#e3ecee;--surface2:#d2e0e3;--text:#11272c;--muted:#536875;--outline:#bed1d6;--mint:#13755f;--mint2:#1a806a;--alert:#9d2e1c}
+:root[data-hear3-theme="light"]{color-scheme:light;--bg:#f4f8f8;--surface:#e3ecee;--surface2:#d2e0e3;--text:#11272c;--muted:#536875;--outline:#bed1d6;--mint:#13755f;--mint2:#1a806a;--alert:#9d2e1c;--panel:#ffffff;--line:#d3e0e4;--track:#d4e1e5}
 :root[data-hear3-theme="light"] body{background:radial-gradient(ellipse 70% 40% at 50% 35%,#cde9e1 0%,transparent 80%),var(--bg)}
 :root[data-hear3-theme="light"] .primary{color:#fff;box-shadow:0 10px 28px #176a4624}
 :root[data-hear3-theme="light"] .primary:hover:not(:disabled){background:#076c54}
@@ -163,3 +163,11 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 /* HearID-style per-ear test */
 .ear-badge{display:inline-block;margin:0 auto 6px;padding:4px 12px;border-radius:999px;border:1px solid var(--outline);color:var(--mint);font-size:.78rem;font-weight:700;letter-spacing:.04em}
 .eq-row[data-channel=right] .hz,.eq-graph-band[data-channel=right] .eq-graph-frequency{color:var(--muted)}
+/* Per-ear result: one labelled group per ear, compact frequency labels */
+.eq-graph-group{display:flex;flex-direction:column;align-items:center;gap:6px}
+.eq-graph:has(.eq-graph-group){width:100%;flex-wrap:wrap;justify-content:center;gap:22px 30px}
+.eq-graph-caption{font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--mint);text-transform:uppercase}
+.eq-graph-bands{display:flex;gap:8px}
+.eq-graph-scroll:focus-visible{outline:3px solid var(--mint);outline-offset:4px;border-radius:10px}
+.eq-rows-caption{margin:14px 0 2px;font-size:.74rem;font-weight:800;letter-spacing:.06em;color:var(--mint);text-transform:uppercase;text-align:left;padding:0 12px}
+.eq-edit-band .eq-edit-value{color:var(--text)}

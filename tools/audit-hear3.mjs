@@ -8,7 +8,7 @@ import {resolve,dirname,join,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const HEAR3_PUBLIC_PAGES=Object.freeze([
- 'index.html','hear3-exam/index.html','hear3-eq-editor/index.html',
+ 'index.html','hear3-eq-editor/index.html',
  'hear3-library/index.html','hear3-dual-restore/index.html',
  'hear3-privacy/index.html','hear3-diagnostics/index.html',
  'hear3-photo-privacy/index.html',

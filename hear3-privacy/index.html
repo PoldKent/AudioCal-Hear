@@ -1,41 +1,26 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%2313755f%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23a7ffde%27/%3E%3C/svg%3E"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-hear-i18n="tech.privacy.title">Privacidad y datos · AudioCal Hear</title>
-<style>
-:root{font-family:system-ui,sans-serif;color-scheme:light dark}
-body{margin:0 auto;max-width:46rem;padding:1.1rem 1rem 4rem;line-height:1.55}
-h1{font-size:clamp(1.5rem,5vw,2.2rem)}
-.warning{border:1px solid;padding:1rem;border-radius:.7rem}
-label{display:block;font-weight:650;margin-top:1rem}
-button,input,select{font:inherit;min-height:44px;box-sizing:border-box}
-button{padding:.65rem 1rem;cursor:pointer;margin:.5rem .5rem .5rem 0;touch-action:manipulation}
-input,select{width:100%;max-width:40rem;padding:.6rem;margin:.3rem 0 .65rem}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
- outline:3px solid currentColor;outline-offset:3px}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;border-bottom:1px solid #9995;padding:.55rem .35rem}
-td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#action-status{min-height:1.5rem}
-@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
-</style>
 <link rel="stylesheet" href="../src/hear3/app-shell.css">
 <script type="module" src="../src/hear3/app-theme.mjs"></script>
 <script type="module" src="../src/hear3/app-i18n.mjs"></script>
 </head>
 <body>
 <header class="app-topbar">
- <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>AudioCal Hear</span></a>
+ <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>hear<span class="app-dot">.</span></span></a>
  <nav class="app-nav" aria-label="Navegación principal" data-hear-i18n-aria-label="tech.navigation">
   <a href="../" data-hear-i18n="nav.home">Inicio</a>
-  <a href="../hear3-exam/" data-hear-i18n="nav.exam">Examen</a>
   <a href="../hear3-eq-editor/" data-hear-i18n="nav.eq">Mi ecualizador</a>
+  <a href="../hear3-library/" data-hear-i18n="nav.history">Historial</a>
   <details class="app-nav-more">
    <summary data-hear-i18n="nav.more">Más</summary>
    <div class="app-nav-more-links">
-    <a href="../hear3-library/" data-hear-i18n="nav.history">Historial</a>
-    <a href="../#ajustes" data-hear-i18n="nav.settings">Ajustes</a>
+    <a href="../hear3-dual-restore/" data-hear-i18n="focus.ui.footRestore">Restaurar copia</a>
+    <a href="../hear3-privacy/" aria-current="page" data-hear-i18n="focus.ui.footPrivacy">Privacidad</a>
+    <a href="../hear3-photo-privacy/" data-hear-i18n="focus.ui.footPhoto">Imagen privada del ecualizador</a>
+    <a href="../hear3-diagnostics/" data-hear-i18n="focus.ui.footDiagnostics">Diagnóstico</a>
    </div>
   </details>
  </nav> <label class="app-language-control">
@@ -56,7 +41,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <main class="app-page">
 <p data-hear-language-note hidden class="app-language-note" role="note"></p>
 <h1 data-hear-i18n="tech.privacy.title">Privacidad y datos</h1>
-<p class="warning" data-hear-i18n="tech.privacy.warning">Revisa con atención antes de borrar. Borrar datos locales es irreversible sin un respaldo exportado antes. Esta herramienta no elimina archivos JSON descargados, fotos guardadas fuera de las claves auditadas, otros sitios/apps, cachés del navegador ni registros remotos. No existe prueba de eliminación de todos los soportes. Cierra otras pestañas de Hear para evitar que vuelvan a escribir.</p>
+<p class="warning" data-hear-i18n="tech.privacy.warning">Borrar es irreversible: si quieres conservar algo, descarga antes un respaldo. Esta herramienta solo borra datos de AudioCal Hear en este navegador; no borra archivos que ya descargaste ni datos de otros sitios. Cierra otras pestañas de Hear antes de borrar.</p>
 <p><a href="../hear3-library/" data-hear-i18n="tech.privacy.backup">Antes de eliminar datos, descarga un respaldo de tu historial.</a> <span data-hear-i18n="tech.privacy.external">Los datos guardados en archivos externos no se borran desde aquí.</span></p>
 <label for="scope" data-hear-i18n="tech.privacy.scope">Qué datos quieres eliminar</label>
 <select id="scope" data-testid="scope">
@@ -85,7 +70,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <label for="confirm-phrase" data-hear-i18n="tech.privacy.phrase">Frase de confirmación</label>
 <input id="confirm-phrase" data-testid="confirm-phrase" type="text" autocomplete="off"
  spellcheck="false" placeholder="Escribe la frase mostrada" data-hear-i18n-placeholder="tech.privacy.placeholder">
-<button type="button" id="commit" data-testid="commit" disabled data-hear-i18n="tech.privacy.commit">Eliminar las claves revisadas</button>
+<button type="button" id="commit" data-testid="commit" disabled data-hear-i18n="tech.privacy.commit">Eliminar los datos revisados</button>
 <p id="action-status" data-testid="action-status" role="status"></p>
 </section>
 <p><a href="../" data-hear-i18n="tech.home">Volver al inicio</a></p>

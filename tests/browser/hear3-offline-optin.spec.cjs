@@ -44,7 +44,7 @@ test('offline installation is opt-in and verifies the full user-facing applicati
  test.setTimeout(60000);
  await installAndVerify(page);
 });
-test('Chromium can reopen root, exam, results and editor without network after opt-in',async({page})=>{
+test('Chromium can reopen root, results and editor without network after opt-in',async({page})=>{
  test.setTimeout(75000);
  if(test.info().project.name==='iphone-webkit')
   test.skip(true,'Offline WebKit simulator navigation is unstable; physical Safari remains unverified');
@@ -55,10 +55,6 @@ test('Chromium can reopen root, exam, results and editor without network after o
  await page.locator('#ajustes').evaluate(el=>{el.open=true;});
  await page.locator('#foot-tech').evaluate(el=>{el.open=true;});
   await expect(page.getByRole('heading',{level:1})).toContainText('Encuentra tu sonido.');
-  await page.goto('/hear3-exam/');
-  await expect(page.getByRole('heading',{level:1})).toContainText('Tu prueba de sonido');
-  await expect(page.getByTestId('sweep-start')).toBeEnabled();
-  await expect(page.getByTestId('tone-next')).toBeDisabled();
   await page.goto('/hear3-library/');
   await expect(page.getByRole('heading',{level:1})).toContainText('Mis resultados');
   await page.goto('/hear3-eq-editor/');

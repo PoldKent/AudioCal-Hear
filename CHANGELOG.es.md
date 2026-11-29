@@ -2,6 +2,16 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — revisión visual y depuración · 2026-11-29
+
+- Las seis páginas secundarias (historial, EQ guardado, restaurar, privacidad, imagen privada y diagnóstico) usan el mismo diseño que la pantalla principal: marca «hear.», colores, letra, tema claro/oscuro y un menú simple (Inicio · Mi ecualizador · Historial · Más).
+- Textos técnicos reemplazados por lenguaje claro en 8 idiomas (sin «Catálogo V3», «Web Locks», «claves», etc.).
+- Resultado: gráfico agrupado por oído que ya no se superpone, etiquetas cortas (3,6 kHz), paneles legibles en tema claro, gráfico accesible con teclado, textos que explican el nuevo método.
+- Eliminado el examen antiguo duplicado (su dirección redirige a la prueba principal) y nueve módulos que solo él usaba.
+- Eliminada la copia de respaldo de Hear 2 con su código fuente, paquete beta y pruebas. Los datos guardados por la versión anterior se siguen pudiendo leer y restaurar.
+- Eliminados también tres módulos de investigación sin uso, unos 150 textos de traducción sin uso (el diccionario pasa de 411 KB a 325 KB) y los estilos de la portada antigua.
+- Ícono de pestaña en todas las páginas.
+
 ## Hear 3 — EQ estilo HearID · 2026-11-28
 
 - El EQ se calcula comparando tus umbrales con los de un oído normal (forma de la curva ISO 226:2003), no con tu propio promedio. Con audición normal la curva queda casi plana; solo se suben las frecuencias (o el oído) que oyes peor.

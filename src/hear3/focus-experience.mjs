@@ -495,16 +495,24 @@ export function mountHearFocus({doc=document,env=window}={}){
   syncEqEdits();
   go('result');return true;
  }
- function labelFor(row){
+ const compactHz=f=>f>=1000?Number((f/1000).toFixed(f%1000===0?0:1))+' kHz':f+' Hz';
+ function labelFor(row,{exact=false}={}){
   const ear=row.channel==='left'?msg('earShortLeft')+' · ':row.channel==='right'?msg('earShortRight')+' · ':'';
-  return ear+row.frequencyHz+' Hz';
+  return ear+(exact?row.frequencyHz+' Hz':compactHz(row.frequencyHz));
  }
- const labelledRows=()=>review.rows.map(r=>({...r,label:labelFor(r)}));
+ // Exports keep exact frequencies so they can be typed into a device EQ.
+ const labelledRows=()=>review.rows.map(r=>({...r,label:labelFor(r,{exact:true})}));
+ function earGroups(rows){
+  const order=[...new Set(rows.map(r=>r.channel??'joint'))];
+  return order.map(channel=>({channel,rows:rows.filter(r=>(r.channel??'joint')===channel)}));
+ }
+ const earCaption=channel=>channel==='left'?msg('earLeftLong'):channel==='right'?msg('earRightLong'):'';
  function renderEqGraph(){
   const graph=element('eq-graph');
-  graph.replaceChildren(...review.rows.map(row=>{
+  const bandCell=row=>{
    const cell=doc.createElement('div');cell.className='eq-graph-band';
    cell.dataset.direction=row.gainDb>0?'up':row.gainDb<0?'down':'neutral';
+   cell.dataset.channel=row.channel??'joint';
    const area=doc.createElement('div');area.className='eq-graph-area';
    const zero=doc.createElement('span');zero.className='eq-graph-zero';
    const bar=doc.createElement('span');bar.className='eq-graph-bar';
@@ -513,20 +521,37 @@ export function mountHearFocus({doc=document,env=window}={}){
    bar.style.top=row.gainDb>=0?(80-height)+'px':'80px';
    area.append(zero,bar);
    const hz=doc.createElement('small');hz.className='eq-graph-frequency';
-   hz.textContent=labelFor(row);
-   cell.dataset.channel=row.channel??'joint';
+   hz.textContent=compactHz(row.frequencyHz);
    const db=doc.createElement('small');db.className='eq-graph-gain';
    db.textContent=formatHearFocusGain(row.gainDb);
    cell.append(area,db,hz);
    return cell;
-  }));
+  };
+  const groups=earGroups(review.rows);
+  graph.replaceChildren(...(groups.length===1?groups[0].rows.map(bandCell):groups.map(g=>{
+   const wrap=doc.createElement('div');wrap.className='eq-graph-group';
+   const caption=doc.createElement('span');caption.className='eq-graph-caption';caption.textContent=earCaption(g.channel);
+   const bands=doc.createElement('div');bands.className='eq-graph-bands';
+   bands.append(...g.rows.map(bandCell));
+   wrap.append(caption,bands);
+   return wrap;
+  })));
+  // A horizontally scrollable chart must be reachable with the keyboard.
+  const scroller=graph.closest('.eq-graph-scroll');
+  if(scroller)scroller.tabIndex=0;
   const rows=element('eq-rows');
-  rows.replaceChildren(...review.rows.map(row=>{
+  const rowNodes=review.rows.map(row=>{
    const section=doc.createElement('div');
    section.className='eq-row';
    section.dataset.direction=row.gainDb>0?'up':row.gainDb<0?'down':'neutral';
    const hz=doc.createElement('span');hz.className='hz';
-   hz.textContent=labelFor(row);
+   if(row.channel==='left'||row.channel==='right'){
+    // The ear heading above the group already says which ear: keep the
+    // prefix for screen readers only.
+    const ear=doc.createElement('span');ear.className='sr-only';
+    ear.textContent=labelFor(row).replace(compactHz(row.frequencyHz),'');
+    hz.append(ear,compactHz(row.frequencyHz));
+   }else hz.textContent=labelFor(row);
    section.dataset.channel=row.channel??'joint';
    const reason=doc.createElement('small');
    reason.className='eq-reason';
@@ -544,7 +569,16 @@ export function mountHearFocus({doc=document,env=window}={}){
    gain.textContent=formatHearFocusGain(row.gainDb);
    section.append(hz,track,gain);
    return section;
-  }));
+  });
+  if(groups.length===1)rows.replaceChildren(...rowNodes);
+  else{
+   let i=0;
+   rows.replaceChildren(...groups.flatMap(g=>{
+    const caption=doc.createElement('p');caption.className='eq-rows-caption';caption.textContent=earCaption(g.channel);
+    const part=rowNodes.slice(i,i+g.rows.length);i+=g.rows.length;
+    return [caption,...part];
+   }));
+  }
   renderEqText();
  }
  const changedBands=()=>eqHistory?eqHistory.current().filter((v,i)=>v!==eqHistory.original()[i]).length:0;
@@ -579,7 +613,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   const disabled=Boolean(saveResultId);
   [...element('focus-edit-bands').children].forEach((row,i)=>{
    const [label,input,value,reset]=row.children;
-   const hz=labelFor(originalReview.rows[i]).replace(/ Hz$/,'');
+   const hz=labelFor(originalReview.rows[i],{exact:true}).replace(/ Hz$/,'');
+   label.textContent=labelFor(originalReview.rows[i]);
    input.value=String(values[i]);input.disabled=disabled;
    input.setAttribute('aria-label',editMsg('gainLabel',{hz}));
    input.setAttribute('aria-valuetext',formatHearFocusGain(values[i]));
@@ -1069,7 +1104,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  const onLanguageChange=()=>{
   render();
-  if(view==='result'){renderEqText();syncEqEditor();}
+  if(view==='result'&&review){renderEqGraph();syncEqEditor();}
  };
  env.addEventListener('hear3:language-change',onLanguageChange);
  const listen=(id,fn)=>element(id).addEventListener('click',()=>void run(fn));

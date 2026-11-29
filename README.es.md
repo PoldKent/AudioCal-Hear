@@ -39,7 +39,7 @@ Perfiles y archivos permanecen locales salvo exportación. La app no cifra respa
 
 ## Desarrollo
 
-Usa Node.js 22, referencia de CI. Ejecuta `npm run build` y `npm run verify` desde la raíz. La entrada pública se copia de `src/hear3-entry.html`; los módulos ES y CSS compartido están en `src/hear3/`. El HTML histórico de Hear 2 se genera por separado para recuperación; los marcadores de vista previa redirigen al inicio. [Guía de desarrollo](DEV_GUIDE.md) · [Pruebas de navegador](BROWSER_QA.md) · [CI](https://github.com/PoldKent/AudioCal-Hear/actions).
+Usa Node.js 22, referencia de CI. Ejecuta `npm run build` y `npm run verify` desde la raíz. La entrada pública se copia de `src/hear3-entry.html`; los módulos ES y CSS compartido están en `src/hear3/`. Los marcadores antiguos de vista previa y examen redirigen al inicio. [Guía de desarrollo](DEV_GUIDE.md) · [Pruebas de navegador](BROWSER_QA.md) · [CI](https://github.com/PoldKent/AudioCal-Hear/actions).
 
 ## Apoyo y colaboración
 

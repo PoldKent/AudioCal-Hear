@@ -20,8 +20,8 @@ test('two open tabs cannot both commit the same preview: one stale operation is 
  const [first,other]=await Promise.all([
   page.getByTestId('commit').click(),second.getByTestId('commit').click(),
  ]);
- await expect(page.getByTestId('summary')).toContainText('Catálogo V3');
- await expect(second.getByTestId('summary')).toContainText('Catálogo V3');
+ await expect(page.getByTestId('summary')).toContainText('Guardado en este navegador');
+ await expect(second.getByTestId('summary')).toContainText('Guardado en este navegador');
  const iOS=await page.evaluate(()=>/iPhone|iPad|iPod/i.test(navigator.userAgent));
  if(iOS){
   await expect(page.getByTestId('error')).toContainText('Another Hear 3 tab is open in WebKit');
