@@ -2,7 +2,6 @@ const {test,expect}=require('@playwright/test');
 const HOME='/';
 async function technicalOptions(page){
  await page.locator('#ajustes').evaluate(el=>el.open=true);
- await page.locator('#foot-tech').evaluate(el=>el.open=true);
 }
 test('appearance follows the system unless explicitly overridden in secondary settings',async({page})=>{
  await page.emulateMedia({colorScheme:'light'});
@@ -16,8 +15,6 @@ test('appearance follows the system unless explicitly overridden in secondary se
  await expect(page.locator('html')).toHaveAttribute('data-hear3-theme','light');
  expect(await page.evaluate(()=>localStorage.getItem('hear3:ui-theme:v1'))).toBe('light');
  await page.goto('/hear3-exam/');
- await expect(page.locator('html')).toHaveAttribute('data-hear3-theme','light');
- await page.goto('/hear3-eq-editor/');
  await expect(page.locator('html')).toHaveAttribute('data-hear3-theme','light');
  await page.goto(HOME);
  await technicalOptions(page);
@@ -43,7 +40,8 @@ test('changing appearance cannot alter older saved profiles',async({page})=>{
  await technicalOptions(page);
  await page.evaluate(()=>localStorage.setItem('audiocal-hear-profiles-v1','OLDER_RECORDS_STAY'));
  await page.getByTestId('hear3-theme-choice').selectOption('dark');
- await page.getByRole('link',{name:'Resultados guardados'}).click();
+ await page.locator('#open-saved').click();
+ await expect(page.getByTestId('focus-saved')).toBeVisible();
  expect(await page.evaluate(()=>localStorage.getItem('audiocal-hear-profiles-v1')))
   .toBe('OLDER_RECORDS_STAY');
 });

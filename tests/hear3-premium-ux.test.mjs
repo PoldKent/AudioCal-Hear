@@ -18,12 +18,10 @@ test('Hear home and build source are identical, without the old dashboard',()=>{
  assert.match(home,/data-testid="focus-tones"/);
  assert.match(home,/data-testid="focus-result"/);
  assert.doesNotMatch(home,/class="app-grid"|id="profile-count"|app-topbar|app-settings-grid/);
- assert.match(home,/<details class="foot-tech" id="foot-tech">/);
- assert.match(home,/id="offline-enable"/); // Technical option exists, but is hidden by default.
- assert.doesNotMatch(home,/href="\.\/hear3-exam\/"|href="\.\/hear2\/"|href="\.\/hear3-preview\//);
- for(const href of ['./hear3-library/','./hear3-privacy/','./hear3-dual-restore/','./hear3-diagnostics/']){
-  assert.ok(home.includes('href="'+href+'"'));
- }
+ assert.doesNotMatch(home,/foot-tech|offline-enable|download-eq|copy-eq|save-consent/);
+ assert.doesNotMatch(home,/href="\.\/hear3-[a-z-]+\/"|href="\.\/hear2\//);
+ for(const id of ['open-saved','clear-data','guide-start','save-open','save-panel','saved-list'])
+  assert.ok(home.includes('id="'+id+'"'),id);
  assert.match(home,/<details class="foot-more"/);
 });
 
@@ -41,12 +39,14 @@ test('first click responds with safety consent and never auto-starts audio',()=>
  assert.match(app,/\bdispose\(\)/);
 });
 
-test('secondary tools keep their features after removing the duplicated exam',()=>{
- const editor=read('hear3-eq-editor/index.html');
- for(const id of ['copy','txt','csv','json','png','undo','redo','review','restore','commit']){
-  assert.match(editor,new RegExp('id="'+id+'"'));
+test('removed sections only redirect old bookmarks to the single app',()=>{
+ for(const page of ['hear3-exam','hear3-preview','hear3-library','hear3-eq-editor','hear3-dual-restore',
+  'hear3-privacy','hear3-photo-privacy','hear3-diagnostics']){
+  const html=read(page+'/index.html');
+  assert.match(html,/url=\.\.\//,page);
+  assert.doesNotMatch(html,/<script type="module"/,page);
+  assert.ok(html.length<1000,page);
  }
- assert.match(read('hear3-exam/index.html'),/url=\.\.\//);
 });
 
 test('new focus layout uses a strictly limited number of test choices',()=>{
@@ -77,7 +77,7 @@ test('principal listening path is translated to eight languages without changing
    'focus.sweep.no','focus.sweep.loud','focus.sweep.skip',
    'focus.tones.yes','focus.tones.no','focus.tones.loud',
    'focus.result.title','focus.result.lead','focus.result.warning',
-   'focus.result.save','focus.result.copy',
+   'focus.guide.start','focus.saved.saveOpen',
    'focus.d.tonePlaying','focus.d.notePlaying','focus.d.digitalLevel',
    'focus.d.bandCount','focus.d.timeEstimate',
   ]){
@@ -91,8 +91,7 @@ test('principal listening path is translated to eight languages without changing
  assert.match(html,/data-testid="focus-tone-level"/);
  assert.match(html,/data-testid="focus-tone-timer"/);
  assert.match(html,/id="eq-graph"/);
- assert.match(html,/id="eq-howto"/);
- for(const id of ['download-eq','download-eq-csv','download-eq-png','saved-eq-link'])
+ for(const id of ['guide-hz','guide-gain','guide-next','guide-prev','guide-single','guide-per-ear'])
   assert.ok(html.includes('id="'+id+'"'),id);
 });
 

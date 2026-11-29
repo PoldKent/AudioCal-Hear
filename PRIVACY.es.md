@@ -1,6 +1,6 @@
 # AudioCal Hear 3 — Privacidad y datos locales
 
-[English](PRIVACY.md) · **Español** · Revisión: 23 de noviembre de 2026.
+[English](PRIVACY.md) · **Español** · Revisión: 29 de noviembre de 2026.
 
 ## Resumen
 
@@ -9,20 +9,19 @@ Hear 3 es una aplicación web estática de personalización auditiva **experimen
 ## Qué guarda el navegador y cuándo
 
 - **Continuidad automática de una prueba:** mientras haces el barrido y los tonos, Hear puede conservar un *checkpoint* en el almacenamiento local del navegador (o en almacenamiento de la pestaña si el primero no está disponible). Contiene el dispositivo/tipo de EQ declarado, las frecuencias y niveles digitales de los tonos, las respuestas, el estado de recuperación, el historial de respuestas anuladas y las indicaciones **«Demasiado fuerte»** vinculadas a tonos verificados. Esto permite continuar una prueba sin reproducir audio automáticamente. Esta copia de progreso no necesita que guardes el EQ final.
-- **Resultado opcional:** el resultado y los perfiles se agregan al catálogo local únicamente cuando eliges «Guardar resultado» y confirmas la operación. El archivo puede contener historial de pruebas, valores de EQ, anotaciones y cambios posteriores.
+- **Mis EQ (opcional):** solo cuando pulsas «Guardar en Mis EQ», Hear guarda en este navegador el nombre que elijas, el tipo de equipo, las frecuencias y los valores de la curva. No guarda tus respuestas a los tonos. Los resultados guardados con versiones anteriores se muestran en «Mis EQ» sin modificar la copia original.
 - **Preferencias:** el idioma, la apariencia, el tipo de equipo y la distribución de bandas pueden recordarse localmente. Una marca de sonoridad histórica de versiones anteriores puede seguir existiendo en almacenamiento de pestaña hasta borrarse.
-- **Fotos y herramientas avanzadas:** las fotografías opcionales del equipo y los diagnósticos técnicos se gestionan localmente de acuerdo con el flujo que hayas elegido. No publiques esos archivos en incidencias abiertas.
-- **Modo sin conexión:** solo se solicita instalar recursos estáticos sin conexión si activas esa opción. No es una copia de seguridad de tus respuestas, fotos o historial.
+- **Copia sin conexión retirada:** si en una versión anterior activaste el uso sin conexión, Hear elimina esa copia automáticamente la próxima vez que abres la página.
 
-No se cifra automáticamente el contenido del almacenamiento local ni los respaldos descargados. El algoritmo de comprobación de integridad detecta algunos daños accidentales, **no** proporciona autenticación criptográfica ni confidencialidad.
+No se cifra el contenido del almacenamiento local.
 
 ## Exportar, conservar y eliminar
 
-Puedes copiar o descargar el EQ en TXT, CSV o PNG, y exportar datos de respaldo desde las herramientas secundarias. Los archivos descargados quedan fuera del alcance de la aplicación y deben eliminarse por separado.
+Puedes borrar un EQ guardado desde «Mis EQ», o descartar una prueba incompleta desde «¿Quieres empezar desde cero?».
 
-Puedes descartar una prueba incompleta desde «¿Quieres empezar desde cero?» o gestionar las claves conocidas desde [Privacidad y datos](hear3-privacy/). Esa herramienta muestra un alcance previo y exige confirmación para borrar; no afirma eliminar copias en otros dispositivos, navegadores, archivos descargados o registros de alojamiento. **Cierra otras pestañas de Hear** antes de borrar, para evitar que vuelvan a guardar datos.
+En «Ayuda y datos», el botón **«Borrar mis datos de este navegador»** elimina, tras una confirmación, todo lo que AudioCal Hear guardó aquí (Mis EQ, pruebas a medias, preferencias y datos de versiones anteriores). Solo borra datos de Hear: no toca lo que guarden otros sitios. No puede borrar copias en otros dispositivos o navegadores ni registros de alojamiento. **Cierra otras pestañas de Hear** antes de borrar, para evitar que vuelvan a guardar datos.
 
-Las claves heredadas de Hear 2 se conservan salvo eliminación explícita en una herramienta que las incluya. Si el navegador borra sus datos del sitio, los resultados no respaldados pueden desaparecer. Si compartes un archivo JSON de respaldo o acceso a tu dispositivo, otras personas podrían ver información sensible sobre tus respuestas auditivas.
+Si el navegador borra los datos del sitio, tus EQ guardados desaparecen. Cualquier persona con acceso a tu dispositivo podría verlos.
 
 ## Qué NO mide ni envía Hear
 

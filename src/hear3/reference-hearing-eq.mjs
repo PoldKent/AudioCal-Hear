@@ -161,3 +161,35 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones'}={})
   autoApplyAllowed:false,validatedForProduction:false,acousticCalibration:'not-established',
  });
 }
+/**
+ * Explains WHY bands stay at 0 dB when the physical volume made the test
+ * run out of digital range. floorHeard: heard even at the lowest authorized
+ * digital level (physical volume probably too high to compare).
+ * ceilingMissed: never heard, even at the highest authorized level (check
+ * connection, mute, fit or the device's range — never "raise the volume").
+ */
+export function summarizeHear3DigitalRangeCoverage({examSnapshot,sessionSnapshot}={}){
+ check(examSnapshot?.status==='completed'&&Array.isArray(examSnapshot.bands)&&
+  sessionSnapshot&&Array.isArray(sessionSnapshot.invalidatedToneIds??[]),
+  'Coverage requires a completed exam');
+ const range=sessionSnapshot.authorizedDigitalRangeDbfs??examSnapshot.authorizedDigitalRangeDbfs;
+ check(range&&finite(range.minDbfs)&&finite(range.maxDbfs),'Coverage requires the authorized range');
+ const retired=new Set(sessionSnapshot.invalidatedToneIds??[]);
+ const floorHeard=[],ceilingMissed=[];
+ for(const band of examSnapshot.bands){
+  const valid=(band.observations??[]).filter(o=>!retired.has(o.toneId));
+  const heard=valid.filter(o=>o.response==='heard');
+  const missed=valid.filter(o=>o.response==='not-heard');
+  if(heard.length&&!missed.length&&
+   Math.min(...heard.map(o=>o.digitalLevelDbfs))<=range.minDbfs+0.01)floorHeard.push(band.frequencyHz);
+  if(missed.length&&!heard.length&&
+   Math.max(...missed.map(o=>o.digitalLevelDbfs))>=range.maxDbfs-0.01)ceilingMissed.push(band.frequencyHz);
+ }
+ const total=examSnapshot.bands.length;
+ // One silent extreme band (e.g. 16 kHz) is normal; advise only on a pattern.
+ const advice=floorHeard.length>=2?'volume-too-high':
+  ceilingMissed.length>=2?'not-heard-at-ceiling':null;
+ return Object.freeze({total,floorHeard:Object.freeze(floorHeard),
+  ceilingMissed:Object.freeze(ceilingMissed),advice,
+  minDbfs:range.minDbfs,maxDbfs:range.maxDbfs});
+}

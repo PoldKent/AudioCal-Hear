@@ -40,13 +40,12 @@ test('all eight supported languages remain selectable without rewriting historic
   await expect(page.getByTestId('focus-begin')).toContainText(cta);
   expect(await page.evaluate(()=>localStorage.getItem('hear3:ui-language:v1'))).toBe(language);
  }
- await page.goto('/hear3-eq-editor/');
+ await page.reload();
+ await page.locator('#ajustes > summary').click();
  await expect(page.getByTestId('hear-language')).toHaveValue('ja');
- await expect(page.getByRole('heading',{name:'マイイコライザー'})).toBeVisible();
- await page.locator('.app-nav-more > summary').click();
- await page.getByRole('link',{name:'履歴',exact:true}).click();
- await expect(page).toHaveURL(/\/hear3-library\/$/);
- await expect(page.getByRole('heading',{name:'結果と履歴'})).toBeVisible();
+ await page.locator('#open-saved').click();
+ await expect(page.getByRole('heading',{name:'保存したマイ EQ'})).toBeVisible();
+ await expect(page.locator('#saved-empty')).toHaveText('まだ EQ を保存していません。');
  expect(await page.evaluate(()=>localStorage.getItem('audiocal-hear-profiles-v1'))).toBe('KEEP_HISTORIC');
 });
 

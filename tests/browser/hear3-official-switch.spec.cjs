@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const APP='/',INTERNAL_RECOVERY='/hear3-privacy/';
+const APP='/';
 
 test('official website opens the one AudioCal Hear app without any version choice',async({page})=>{
  await page.goto(APP);
@@ -12,7 +12,7 @@ test('official website opens the one AudioCal Hear app without any version choic
 });
 
 test('opening the single app does not silently create or rewrite older records',async({page})=>{
- await page.goto(INTERNAL_RECOVERY);
+ await page.goto(APP);
  await page.evaluate(()=>localStorage.removeItem('audiocal-hear-profiles-v1'));
  await page.goto(APP);
  expect(await page.evaluate(()=>localStorage.getItem('audiocal-hear-profiles-v1')))

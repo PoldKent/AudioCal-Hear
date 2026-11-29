@@ -7,12 +7,15 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {resolve,dirname,join,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-export const HEAR3_PUBLIC_PAGES=Object.freeze([
- 'index.html','hear3-eq-editor/index.html',
- 'hear3-library/index.html','hear3-dual-restore/index.html',
- 'hear3-privacy/index.html','hear3-diagnostics/index.html',
- 'hear3-photo-privacy/index.html',
+export const HEAR3_PUBLIC_PAGES=Object.freeze(['index.html']);
+// Old addresses kept only so bookmarks land on the single application.
+export const HEAR3_LEGACY_REDIRECTS=Object.freeze([
+ 'hear3-exam/index.html','hear3-preview/index.html','hear3-library/index.html',
+ 'hear3-eq-editor/index.html','hear3-dual-restore/index.html','hear3-privacy/index.html',
+ 'hear3-photo-privacy/index.html','hear3-diagnostics/index.html',
 ]);
+// Modules used by repository tooling rather than by the public page.
+const TOOLING_MODULES=Object.freeze(['src/hear3/release-evidence-gate.mjs']);
 const DEFAULT_ROOT=fileURLToPath(new URL('../',import.meta.url));
 const LANGUAGES=Object.freeze(['es','en','fr','pt','it','de','zh','ja']);
 const text=(root,path)=>readFileSync(resolve(root,path),'utf8');
@@ -33,13 +36,12 @@ function modulesUnder(root,dir='src/hear3'){
 }
 export function auditHear3Repository({root=DEFAULT_ROOT}={}){
  const failures=[],stats={publicPages:0,moduleFiles:0,moduleImports:0,
-  internalLinks:0,staticAssets:0,translationKeys:0,offlineAssets:0};
+  internalLinks:0,staticAssets:0,translationKeys:0,legacyRedirects:0};
  const fail=message=>failures.push(message);
  const found=path=>existsSync(resolve(root,path));
  const home='index.html',source='src/hear3-entry.html';
  for(const path of [...HEAR3_PUBLIC_PAGES,source,'src/hear3/app-i18n.mjs',
-  'src/hear3/offline-optin.mjs','hear3-offline-sw.js',
-  'hear3-offline-manifest.json','docs/hear3/release-evidence-gate.json']){
+  'hear3-offline-sw.js','docs/hear3/release-evidence-gate.json']){
   if(!found(path))fail('Required Hear 3 asset missing: '+path);
  }
  if(failures.length)return {ok:false,stats,failures};
@@ -105,28 +107,33 @@ export function auditHear3Repository({root=DEFAULT_ROOT}={}){
    fail('Localized UI key '+key+' occurs '+occurrences+' times, expected '+LANGUAGES.length);
   stats.translationKeys++;
  }
- const manifest=JSON.parse(text(root,'hear3-offline-manifest.json'));
- if(manifest.format!=='hear3-offline-static-manifest-v1'||!Array.isArray(manifest.paths))
-  fail('Offline static manifest format invalid');
- else{
-  const visited=new Set();
-  for(const resource of manifest.paths){
-   if(typeof resource!=='string'||resource.startsWith('/')||
-    resource.split('/').includes('..')||visited.has(resource)){
-    fail('Unsafe/duplicated offline path '+resource);continue;
-   }
-   visited.add(resource);
-   const asset=resource.endsWith('/')?resource+'index.html':resource;
-   if(!found(asset))fail('Offline manifest asset missing: '+asset);
-   stats.offlineAssets++;
-  }
+ // Every module must be reachable from the public page (or be tooling):
+ // leftovers of removed features are flagged instead of silently shipped.
+ const reached=new Set();
+ const queue=[...text(root,home).matchAll(/<script\b[^>]*\bsrc=["']\.\/([^"']+\.mjs)["']/g)].map(m=>resolve(root,m[1]));
+ while(queue.length){
+  const file=queue.pop();
+  if(reached.has(file)||!existsSync(file))continue;
+  reached.add(file);
+  for(const match of readFileSync(file,'utf8').matchAll(/\bfrom\s*["'](\.[^"']+)["']|\bimport\s*\(?\s*["'](\.[^"']+)["']/g))
+   queue.push(resolve(dirname(file),match[1]??match[2]));
  }
- const client=text(root,'src/hear3/offline-optin.mjs');
+ for(const module of modules){
+  const rel=relative(root,module).split(sep).join('/');
+  if(!reached.has(module)&&!TOOLING_MODULES.includes(rel))fail('Unused module (not reachable from the app): '+rel);
+ }
+ for(const page of HEAR3_LEGACY_REDIRECTS){
+  if(!found(page)){fail('Legacy redirect missing: '+page);continue;}
+  const html=text(root,page);
+  if(!/http-equiv="refresh" content="0;url=\.\.\/"/.test(html)||/<script type="module"/.test(html))
+   fail(page+': must only redirect to the application');
+  stats.legacyRedirects++;
+ }
+ // The offline copy was retired: the worker may only clean up after itself.
  const worker=text(root,'hear3-offline-sw.js');
- const clientVersion=client.match(/audiocal-hear3-prototype-static-v(\d+)/)?.[1];
- const workerVersion=worker.match(/CACHE_NAME\s*=\s*CACHE_PREFIX\s*\+\s*'v(\d+)'/)?.[1];
- if(!clientVersion||clientVersion!==workerVersion)
-  fail('Offline cache version mismatch: client '+clientVersion+', worker '+workerVersion);
+ if(/addEventListener\(\s*['"]fetch['"]/.test(worker)||!/registration\.unregister\(\)/.test(worker))
+  fail('hear3-offline-sw.js must only remove the retired offline copy');
+ if(/offline-enable|hear3-offline-manifest/.test(text(root,home)))fail('Home still offers the retired offline copy');
  const supportUrl='https://github.com/PoldKent/AudioCal-Hear/blob/main/SUPPORT.md';
  for(const path of ['README.md','README.es.md','SUPPORT.md','.github/FUNDING.yml','DEV_GUIDE.md','AUDIT.md','AUDIT.es.md'])if(!found(path))fail('Missing repository document: '+path);
  if(found('.github/FUNDING.yml')&&!text(root,'.github/FUNDING.yml').includes(supportUrl))fail('Funding link does not match the repository support guide');

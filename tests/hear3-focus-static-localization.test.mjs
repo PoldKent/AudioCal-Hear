@@ -7,11 +7,9 @@ import {HEAR3_LANGUAGE_CHOICES,translateHear3Ui}
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const UI_KEYS=[
  'skip','pill','welcomeTag','begin','noAccount','readyTag','category','bands',
- 'custom','categoryTip','restartTitle','restartTip','restartDownload','restartReset',
+ 'custom','categoryTip','restartTitle','restartTip','restartReset',
  'sweepTag','sweepWarning','tonesTag','toneUnit','uncertainWarning','uncertainRepeat',
- 'guide1','guide2','guide3','guide4','guideNote','savedEq','footerSafety',
- 'footerHelp','footerTech','offlineSave','offlineRemove','offlineTitle',
- 'footResults','footRestore','footPrivacy','footPhoto','footDiagnostics',
+ 'footerSafety','footerHelp',
 ];
 test('focus UI translations exist natively in all eight locale dictionaries',()=>{
  for(const lang of HEAR3_LANGUAGE_CHOICES)
@@ -33,18 +31,24 @@ test('production and build-source entries share all translated focus labels',()=
  for(const key of [
   'common.language',
   'focus.d.confirm','choice.uncertain',
+  'focus.guide.start','focus.guide.next','focus.guide.prev','focus.saved.saveOpen',
+  'focus.saved.title','focus.clear.button',
  ])assert.ok(home.includes('data-hear-i18n="'+key+'"'),key);
  assert.match(home,/<span data-hear-i18n="focus.ui.begin">Empezar prueba<\/span>/);
  assert.match(home,/<span data-hear-i18n="focus.d.confirm">Empezar a escuchar<\/span>/);
  for(const id of ['focus-begin','focus-confirm','focus-sweep-loud',
-  'focus-tone-loud','focus-review-tone','focus-result'])
+  'focus-tone-loud','focus-review-tone','focus-result','focus-guide','focus-saved',
+  'focus-guide-start'])
   assert.ok(home.includes('data-testid="'+id+'"'),id);
 });
-test('static offline cache keys stay in sync after releasing updated dictionaries',()=>{
- const optIn=read('src/hear3/offline-optin.mjs');
+test('the retired offline copy is removed and no new one is offered',()=>{
+ const home=read('index.html');
  const worker=read('hear3-offline-sw.js');
- assert.match(optIn,/audiocal-hear3-prototype-static-v22/);
- assert.match(worker,/CACHE_NAME=CACHE_PREFIX\+'v22'/);
+ assert.doesNotMatch(home,/offline|sin conexión/i);
+ assert.match(worker,/registration\.unregister\(\)/);
+ assert.match(worker,/caches\.delete/);
+ assert.doesNotMatch(worker,/addEventListener\('fetch'/);
+ assert.doesNotMatch(worker,/localStorage/);
 });
 
 test('support link is informational and translated in every locale',()=>{

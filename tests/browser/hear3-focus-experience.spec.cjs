@@ -49,7 +49,8 @@ test('new Hear has one principal action, no visible dashboard, no autoplay and h
  await expect(page.getByRole('heading',{name:'Encuentra tu sonido.'})).toBeVisible();
  await expect(page.locator('.foot-more')).not.toHaveAttribute('open');
  await expect(page.locator('nav,.app-grid,#profile-count')).toHaveCount(0);
- await expect(page.getByTestId('offline-enable')).toBeHidden();
+ await expect(page.locator('#offline-enable,#foot-tech,#copy-eq,#download-eq')).toHaveCount(0);
+ await expect(page.getByTestId('focus-welcome-saved')).toBeHidden();
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(0);
  await page.getByTestId('focus-begin').click();
  await expect(page.getByTestId('focus-ready')).toBeVisible();
@@ -59,7 +60,7 @@ test('new Hear has one principal action, no visible dashboard, no autoplay and h
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(0);
 });
 
-test('direct path starts sound after consent, receives tones, completes and shows a copyable EQ',async({page})=>{
+test('direct path starts sound after consent, completes, guides band by band and saves to Mis EQ',async({page})=>{
  test.setTimeout(100000);
  await fakeAudio(page);
  await page.goto('/');
@@ -80,40 +81,46 @@ test('direct path starts sound after consent, receives tones, completes and show
   await page.getByTestId('focus-tone-no').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible();
- await expect(page.getByTestId('focus-eq-rows').locator('.eq-row')).toHaveCount(5);
  await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band')).toHaveCount(5);
  await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band').first()).toContainText('60 Hz');
- await expect(page.locator('#eq-howto')).not.toHaveAttribute('open');
- await expect(page.getByTestId('focus-copy')).toBeVisible();
- // EQ appears immediately, no profile creation or archival step required.
- await expect(page.getByTestId('focus-eq-rows').locator('.eq-row').first()).toContainText('60 Hz');
- await page.locator('#result [data-hear-i18n="focus.result.saveSection"]').click();
- const startedDownload=page.waitForEvent('download');
- await page.locator('#download-eq').click();
- const download=await startedDownload;
- const txt=require('node:fs').readFileSync(await download.path(),'utf8');
- expect(txt).toContain('60 Hz');
- expect(txt.toLowerCase()).toContain('no calibrado');
- const csvReady=page.waitForEvent('download');
- await page.locator('#download-eq-csv').click();
- const csv=await csvReady;
- expect(csv.suggestedFilename()).toMatch(/\.csv$/);
- expect(require('node:fs').readFileSync(await csv.path(),'utf8')).toContain('frecuencia_Hz');
- const pngReady=page.waitForEvent('download');
- await page.locator('#download-eq-png').click();
- const png=await pngReady;
- expect(png.suggestedFilename()).toMatch(/\.png$/);
- const pngBytes=require('node:fs').readFileSync(await png.path());
- expect(pngBytes.subarray(1,4).toString('ascii')).toBe('PNG');
  // No tone was heard: without reliable bands the reference EQ stays neutral.
- expect(txt).toContain('60 Hz = 0 dB');
- // The per-ear reference EQ is exported by download; library saving is hidden.
- await expect(page.locator('#save-eq')).toBeHidden();
- await expect(page.locator('[data-hear-i18n="focus.result.saveLater"]')).toBeVisible();
- expect(await page.evaluate(async()=>{
-  const {createHear3CatalogStore}=await import('/src/hear3/catalog-backup-store.mjs');
-  return createHear3CatalogStore().load().catalog.results.length;
- })).toBe(0);
+ await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-gain')).toHaveText(Array(5).fill('0 dB'));
+ await expect(page.locator('#copy-eq,#download-eq,#download-eq-csv,#download-eq-png')).toHaveCount(0);
+ // Band-by-band guide: one value per screen, in order, then a finish screen.
+ await page.getByTestId('focus-guide-start').click();
+ await expect(page.getByTestId('focus-guide')).toBeVisible();
+ await expect(page.locator('#guide-setup')).toBeHidden();
+ await expect(page.locator('#guide-count')).toHaveText('Banda 1 de 5');
+ await expect(page.locator('#guide-hz')).toHaveText('60 Hz');
+ await expect(page.locator('#guide-gain')).toHaveText('0 dB');
+ await expect(page.locator('#guide-action')).toHaveText('Deja este control en 0 dB');
+ await expect(page.locator('#guide-prev')).toBeDisabled();
+ for(let i=0;i<4;i++)await page.locator('#guide-next').click();
+ await expect(page.locator('#guide-count')).toHaveText('Banda 5 de 5');
+ await page.locator('#guide-prev').click();
+ await expect(page.locator('#guide-count')).toHaveText('Banda 4 de 5');
+ await page.locator('#guide-next').click();
+ await page.locator('#guide-next').click();
+ await expect(page.locator('#guide-done')).toBeVisible();
+ await page.locator('#guide-exit').click();
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ // Mis EQ: save with a suggested name, then reopen it from the menu.
+ await page.locator('#save-open').click();
+ await expect(page.locator('#save-name')).toHaveValue(/^Auriculares · /);
+ await page.locator('#save-name').fill('Mis audífonos');
+ await page.locator('#save-confirm').click();
+ await expect(page.locator('#save-status')).toHaveText('Guardado en Mis EQ como «Mis audífonos».');
+ await expect(page.locator('#save-open')).toHaveText('Actualizar en Mis EQ');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('hear3:my-eqs:v1')).map(e=>[e.name,e.rows.length])))
+  .toEqual([['Mis audífonos',5]]);
+ await page.locator('.foot-more > summary').click();
+ await page.locator('#open-saved').click();
+ await expect(page.getByTestId('focus-saved')).toBeVisible();
+ await expect(page.locator('#saved-list li')).toHaveCount(1);
+ await expect(page.locator('#saved-list li strong')).toHaveText('Mis audífonos');
+ await page.getByTestId('focus-saved-open').click();
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band')).toHaveCount(5);
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(21);
  page.once('dialog',d=>d.accept());
  await page.getByTestId('focus-new-test').click();
@@ -258,7 +265,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
   before.filter(x=>x.frequencyHz===250));
 });
 
-test('a returning user may export and discard an unfinished test without erasing historic profiles',async({page})=>{
+test('a returning user may discard an unfinished test without erasing other saved data',async({page})=>{
  await fakeAudio(page);
  await page.goto('/');
  await page.evaluate(()=>localStorage.setItem('audiocal-hear-profiles-v1','V2_KEEP'));
@@ -273,11 +280,7 @@ test('a returning user may export and discard an unfinished test without erasing
  await page.getByTestId('focus-begin').click();
  await expect(page.locator('#recovery-options')).not.toHaveAttribute('open');
  await page.locator('#recovery-options > summary').click();
- const pending=page.waitForEvent('download');
- await page.locator('#download-progress').click();
- const downloaded=await pending;
- const raw=require('node:fs').readFileSync(await downloaded.path(),'utf8');
- expect(JSON.parse(raw).format).toBe('hear3-adaptive-exam-bundle-v1');
+ await expect(page.locator('#download-progress')).toHaveCount(0);
  page.once('dialog',d=>d.accept());
  await page.getByTestId('focus-reset-progress').click();
  await expect(page.getByTestId('focus-ready')).toBeVisible();
@@ -341,18 +344,33 @@ test('changing language in the middle of a tone test preserves verified evidence
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(starts);
 });
 
-test('advanced data links remain accessible while opening new Hear never alters old V2 storage',async({page})=>{
+test('the help menu offers Mis EQ and a confirmed "delete my data" that keeps other sites\' data',async({page})=>{
  await page.goto('/');
- await page.evaluate(()=>localStorage.setItem('audiocal-hear-profiles-v1','OLD_DATA_UNMODIFIED'));
+ await page.evaluate(()=>{
+  localStorage.setItem('audiocal-hear-profiles-v1','OLD_DATA');
+  localStorage.setItem('other-project:keep','KEEP');
+  localStorage.setItem('hear3:my-eqs:v1',JSON.stringify([{id:'eq-saved-1',name:'Auto',category:'car',
+   limits:{boostDb:8,cutDb:6},rows:[{channel:'joint',frequencyHz:60,gainDb:2},{channel:'joint',frequencyHz:230,gainDb:-1}],
+   createdAt:1,updatedAt:1}]));
+ });
+ await page.reload();
+ await expect(page.getByTestId('focus-welcome-saved')).toHaveText('Mis EQ guardados (1)');
  await page.locator('.foot-more > summary').click();
- await expect(page.getByRole('link',{name:'Privacidad'})).toBeVisible();
- await expect(page.getByRole('link',{name:'Restaurar copia'})).toBeVisible();
- await page.getByRole('link',{name:'Resultados guardados'}).click();
- await expect(page).toHaveURL(/\/hear3-library\/$/);
- expect(await page.evaluate(()=>localStorage.getItem('audiocal-hear-profiles-v1'))).toBe('OLD_DATA_UNMODIFIED');
+ await expect(page.getByRole('link',{name:'Privacidad'})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Restaurar copia'})).toHaveCount(0);
+ page.once('dialog',d=>d.dismiss());
+ await page.locator('#clear-data').click();
+ expect(await page.evaluate(()=>localStorage.getItem('hear3:my-eqs:v1'))).not.toBeNull();
+ page.once('dialog',d=>d.accept());
+ await page.locator('#clear-data').click();
+ await expect(page.locator('#clear-status')).toContainText('se borraron');
+ await page.waitForLoadState('load');
+ await expect(page.getByTestId('focus-welcome-saved')).toBeHidden();
+ expect(await page.evaluate(()=>[localStorage.getItem('hear3:my-eqs:v1'),localStorage.getItem('audiocal-hear-profiles-v1'),
+  localStorage.getItem('other-project:keep')])).toEqual([null,null,'KEEP']);
 });
 
-test('immediate EQ manual edits are reversible and exported from the visible draft',async({page})=>{
+test('immediate EQ manual edits are reversible and saved from the visible draft',async({page})=>{
  test.setTimeout(100000);
  await fakeAudio(page);
  await page.goto('/');
@@ -372,34 +390,36 @@ test('immediate EQ manual edits are reversible and exported from the visible dra
   await page.getByTestId('focus-tone-no').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible();
- await expect(page.getByTestId('focus-eq-rows').locator('.eq-row')).toHaveCount(4);
+ await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band')).toHaveCount(4);
  const starts=await page.evaluate(()=>window.__hearFocusStarts);
- const band=page.getByTestId('focus-eq-rows').locator('.eq-row').first();
- await expect(band.locator('.gain')).toHaveText('0 dB');
+ const band=page.getByTestId('focus-eq-graph').locator('.eq-graph-band').first();
+ const gain=band.locator('.eq-graph-gain');
+ await expect(gain).toHaveText('0 dB');
  await page.locator('#eq-edit-options > summary').click();
  const slider=page.getByTestId('focus-edit-band-0');
  await expect(slider).toHaveValue('0');
  const edit=()=>slider.evaluate(node=>{node.value='-0.5';node.dispatchEvent(new Event('input',{bubbles:true}));});
  await edit();
- await expect(band.locator('.gain')).toHaveText('-0.5 dB');
- await expect(band.locator('.eq-reason')).toHaveText('Ajuste manual');
+ await expect(gain).toHaveText('-0.5 dB');
  await page.locator('#focus-edit-undo').click();
- await expect(band.locator('.gain')).toHaveText('0 dB');
+ await expect(gain).toHaveText('0 dB');
  await page.locator('#focus-edit-redo').click();
- await expect(band.locator('.gain')).toHaveText('-0.5 dB');
+ await expect(gain).toHaveText('-0.5 dB');
  await page.getByTestId('focus-edit-reset-0').click();
- await expect(band.locator('.gain')).toHaveText('0 dB');
+ await expect(gain).toHaveText('0 dB');
  await edit();
  await page.locator('#focus-edit-restore').click();
- await expect(band.locator('.gain')).toHaveText('0 dB');
+ await expect(gain).toHaveText('0 dB');
  await edit();
  await page.locator('#eq-edit-options > summary').click();
- await page.locator('#result [data-hear-i18n="focus.result.saveSection"]').click();
- const pending=page.waitForEvent('download');
- await page.locator('#download-eq').click();
- const file=await pending;
- expect(require('node:fs').readFileSync(await file.path(),'utf8')).toContain('125 Hz = -0.5 dB');
- await expect(page.locator('#save-eq')).toBeHidden();
+ await page.locator('#save-open').click();
+ await page.locator('#save-name').fill('Editado');
+ await page.locator('#save-confirm').click();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('hear3:my-eqs:v1'))[0].rows[0]))
+  .toEqual({channel:'joint',frequencyHz:125,gainDb:-0.5});
+ await page.getByTestId('focus-guide-start').click();
+ await expect(page.locator('#guide-gain')).toHaveText('-0.5 dB');
+ await expect(page.locator('#guide-action')).toHaveText('Baja este control a -0.5 dB');
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(starts);
 });
 

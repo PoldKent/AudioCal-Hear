@@ -10,11 +10,11 @@ test('eight declared languages have a complete dictionary for core user journeys
   ['es','en','fr','pt','it','de','zh','ja']);
  assert.equal(HEAR3_LANGUAGE_KEY,'hear3:ui-language:v1');
  const core=[
-  'nav.home','nav.eq','nav.history','nav.more',
+  'focus.guide.start','focus.guide.next','focus.saved.title','focus.clear.button',
   'home.headline','home.lead','home.start','console.recover',
   'focus.ui.begin','focus.ready.title','focus.tones.yes','focus.tones.no','focus.tones.loud',
   'focus.result.title','focus.result.lead','focus.preview.title','focus.ear.plan',
-  'choice.uncertain','common.note','editor.title','library.title',
+  'choice.uncertain','common.note','focus.saved.saveOpen','focus.guide.doneTitle',
  ];
  for(const language of HEAR3_LANGUAGE_CHOICES)
   for(const key of core){
@@ -31,7 +31,7 @@ test('language preference uses explicit value, then browser; unknown resolves to
  assert.equal(resolveHear3Language({stored:'unsupported',browser:'de-DE'}),'de');
  assert.equal(resolveHear3Language({browser:'ko-KR'}),'es');
  assert.equal(resolveHear3Language({browser:null}),'es');
- assert.equal(translateHear3Ui('nav.home','zz'),'Inicio');
+ assert.equal(translateHear3Ui('home.start','zz'),'Comenzar mi prueba');
  assert.equal(translateHear3Ui('not-a-key','en'),null);
 });
 test('translations preserve heard and not-heard as distinct affirmative/negative answers',()=>{

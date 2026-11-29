@@ -6,76 +6,27 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const hostname = '127.0.0.1';
 const port = Number(process.env.PORT || 4177);
 const mime = new Map([['.html','text/html; charset=utf-8'],['.js','text/javascript; charset=utf-8'],['.mjs','text/javascript; charset=utf-8'],['.json','application/json; charset=utf-8'],['.css','text/css; charset=utf-8']]);
-// Explicit allowlist mirrors the public deployment: Hear 3 beta is the root,
-// /hear3-exam/ and /hear3-preview/ only redirect old links to the home page.
+// Explicit allowlist mirrors the public deployment: the single app at the
+// root, old addresses that only redirect to it, the retired service worker
+// (which removes itself), the app's own modules and the test fixtures.
+// Anything else (package.json, tools, docs) answers 404.
+const LEGACY_PAGES = ['hear3-exam','hear3-preview','hear3-library','hear3-eq-editor',
+  'hear3-dual-restore','hear3-privacy','hear3-photo-privacy','hear3-diagnostics'];
 const allowedFiles = new Map([
   ['/', 'index.html'],
   ['/index.html', 'index.html'],
-  ['/hear3-preview/', 'hear3-preview/index.html'],
-  ['/hear3-preview/index.html', 'hear3-preview/index.html'],
-  ['/hear3-exam/', 'hear3-exam/index.html'],
-  ['/hear3-exam/index.html', 'hear3-exam/index.html'],
-  ['/hear3-library/', 'hear3-library/index.html'],
-  ['/hear3-library/index.html', 'hear3-library/index.html'],
-  ['/hear3-eq-editor/', 'hear3-eq-editor/index.html'],
-  ['/hear3-eq-editor/index.html', 'hear3-eq-editor/index.html'],
-  ['/src/hear3/provisional-eq-editor.mjs', 'src/hear3/provisional-eq-editor.mjs'],
-  ['/src/hear3/app-shell.css', 'src/hear3/app-shell.css'],
-  ['/src/hear3/focus-experience.css', 'src/hear3/focus-experience.css'],
-  ['/src/hear3/focus-experience.mjs', 'src/hear3/focus-experience.mjs'],
-  ['/src/hear3/experimental-listening-eq.mjs', 'src/hear3/experimental-listening-eq.mjs'],
-  ['/src/hear3/app-theme.mjs', 'src/hear3/app-theme.mjs'],
-  ['/src/hear3/app-i18n.mjs', 'src/hear3/app-i18n.mjs'],
-  ['/src/hear3/immediate-eq-result.mjs', 'src/hear3/immediate-eq-result.mjs'],
-  ['/src/hear3/eq-edit-history.mjs', 'src/hear3/eq-edit-history.mjs'],
-  ['/src/hear3/manual-eq-application-guide.mjs', 'src/hear3/manual-eq-application-guide.mjs'],
-  ['/hear3-dual-restore/', 'hear3-dual-restore/index.html'],
-  ['/hear3-dual-restore/index.html', 'hear3-dual-restore/index.html'],
-  ['/src/hear3/guarded-dual-archive-restore.mjs', 'src/hear3/guarded-dual-archive-restore.mjs'],
-  ['/hear3-offline-manifest.json', 'hear3-offline-manifest.json'],
   ['/hear3-offline-sw.js', 'hear3-offline-sw.js'],
-  ['/src/hear3/offline-optin.mjs', 'src/hear3/offline-optin.mjs'],
-  ['/src/hear3/audio-capability-preflight.mjs', 'src/hear3/audio-capability-preflight.mjs'],
-  ['/src/hear3/bounded-eq-engine.mjs', 'src/hear3/bounded-eq-engine.mjs'],
-  ['/src/hear3/eq-band-layouts.mjs', 'src/hear3/eq-band-layouts.mjs'],
-  ['/src/hear3/eq-preview-player.mjs', 'src/hear3/eq-preview-player.mjs'],
-  ['/src/hear3/reference-hearing-eq.mjs', 'src/hear3/reference-hearing-eq.mjs'],
-  ['/src/hear3/coordinated-catalog-writer.mjs', 'src/hear3/coordinated-catalog-writer.mjs'],
-  ['/hear3-privacy/', 'hear3-privacy/index.html'],
-  ['/hear3-privacy/index.html', 'hear3-privacy/index.html'],
-  ['/hear3-diagnostics/', 'hear3-diagnostics/index.html'],
-  ['/hear3-diagnostics/index.html', 'hear3-diagnostics/index.html'],
-  ['/hear3-photo-privacy/', 'hear3-photo-privacy/index.html'],
-  ['/hear3-photo-privacy/index.html', 'hear3-photo-privacy/index.html'],
-  ['/src/hear3/private-photo-sanitizer.mjs', 'src/hear3/private-photo-sanitizer.mjs'],
-  ['/src/hear3/local-diagnostics.mjs', 'src/hear3/local-diagnostics.mjs'],
-  ['/src/hear3/scoped-storage-cleanup.mjs', 'src/hear3/scoped-storage-cleanup.mjs'],
-  ['/tests/fixtures/hear3-audio-pilot.html', 'tests/fixtures/hear3-audio-pilot.html'],
-  ['/tests/fixtures/hear3-catalog-pilot.html', 'tests/fixtures/hear3-catalog-pilot.html'],
-  ['/tests/fixtures/hear3-legacy-v2-pilot.html', 'tests/fixtures/hear3-legacy-v2-pilot.html'],
-  ['/tests/fixtures/hear3-sweep-pilot.html', 'tests/fixtures/hear3-sweep-pilot.html'],
-  ['/src/hear3/session-contract.mjs', 'src/hear3/session-contract.mjs'],
-  ['/src/hear3/audio-session-controller.mjs', 'src/hear3/audio-session-controller.mjs'],
-  ['/src/hear3/checkpointed-audio-session.mjs', 'src/hear3/checkpointed-audio-session.mjs'],
-  ['/src/hear3/local-checkpoint-store.mjs', 'src/hear3/local-checkpoint-store.mjs'],
-  ['/src/hear3/checkpoint-backup-transfer.mjs', 'src/hear3/checkpoint-backup-transfer.mjs'],
-  ['/src/hear3/device-profile-contract.mjs', 'src/hear3/device-profile-contract.mjs'],
-  ['/src/hear3/catalog-contract.mjs', 'src/hear3/catalog-contract.mjs'],
-  ['/src/hear3/catalog-backup-store.mjs', 'src/hear3/catalog-backup-store.mjs'],
-  ['/src/hear3/catalog-history-reader.mjs', 'src/hear3/catalog-history-reader.mjs'],
-  ['/src/hear3/catalog-selective-deletion.mjs', 'src/hear3/catalog-selective-deletion.mjs'],
-  ['/src/hear3/legacy-v2-migration.mjs', 'src/hear3/legacy-v2-migration.mjs'],
-  ['/src/hear3/legacy-v2-migration-audit.mjs', 'src/hear3/legacy-v2-migration-audit.mjs'],
-  ['/src/hear3/legacy-v2-history-view.mjs', 'src/hear3/legacy-v2-history-view.mjs'],
-  ['/src/hear3/legacy-v2-history-vault.mjs', 'src/hear3/legacy-v2-history-vault.mjs'],
-  ['/src/hear3/web-audio-adapter.mjs', 'src/hear3/web-audio-adapter.mjs'],
-  ['/src/hear3/sweep-planner.mjs', 'src/hear3/sweep-planner.mjs'],
-  ['/src/hear3/adaptive-discrete-exam.mjs', 'src/hear3/adaptive-discrete-exam.mjs'],
-  ['/src/hear3/adaptive-progress-store.mjs', 'src/hear3/adaptive-progress-store.mjs'],
-  ['/src/hear3/resumable-adaptive-exam.mjs', 'src/hear3/resumable-adaptive-exam.mjs'],
-  ['/src/hear3/adaptive-catalog-archive.mjs', 'src/hear3/adaptive-catalog-archive.mjs'],
-  ['/src/hear3/sweep-audio-runner.mjs', 'src/hear3/sweep-audio-runner.mjs'],
 ]);
+for (const page of LEGACY_PAGES) {
+  allowedFiles.set('/' + page + '/', page + '/index.html');
+  allowedFiles.set('/' + page + '/index.html', page + '/index.html');
+}
+for (const name of fs.readdirSync(path.join(ROOT, 'src/hear3'))) {
+  if (/^[a-z0-9-]+\.(mjs|css)$/.test(name)) allowedFiles.set('/src/hear3/' + name, 'src/hear3/' + name);
+}
+for (const name of fs.readdirSync(path.join(ROOT, 'tests/fixtures'))) {
+  if (/^hear3-[a-z0-9-]+\.html$/.test(name)) allowedFiles.set('/tests/fixtures/' + name, 'tests/fixtures/' + name);
+}
 const server = http.createServer((req, res) => {
   let requested;
   try { requested = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }

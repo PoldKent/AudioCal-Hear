@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — resultado más claro, guía paso a paso y «Mis EQ» · 2026-11-29
+
+- Nuevo botón principal en el resultado: **«Aplicar en mi ecualizador paso a paso»**. Muestra una banda por pantalla (frecuencia grande, valor, un control que indica hacia dónde moverlo y la instrucción «Sube/Baja este control a…»), con Anterior / Listo, siguiente y una pantalla final. Pensado para copiar los valores a mano en un ecualizador físico o en una app.
+- Si el resultado es por oído, la guía pregunta si tu ecualizador tiene un solo ajuste (usa el promedio de ambos oídos, redondeado a 0,5 dB) o izquierdo y derecho por separado.
+- **«Mis EQ»**: guarda el resultado con un nombre (por ejemplo «Auriculares · 29/11/2026») y vuelve a abrirlo desde la portada o desde «Ayuda y datos» para verlo o aplicarlo otra vez. Se puede renombrar al guardar de nuevo y borrar. Los resultados guardados con la biblioteca anterior aparecen automáticamente en la lista.
+- **«Borrar mis datos de este navegador»** en «Ayuda y datos», con confirmación. Solo elimina datos de AudioCal Hear, nunca los de otros sitios.
+- Eliminado: copiar texto y descargas TXT/CSV/PNG, la lista de valores repetida bajo el gráfico, la descarga de la prueba en curso, Historial, Editar EQ guardado, Restaurar copia, Privacidad y datos, Imagen privada del ecualizador, Diagnóstico técnico y Uso sin conexión. Sus direcciones antiguas redirigen a la pantalla principal.
+- Quien había activado el uso sin conexión recibe una limpieza automática: la copia guardada se borra sola.
+- Diseño: botón principal más legible en móvil, acciones secundarias alineadas, aviso de volumen con ancho limitado, menú de ayuda con buen contraste en tema claro y botones que ya no «tiemblan» al pasar el puntero por el borde.
+- Código: se retiraron 24 módulos, 26 archivos de pruebas unitarias, 18 pruebas de navegador y unas 350 traducciones sin uso (el diccionario pasa de 386 KB a 132 KB). La auditoría del repositorio ahora avisa si queda algún módulo sin usar.
+
 ## Hear 3 — revisión visual y depuración · 2026-11-29
 
 - Las seis páginas secundarias (historial, EQ guardado, restaurar, privacidad, imagen privada y diagnóstico) usan el mismo diseño que la pantalla principal: marca «hear.», colores, letra, tema claro/oscuro y un menú simple (Inicio · Mi ecualizador · Historial · Más).
