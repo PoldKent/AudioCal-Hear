@@ -84,11 +84,12 @@ test('headphones are tested ear by ear and only the weaker band is boosted (Hear
  await expect(page.getByTestId('focus-level-advice')).toBeHidden();
  const pans=await page.evaluate(()=>[...new Set(window.__pans)]);
  expect(pans).toEqual([-1,1]); // left ear first, then right ear
- const rows=page.getByTestId('focus-eq-rows').locator('.eq-row');
+ const rows=page.locator('#eq-graph .eq-graph-band');
  await expect(rows).toHaveCount(10);
- await expect(rows.first()).toContainText('Izq. · 60 Hz');
- await expect(rows.nth(5)).toContainText('Der. · 60 Hz');
- const gains=(await page.getByTestId('focus-eq-rows').locator('.gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
+ await expect(rows.first()).toHaveAttribute('data-channel','left');
+ await expect(rows.nth(5)).toHaveAttribute('data-channel','right');
+ await expect(page.locator('#eq-graph .eq-graph-caption')).toHaveText(['Oído izquierdo','Oído derecho']);
+ const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
  for(const [i,g] of gains.entries()){
   if(i%5===3)expect(g).toBeGreaterThanOrEqual(6);      // 3600 Hz, both ears
   else expect(Math.abs(g)).toBeLessThanOrEqual(0.5);   // normal bands stay flat
@@ -107,9 +108,21 @@ test('one ear heard worse is boosted while the other stays flat',async({page})=>
  await answerTones(page,{60:normal(60),230:normal(230),910:normal(910),3600:normal(3600),14000:normal(14000)},
   {until:async()=>/derecho/i.test(await page.getByTestId('focus-tone-ear').innerText())});
  await answerTones(page,{60:normal(60)+12,230:normal(230)+12,910:normal(910)+12,3600:normal(3600)+12,14000:normal(14000)+12});
- const gains=(await page.getByTestId('focus-eq-rows').locator('.gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
+ const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
  expect(gains.slice(0,5).every(g=>Math.abs(g)<=0.5)).toBe(true);
  expect(gains.slice(6,10).every(g=>g>=5)).toBe(true);
+ // A single equalizer gets the average of both ears; a per-ear one gets both curves.
+ await page.getByTestId('focus-guide-start').click();
+ await expect(page.locator('#guide-setup')).toBeVisible();
+ await page.locator('#guide-single').click();
+ await expect(page.locator('#guide-count')).toHaveText('Banda 1 de 5');
+ await expect(page.locator('#guide-ear')).toBeHidden();
+ await expect(page.locator('#guide-reason')).toHaveText('Promedio de ambos oídos');
+ await page.locator('#guide-exit').click();
+ await page.getByTestId('focus-guide-start').click();
+ await page.locator('#guide-per-ear').click();
+ await expect(page.locator('#guide-count')).toHaveText('Banda 1 de 10');
+ await expect(page.locator('#guide-ear')).toHaveText('Oído izquierdo');
 });
 
 test('a reload during the right ear resumes it without losing the left ear',async({page})=>{
@@ -132,7 +145,7 @@ test('a reload during the right ear resumes it without losing the left ear',asyn
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-tone-ear')).toContainText('derecho');
  await answerTones(page,th);
- await expect(page.getByTestId('focus-eq-rows').locator('.eq-row')).toHaveCount(10);
+ await expect(page.locator('#eq-graph .eq-graph-band')).toHaveCount(10);
 });
 
 test('the EQ can be heard with a local song only after Play, and A/B keeps the same level',async({page})=>{

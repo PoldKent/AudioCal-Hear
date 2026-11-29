@@ -26,8 +26,8 @@ async function virtualAudio(page){
  });
 }
 
-test('official root starts the safe tonal exam; history and editor are optional',async({page})=>{
- await page.goto('/hear3-privacy/');
+test('official root starts the safe tonal exam; Mis EQ is optional',async({page})=>{
+ await page.goto('/');
  await page.evaluate(()=>localStorage.setItem('audiocal-hear-profiles-v1','V2_UNALTERED'));
  await page.goto('/');
  await expect(page.getByTestId('focus-begin')).toBeVisible();
@@ -36,13 +36,9 @@ test('official root starts the safe tonal exam; history and editor are optional'
  await expect(page.getByTestId('focus-confirm')).toBeVisible();
  expect(await page.evaluate(()=>localStorage.getItem('audiocal-hear-profiles-v1'))).toBe('V2_UNALTERED');
  await page.locator('#ajustes > summary').click();
- await page.getByRole('link',{name:'Resultados guardados'}).click();
- await expect(page).toHaveURL(/\/hear3-library\/$/);
- await expect(page.getByTestId('summary')).toContainText('0 dispositivos, 0 perfiles, 0 resultados');
- await expect(page.getByTestId('delete-commit')).toBeDisabled();
- await page.getByRole('link',{name:'Mi ecualizador',exact:true}).click();
- await expect(page).toHaveURL(/\/hear3-eq-editor\/$/);
- await expect(page.getByTestId('review')).toBeDisabled();
+ await page.locator('#open-saved').click();
+ await expect(page.getByTestId('focus-saved')).toBeVisible();
+ await expect(page.locator('#saved-list li')).toHaveCount(0);
  expect(await page.evaluate(()=>localStorage.getItem('audiocal-hear-profiles-v1'))).toBe('V2_UNALTERED');
 });
 

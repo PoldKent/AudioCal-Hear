@@ -28,8 +28,8 @@ jobs:
              !entry.includes('data-testid="focus-result"')||
              !entry.includes('src/hear3/focus-experience.mjs')||
              !entry.includes('src/hear3/focus-experience.css')||
-             !entry.includes('href="./hear3-library/"')||
-             !entry.includes('href="./hear3-privacy/"')||
+             !entry.includes('data-testid="focus-guide"')||
+             !entry.includes('data-testid="focus-saved"')||
              !entry.includes('volumen físico')||
              entry.includes('href="./hear2/"')||
              entry.includes('href="./hear3-exam/"'))

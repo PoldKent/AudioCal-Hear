@@ -2,6 +2,17 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — clearer result, step-by-step guide and “My EQs” · 2026-11-29
+
+- New main button on the result: **“Apply to my equalizer step by step”**. It shows one band per screen (large frequency, value, a control showing which way to move it and “Raise/Lower this control to…”), with Previous / Done, next and a finish screen. Designed for copying values by hand into a hardware equalizer or an app.
+- For per-ear results the guide asks whether your equalizer has a single setting (it uses the average of both ears, rounded to 0.5 dB) or separate left and right.
+- **“My EQs”**: save the result with a name (e.g. “Headphones · 11/29/2026”) and reopen it from the home screen or “Help and data” to view or apply it again. Rename by saving again, or delete. Results saved with the previous library appear in the list automatically.
+- **“Delete my data from this browser”** under “Help and data”, with confirmation. It only removes AudioCal Hear data, never other sites' data.
+- Removed: copy text and TXT/CSV/PNG downloads, the duplicated value list under the chart, the in-progress test download, History, Edit saved EQ, Restore backup, Privacy and data, Private equalizer image, Technical diagnostics and Offline use. Their old addresses redirect to the main screen.
+- Browsers that had enabled offline use get an automatic cleanup: the stored copy deletes itself.
+- Design: more readable main button on mobile, aligned secondary actions, width-limited volume notice, good contrast in the light-theme help menu and buttons that no longer “jitter” when the pointer rests on their edge.
+- Code: removed 24 modules, 26 unit-test files, 18 browser specs and about 350 unused translations (the dictionary drops from 386 KB to 132 KB). The repository audit now flags any unused module.
+
 ## Hear 3 — visual review and cleanup · 2026-11-29
 
 - The six secondary pages (history, saved EQ, restore, privacy, private image and diagnostics) now share the main page design: “hear.” wordmark, colors, typography, light/dark theme and a simple menu (Home · My equalizer · History · More).

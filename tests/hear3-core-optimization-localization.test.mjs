@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {HEAR3_LANGUAGE_CHOICES,translateHear3Ui} from '../src/hear3/app-i18n.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const keys='deviceHeadphones deviceSpeaker deviceCar deviceApplication deviceInterface bands5 bands7 bands10 bands31 bandsCustom themeLabel themeSystem themeLight themeDark levelExplainer downloadCsv downloadPng toneReview'.split(' ');
-const aria='ariaHome ariaSweep ariaBands ariaTone ariaEqGraph ariaEqRows'.split(' ');
-const messages='sweepInterrupted offlineUnsupported offlineAvailable offlineSaving offlineRemoving offlineReady offlineRemoved offlineRemovalPartial eqMaintain eqBoost eqCut eqCutExplore eqSummaryRef sweepHeard sweepNotHeard sweepLoud sweepStopped resumeHint lowVolumeRequired routeChanged correctionNotice copied saved alreadySaved saveConsent saveNotVerified'.split(' ');
+const keys='deviceHeadphones deviceSpeaker deviceCar deviceApplication deviceInterface bands5 bands7 bands10 bands31 bandsCustom themeLabel themeSystem themeLight themeDark levelExplainer toneReview'.split(' ');
+const aria='ariaHome ariaSweep ariaBands ariaTone ariaEqGraph'.split(' ');
+const messages='sweepInterrupted eqMaintain eqBoost eqCut eqCutExplore eqSummaryRef sweepHeard sweepNotHeard sweepLoud sweepStopped resumeHint lowVolumeRequired routeChanged correctionNotice'.split(' ');
 test('focused experience has native localized controls, accessible names, feedback and EQ summaries',()=>{
  const home=read('index.html');
  assert.equal(home,read('src/hear3-entry.html'));
@@ -25,7 +25,6 @@ test('idle repaint is throttled without slowing tone updates or changing audio l
  assert.ok(source.includes('},250);'));
  assert.ok(source.includes('renderEqText();'));
  assert.ok(source.includes('onLanguageChange'));
- assert.ok(source.includes('revokeObjectURL(url),30000'));
  assert.ok(source.includes('minDbfs:-80,maxDbfs:-42'));
 });
 

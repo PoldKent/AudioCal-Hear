@@ -10,8 +10,8 @@ The current website is **Hear 3**, a static modular application on [GitHub Pages
 |---|---|
 | `src/hear3-entry.html` | Public entry source, copied byte for byte to `index.html` |
 | `src/hear3/` | Browser ES modules, audio, EQ, data, translations, CSS |
-| `hear3-*/index.html` | Secondary routes: history, saved EQ, restore, privacy, private image, diagnostics |
-| `hear3-offline-manifest.json`, `hear3-offline-sw.js` | Explicitly enabled static offline cache |
+| `hear3-*/index.html` | Old addresses that only redirect to the app |
+| `hear3-offline-sw.js` | Removes the retired offline copy from browsers that had enabled it |
 | `tools/build.mjs`, `tools/audit-hear3.mjs` | Deterministic build and static repository audit |
 | `tests/`, `tests/browser/` | Unit, contract and Playwright regression tests |
 
@@ -21,7 +21,7 @@ npm run verify
 node tools/serve.mjs
 ```
 
-Open the URL printed by the server. For Playwright install the pinned development runner (`npm install --no-save --ignore-scripts @playwright/test@1.56.1`) and matching browsers, then run `npm run test:browser`. CI uses the matching container. Keep source/generated HTML identical, increment offline cache versions together for public changes and preserve safety consent, original observations and scoped local storage. Never commit private records, photos, credentials or backups.
+Open the URL printed by the server. For Playwright install the pinned development runner (`npm install --no-save --ignore-scripts @playwright/test@1.56.1`) and matching browsers, then run `npm run test:browser`. CI uses the matching container. Keep source/generated HTML identical and preserve safety consent, original observations and scoped local storage. Never commit private records, photos, credentials or backups.
 
 ## Español
 
@@ -31,8 +31,8 @@ La web actual es **Hear 3**, aplicación estática modular en [GitHub Pages](htt
 |---|---|
 | `src/hear3-entry.html` | Fuente pública, copiada byte a byte a `index.html` |
 | `src/hear3/` | Módulos ES, audio, EQ, datos, traducciones y CSS |
-| `hear3-*/index.html` | Rutas secundarias: historial, EQ guardado, restauración, privacidad, imagen privada y diagnóstico |
-| `hear3-offline-manifest.json`, `hear3-offline-sw.js` | Caché estática sin conexión de activación expresa |
+| `hear3-*/index.html` | Direcciones antiguas que solo redirigen a la app |
+| `hear3-offline-sw.js` | Elimina la copia sin conexión retirada en navegadores que la habían activado |
 | `tools/build.mjs`, `tools/audit-hear3.mjs` | Compilación reproducible y auditoría estática |
 | `tests/`, `tests/browser/` | Pruebas unitarias, contratos y regresiones Playwright |
 
@@ -42,6 +42,6 @@ npm run verify
 node tools/serve.mjs
 ```
 
-Usa la URL impresa por el servidor. Para Playwright instala la versión de desarrollo fijada (`npm install --no-save --ignore-scripts @playwright/test@1.56.1`) y navegadores correspondientes, luego ejecuta `npm run test:browser`. CI utiliza el contenedor correspondiente. Mantén la igualdad fuente/HTML generado, actualiza juntas las versiones de caché en cambios públicos y conserva el consentimiento, observaciones originales y almacenamiento delimitado. No subas perfiles, fotos privadas, credenciales ni respaldos.
+Usa la URL impresa por el servidor. Para Playwright instala la versión de desarrollo fijada (`npm install --no-save --ignore-scripts @playwright/test@1.56.1`) y navegadores correspondientes, luego ejecuta `npm run test:browser`. CI utiliza el contenedor correspondiente. Mantén la igualdad fuente/HTML generado y conserva el consentimiento, observaciones originales y almacenamiento delimitado. No subas perfiles, fotos privadas, credenciales ni respaldos.
 
 [Audit / Auditoría](AUDIT.md) · [CI](https://github.com/PoldKent/AudioCal-Hear/actions) · [Contribution policy / Colaboración](CONTRIBUTING.es.md). CI does not establish physical calibration or complete accessibility / CI no establece calibración física ni accesibilidad integral.
