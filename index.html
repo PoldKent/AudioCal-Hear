@@ -42,6 +42,9 @@
     <select id="bands" data-testid="focus-bands"><option value="4" data-hear-i18n="focus.ui.bands4">4 bandas</option><option value="android-5" selected data-hear-i18n="focus.ui.bands5wide">5 bandas (60 Hz–14 kHz)</option><option value="5" data-hear-i18n="focus.ui.bands5">5 bandas (125 Hz–2 kHz)</option><option value="7" data-hear-i18n="focus.ui.bands7">7 bandas</option><option value="10" data-hear-i18n="focus.ui.bands10">10 bandas</option><option value="15" data-hear-i18n="focus.ui.bands15">15 bandas</option><option value="31" data-hear-i18n="focus.ui.bands31">31 bandas</option><option value="custom" data-hear-i18n="focus.ui.bandsCustom">Mis frecuencias</option></select>
     <label id="custom-label" for="custom-bands" data-hear-i18n="focus.ui.custom" hidden>Frecuencias en Hz, separadas por comas</label>
     <input id="custom-bands" type="text" maxlength="360" placeholder="60, 230, 910, 3600, 14000" hidden>
+    <label for="test-mode" data-hear-i18n="focus.mode.label">Precisión de la prueba</label>
+    <select id="test-mode" data-testid="focus-test-mode"><option value="quick" selected data-hear-i18n="focus.mode.quick">Rápida</option><option value="precise" data-hear-i18n="focus.mode.precise">Precisa (más frecuencias y tonos)</option></select>
+    <p id="test-mode-estimate" class="tiny mode-estimate" aria-live="polite" data-testid="focus-mode-estimate"></p>
     <p id="ear-plan-note" class="tiny ear-plan-note" data-hear-i18n="focus.ear.plan">Con auriculares la prueba es por oído, como HearID: primero el izquierdo y luego el derecho. Revisa que cada auricular esté en su oído.</p>
     <details id="device-options">
      <summary data-hear-i18n="focus.device.summary">¿Cómo elijo las bandas?</summary>
@@ -143,6 +146,11 @@
     <div id="eq-graph" class="eq-graph" data-testid="focus-eq-graph"></div>
    </div>
    <p id="eq-quality" class="tiny eq-quality"></p>
+   <div id="result-layout" class="result-layout" hidden data-testid="focus-result-layout">
+    <label for="result-bands" data-hear-i18n="focus.ui.bands">Bandas de tu ecualizador</label>
+    <select id="result-bands" data-testid="focus-result-bands"></select>
+    <p id="result-layout-note" class="tiny"></p>
+   </div>
    <div class="result-actions">
     <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
     <div class="result-secondary">

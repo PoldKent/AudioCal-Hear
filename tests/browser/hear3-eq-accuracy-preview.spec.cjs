@@ -32,7 +32,8 @@ async function fakeAudio(page){
 }
 const num=t=>Number(t.replace(/−/g,'-').match(/-?\d+(\.\d+)?/)[0]);
 // ISO 226-shaped normal listener on a flat device (910 Hz at -70 dBFS).
-const ISO={60:37.0,230:12.4,910:2.3,3600:-5.7,14000:14.3};
+// Test frequencies (quick mode): 63, 250, 1000, 4000 and 12000 Hz.
+const ISO={63:37.5,250:11.4,910:2.3,1000:2.4,4000:-5.4,12000:12.6};
 const normal=hz=>-70+(ISO[hz]-ISO[910]);
 // Answers like a listener whose threshold (dBFS) per frequency is known.
 async function runListener(page,threshold,{until=null}={}){
@@ -71,7 +72,7 @@ test('too much physical volume is explained instead of a silent flat EQ',async({
  await fakeAudio(page);
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
- await runListener(page,{60:-70,230:-88,910:-90,3600:-92,14000:-90});
+ await runListener(page,{63:-70,250:-88,1000:-90,4000:-92,12000:-90});
  await expect(page.getByTestId('focus-level-advice')).toBeVisible();
  await expect(page.getByTestId('focus-level-advice')).toContainText('8 de 10');
  await expect(page.getByTestId('focus-level-advice')).toContainText('Baja un poco el volumen');
@@ -83,7 +84,7 @@ test('headphones are tested ear by ear and only the weaker band is boosted (Hear
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
  await expect(page.locator('#ear-plan-note')).toBeVisible();
- await runListener(page,{60:normal(60),230:normal(230),910:normal(910),3600:normal(3600)+14,14000:normal(14000)});
+ await runListener(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000)+14,12000:normal(12000)});
  await expect(page.getByTestId('focus-level-advice')).toBeHidden();
  const pans=await page.evaluate(()=>[...new Set(window.__pans)]);
  expect(pans).toEqual([-1,1]); // left ear first, then right ear
@@ -94,7 +95,7 @@ test('headphones are tested ear by ear and only the weaker band is boosted (Hear
  await expect(page.locator('#eq-graph .eq-graph-caption')).toHaveText(['Oído izquierdo','Oído derecho']);
  const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
  for(const [i,g] of gains.entries()){
-  if(i%5===3)expect(g).toBeGreaterThanOrEqual(6);      // 3600 Hz, both ears
+  if(i%5===3)expect(g).toBeGreaterThanOrEqual(6);      // 3.6 kHz band (from the 4 kHz test), both ears
   else expect(Math.abs(g)).toBeLessThanOrEqual(0.5);   // normal bands stay flat
  }
  await expect(page.locator('#eq-quality')).toContainText('+12 / −8 dB');
@@ -108,9 +109,9 @@ test('one ear heard worse is boosted while the other stays flat',async({page})=>
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
  // Left ear normal, then right ear 12 dB worse everywhere.
- await answerTones(page,{60:normal(60),230:normal(230),910:normal(910),3600:normal(3600),14000:normal(14000)},
+ await answerTones(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)},
   {until:async()=>/derecho/i.test(await page.getByTestId('focus-tone-ear').innerText())});
- await answerTones(page,{60:normal(60)+12,230:normal(230)+12,910:normal(910)+12,3600:normal(3600)+12,14000:normal(14000)+12});
+ await answerTones(page,{63:normal(63)+12,250:normal(250)+12,1000:normal(1000)+12,4000:normal(4000)+12,12000:normal(12000)+12});
  const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
  expect(gains.slice(0,5).every(g=>Math.abs(g)<=0.5)).toBe(true);
  expect(gains.slice(6,10).every(g=>g>=5)).toBe(true);
@@ -135,7 +136,7 @@ test('a reload during the right ear resumes it without losing the left ear',asyn
  await page.getByTestId('focus-begin').click();
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
- const th={60:normal(60),230:normal(230),910:normal(910),3600:normal(3600),14000:normal(14000)};
+ const th={63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)};
  await answerTones(page,th,{until:async()=>/derecho/i.test(await page.getByTestId('focus-tone-ear').innerText())});
  await expect(page.getByTestId('focus-tone-ear')).toContainText('Oído izquierdo listo');
  for(let i=0;i<2;i++){
@@ -156,7 +157,7 @@ test('the EQ can be heard with a local song only after Play, and A/B keeps the s
  await fakeAudio(page);
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
- await runListener(page,{60:normal(60),230:normal(230)+14,910:normal(910),3600:normal(3600),14000:normal(14000)});
+ await runListener(page,{63:normal(63),250:normal(250)+14,1000:normal(1000),4000:normal(4000),12000:normal(12000)});
  await page.locator('#eq-preview > summary').click();
  await expect(page.getByTestId('focus-preview-play')).toBeDisabled();
  await page.getByTestId('focus-preview-file').setInputFiles({name:'cancion.mp3',mimeType:'audio/mpeg',buffer:Buffer.alloc(2048)});
@@ -184,9 +185,33 @@ test('preview rejects non-audio files',async({page})=>{
  await fakeAudio(page);
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
- await runListener(page,{60:-66,230:-66,910:-66,3600:-66,14000:-66});
+ await runListener(page,{63:-66,250:-66,1000:-66,4000:-66,12000:-66});
  await page.locator('#eq-preview > summary').click();
  await page.getByTestId('focus-preview-file').setInputFiles({name:'notas.txt',mimeType:'text/plain',buffer:Buffer.from('hola')});
  await expect(page.getByTestId('focus-preview-status')).toContainText('archivo de audio');
  await expect(page.getByTestId('focus-preview-play')).toBeDisabled();
+});
+
+test('precise mode measures more frequencies and the result adapts to another equalizer',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await expect(page.getByTestId('focus-mode-estimate')).toContainText('5 frecuencias por oído');
+ await page.getByTestId('focus-test-mode').selectOption('precise');
+ await expect(page.getByTestId('focus-mode-estimate')).toContainText('11 frecuencias por oído');
+ await page.getByTestId('focus-category').selectOption('speaker');
+ await expect(page.getByTestId('focus-mode-estimate')).toContainText('11 frecuencias · unos');
+ const iso={63:37.5,125:22.1,250:11.4,500:4.4,1000:2.4,2000:-1.3,3000:-5.4,4000:-5.4,6000:4.4,8000:12.6,12000:12.6};
+ const th=Object.fromEntries(Object.entries(iso).map(([f,v])=>[f,-70+(v-2.3)+(Number(f)===3000?12:0)]));
+ await runListener(page,th);
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band')).toHaveCount(5);
+ await expect(page.getByTestId('focus-result-layout')).toBeVisible();
+ await expect(page.locator('#result-layout-note')).toContainText('Medimos 11 frecuencias');
+ // The same measurement shown for a 10-band equalizer.
+ await page.getByTestId('focus-result-bands').selectOption('10');
+ await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band')).toHaveCount(10);
+ await expect(page.locator('#result-layout-note')).toContainText('10 bandas');
+ await expect(page.getByTestId('focus-bands')).toHaveValue('10');
 });

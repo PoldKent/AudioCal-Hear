@@ -29,6 +29,8 @@ export const HEAR3_REFERENCE_EQ_LIMITS=Object.freeze({
 });
 export const HEAR3_REFERENCE_BOOST_RATIO=0.6;
 export const HEAR3_REFERENCE_CUT_RATIO=0.5;
+/** Smallest recommended change: below it the difference is within the margin of the test. */
+export const HEAR3_REFERENCE_MIN_CHANGE_DB=2;
 // ISO 226:2003 threshold of hearing (free field, dB SPL), 20 Hz–12.5 kHz.
 const ISO226_HZ=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,
  1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500];
@@ -151,6 +153,11 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones'}={})
    deviationDb=b.thresholdDbfs-b.reference-offset;
    gainDb=Math.max(0,Math.min(limits.boostDb/2,HEAR3_REFERENCE_BOOST_RATIO*deviationDb));
    source='ceiling-bound';confidence='low';
+  }
+  // Changes smaller than the test can resolve (≈±3 dB per frequency) are
+  // noise, not hearing: they are not recommended.
+  if(source==='reference-deviation'&&Math.abs(gainDb)<HEAR3_REFERENCE_MIN_CHANGE_DB){
+   gainDb=0;source='within-measurement-margin';
   }
   if(ear.loudFrequencies.has(b.frequencyHz)){
    gainDb=Math.min(gainDb,-1);source='explicit-too-loud-attenuate';confidence='subjective-single-response';

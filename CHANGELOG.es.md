@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — modos rápida y precisa (entrega 2 del plan de precisión) · 2026-11-29
+
+- La prueba ya no mide en las bandas de tu ecualizador, sino en **frecuencias fijas de audiometría** (63 Hz a 12 kHz). El resultado se adapta después a las bandas de tu ecualizador, así que la precisión no depende de si tiene 5 o 31 bandas.
+- **Precisión de la prueba:** «Rápida» (unas 5 frecuencias por oído, ≈4 min con auriculares) o «Precisa» (hasta 11 frecuencias y más tonos por frecuencia, ≈13 min). La app muestra cuántas frecuencias y cuánto tiempo antes de empezar.
+- En el resultado puedes **elegir otro ecualizador** (por ejemplo, de 5 a 10 bandas) y la misma medición se adapta sin repetir la prueba.
+- Ya no se recomiendan cambios menores de 2 dB: están dentro del margen de error de la prueba.
+- Simulación: la rápida tiene un error típico de ≈3 dB por frecuencia; la precisa, ≈2 dB, y dos pruebas de la misma persona difieren ≈2,7 dB.
+
 ## Hear 3 — nuevo motor de medición (entrega 1 del plan de precisión) · 2026-11-29
 
 - Cada frecuencia ya no se mide con "subir/bajar 6 dB y partir a la mitad". Ahora un **estimador bayesiano** (tipo Psi) guarda la probabilidad de dónde está tu umbral, elige el siguiente tono donde más información aporta y entrega el umbral con su margen de error.

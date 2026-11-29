@@ -157,7 +157,7 @@ test('sweep marks heard and missed regions, and an uncomfortable sound stops ins
  const loud=await page.evaluate(()=>
   JSON.parse(sessionStorage.getItem('hear3:focus-loudness:v1')).reports);
  expect(loud).toHaveLength(1);
- expect(loud[0].frequencyHz).toBe(60);
+ expect(loud[0].frequencyHz).toBe(63);   // first test frequency
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(2);
 });
 
@@ -236,7 +236,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-tones')).toBeVisible();
  await expect(page.locator('#tones h1')).toBeFocused();
- await expect(page.locator('#tone-hz')).toHaveText('60 Hz');
+ await expect(page.locator('#tone-hz')).toHaveText('63 Hz');
  await expect(page.locator('#band-count')).toContainText('1 de 5');
  const starts=await page.evaluate(()=>window.__hearFocusStarts);
  expect(starts).toBe(answered+1);
@@ -247,14 +247,14 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  expect(after.progress.bands.filter(x=>x.status!=='pending')).toHaveLength(4);
  expect(after.audioSession.observations).toEqual(before);
  expect(after.audioSession.invalidatedToneIds).toEqual(
-  before.filter(x=>x.frequencyHz===60).map(x=>x.toneId));
+  before.filter(x=>x.frequencyHz===63).map(x=>x.toneId));
  await page.reload();
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(0);
  await page.getByTestId('focus-begin').click();
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-tones')).toBeVisible();
- await expect(page.locator('#tone-hz')).toHaveText('60 Hz');
+ await expect(page.locator('#tone-hz')).toHaveText('63 Hz');
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(0);
  let again=0;
  while(!(await page.getByTestId('focus-result').isVisible())&&again<20){
@@ -311,7 +311,8 @@ test('user can select a real device EQ distribution without being forced into me
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-tones')).toBeVisible();
- await expect(page.locator('#band-progress')).toHaveAttribute('max','7');
+ // Tested frequencies are fixed (quick mode), the result uses the 7 bands.
+ await expect(page.locator('#band-progress')).toHaveAttribute('max','4');
 });
 
 test('a 31-band EQ graphic remains scrollable without widening the page',async({page})=>{

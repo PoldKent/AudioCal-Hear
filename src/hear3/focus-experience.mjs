@@ -11,6 +11,8 @@ import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage} from './re
 import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
+import {planHear3TestFrequencies,mapHear3EqToBands,estimateHear3TestMinutes,HEAR3_TEST_MODES,
+ hear3ModeFromOptions} from './test-frequency-plan.mjs';
 import {resolveHear3GraphicBandLayout} from './eq-band-layouts.mjs';
 import {inspectHear3AudioCapabilities} from './audio-capability-preflight.mjs';
 import {createHear3AdaptiveProgressStore} from './adaptive-progress-store.mjs';
@@ -22,10 +24,9 @@ import {createWebAudioToneAdapter} from './web-audio-adapter.mjs';
 export const HEAR_FOCUS_PROFILE_ID='hear3-integrated-pilot';
 export const HEAR_FOCUS_LIMITS=Object.freeze({minDbfs:-80,maxDbfs:-42});
 // Bayesian threshold search with pulsed tones and silent catch trials.
-// In simulation: ±3 dB per frequency, two tests differ by ≈4 dB (SD), and
-// almost no band is left without a result (the old bracket left ≈40 %).
-export const HEAR_FOCUS_THRESHOLD_OPTIONS=Object.freeze({strategy:'bayesian',
- maxTrialsPerBand:8,minTrialsPerBand:3,targetSdDb:3,catchTrials:true,pulsed:true,coarseStepDb:6});
+// In simulation (quick): ±3 dB per frequency, two tests differ by ≈4 dB (SD),
+// and almost no band is left without a result (the old bracket left ≈40 %).
+export const HEAR_FOCUS_THRESHOLD_OPTIONS=HEAR3_TEST_MODES.quick;
 export const HEAR_FOCUS_TONE_DURATION_SECONDS=3;
 export const HEAR_FOCUS_START_LEVELS=Object.freeze([-60,-54,-48,-12]);
 export const HEAR_FOCUS_REFERENCE_STEPS=Object.freeze([-60,-54,-48,-42,-36,-30,-24,-18,-12]);
@@ -110,6 +111,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   }));}catch{}
  }
  restoreEquipment();
+ // The result offers the same equalizer layouts to re-map a finished test.
+ element('result-bands').replaceChildren(...[...element('bands').options].map(o=>o.cloneNode(true)));
  function syncEarPlan(){element('ear-plan-note').hidden=element('category').value!=='headphones'||
   !inspectHear3AudioCapabilities(env).canAttemptIndependentDigitalChannels;}
  syncEarPlan();
@@ -195,6 +198,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  let lastAnnouncedToneId=null;
  let activeToneStartedAt=null;
  let savedEqId=null,eqHistory=null,originalReview=null,resultCategory='headphones';
+ let testMode='quick',measuredDraft=null;
  let guideSteps=[],guideIndex=0;
  const preflight=inspectHear3AudioCapabilities(env);
  // A perception of 'too loud' is never a hearing threshold or acoustic
@@ -318,16 +322,34 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
  }
  function readCheckpoint(){return rightStore.load().checkpoint??mainStore.load().checkpoint;}
- function chooseBands(){
+ // The equalizer's own bands (what the result is shown in) …
+ function eqLayout(){
   const preset=element('bands').value;
   const custom=element('custom-bands').value;
   return buildHearFocusLayout({preset,custom});
  }
+ const selectedMode=()=>Object.hasOwn(HEAR3_TEST_MODES,element('test-mode').value)?element('test-mode').value:'quick';
+ // … and the fixed frequencies actually tested, independent of that layout.
+ function chooseBands(){
+  return planHear3TestFrequencies({mode:testMode,eqFrequencies:eqLayout().map(b=>b.frequencyHz)});
+ }
+ function renderModeEstimate(){
+  let text='';
+  try{
+   const mode=selectedMode();
+   const n=planHear3TestFrequencies({mode,eqFrequencies:eqLayout().map(b=>b.frequencyHz)}).length;
+   const ears=element('category').value==='headphones'&&preflight.canAttemptIndependentDigitalChannels?2:1;
+   text=modeMsg(ears===2?'estimateEars':'estimate',{n,m:estimateHear3TestMinutes({mode,frequencies:n,ears})});
+  }catch{/* custom frequencies still being typed */}
+  output('test-mode-estimate',text);
+ }
+ const modeMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.mode.'+key,doc.documentElement.lang?.split('-')[0]||'es')??key);
  function currentExamOptions(plan){
   return {plan,profileId:profileFor(currentEar),channel:currentEar,
    ...hearFocusLimitsForLevel(initialLevel),
    initialDbfs:initialLevel,durationSeconds:HEAR_FOCUS_TONE_DURATION_SECONDS,progressStore:store,
-   ...HEAR_FOCUS_THRESHOLD_OPTIONS};
+   ...HEAR3_TEST_MODES[testMode]};
  }
  function createExam(plan){
   if(exam)throw Error('Esta prueba ya está en curso');
@@ -473,6 +495,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   resultCategory=category;savedEqId=null;
   // HearID-style: deviation from a normal-hearing reference, per ear.
   const draft=calculateHear3ReferenceEq({ears,deviceCategory:category});
+  measuredDraft=draft;
   const floorHeard=ears.flatMap(e=>summarizeHear3DigitalRangeCoverage(e).floorHeard);
   const ceilingBoosts=draft.rows.filter(r=>r.source==='ceiling-bound'&&r.gainDb>0);
   levelCoverage=Object.freeze({total:draft.rows.length,floorHeard,
@@ -480,14 +503,44 @@ export function mountHearFocus({doc=document,env=window}={}){
    advice:floorHeard.length>=2&&draft.reliableBands<draft.rows.length/2?'volume-too-high':
     ceilingBoosts.length>=2?'not-heard-at-ceiling':null,
    minDbfs:session.authorizedDigitalRangeDbfs.minDbfs});
-  originalReview=Object.freeze({rows:draft.rows,capDb:draft.capDb,limits:draft.limits,
+  applyEqLayout();
+  go('result');return true;
+ }
+ // Shows the measured result in the equalizer's own bands (any layout).
+ function applyEqLayout(){
+  const draft=measuredDraft;
+  const rows=mapHear3EqToBands({rows:draft.rows,eqFrequencies:eqLayout().map(b=>b.frequencyHz),limits:draft.limits});
+  originalReview=Object.freeze({rows,capDb:draft.capDb,limits:draft.limits,
    mode:draft.mode,warning:msg('copyCaution')});
-  eq=draft;
+  eq=Object.freeze({...draft,rows});
   eqHistory=createHear3EqEditHistory({initial:originalReview.rows.map(r=>r.gainDb),capDb:originalReview.capDb});
   element('eq-edit-options').open=false;
   createEqEditControls();
   syncEqEdits();
-  go('result');return true;
+  renderResultLayout();
+ }
+ function renderResultLayout(){
+  const box=element('result-layout');
+  box.hidden=!measuredDraft;
+  if(!measuredDraft)return;
+  if(element('result-bands').value!==element('bands').value)element('result-bands').value=element('bands').value;
+  output('result-layout-note',modeMsg('layoutNote',{n:new Set(measuredDraft.rows.map(r=>r.frequencyHz)).size,
+   b:new Set(originalReview.rows.map(r=>r.frequencyHz)).size}));
+ }
+ function changeResultLayout(){
+  const next=element('result-bands').value;
+  if(next==='custom'&&!element('custom-bands').value.trim()){
+   element('result-bands').value=element('bands').value;
+   throw Error(modeMsg('customFirst'));
+  }
+  if(changedBands()&&!env.confirm(modeMsg('layoutDiscard'))){element('result-bands').value=element('bands').value;return;}
+  const previous=element('bands').value;
+  element('bands').value=next;
+  try{eqLayout();}catch(error){element('bands').value=previous;element('result-bands').value=previous;throw error;}
+  rememberEquipment();
+  savedEqId=null;
+  applyEqLayout();
+  renderModeEstimate();
  }
  const compactHz=f=>f>=1000?Number((f/1000).toFixed(f%1000===0?0:1))+' kHz':f+' Hz';
  function labelFor(row,{exact=false}={}){
@@ -703,6 +756,8 @@ export function mountHearFocus({doc=document,env=window}={}){
     if(!resume)throw Error('No encontramos una prueba anterior recuperable.');
     const existing=resume.checkpoint??resume.leftCheckpoint;
     const savedLevel=existing.progress?.options?.initialDbfs;
+    testMode=hear3ModeFromOptions(existing.progress?.options)??'quick';
+    element('test-mode').value=testMode;
     if(!HEAR_FOCUS_START_LEVELS.includes(savedLevel))throw Error('Invalid saved initial digital level');
     initialLevel=savedLevel;
     earMode=resume.mode;
@@ -748,6 +803,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   initialLevel=selectedLevel;
   if(!checkElevatedReference())return;
   sweepLevel=Math.min(initialLevel,HEAR_FOCUS_LIMITS.maxDbfs);
+  eqLayout();     // validates the equalizer's frequencies before any sound
+  testMode=selectedMode();
   bands=chooseBands();
   rememberEquipment();
   clearLoud();
@@ -900,7 +957,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   notice(msg('correctionNotice',{hz:selected.frequencyHz}));
  }
  function closeResult(){
-  review=null;eq=null;eqHistory=null;originalReview=null;levelCoverage=null;savedEqId=null;
+  review=null;eq=null;eqHistory=null;originalReview=null;levelCoverage=null;savedEqId=null;measuredDraft=null;
+  element('result-layout').hidden=true;
   stopPreview();
   element('save-panel').hidden=true;
   output('save-status','');
@@ -1125,6 +1183,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
  }
  const onLanguageChange=()=>{
+  renderModeEstimate();if(measuredDraft&&originalReview)renderResultLayout();
   render();
   if(view==='result'&&review){renderEqGraph();syncEqEditor();renderSaveButton();}
   if(view==='guide')renderGuide();
@@ -1169,6 +1228,9 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('focus-edit-redo',()=>{if(eqHistory){eqHistory.redo();syncEqEdits();}});
  listen('focus-edit-restore',()=>{if(eqHistory){eqHistory.restoreAll();syncEqEdits();}});
  element('category').addEventListener('change',syncEarPlan);
+ for(const id of ['category','bands','test-mode'])element(id).addEventListener('change',renderModeEstimate);
+ element('custom-bands').addEventListener('input',renderModeEstimate);
+ element('result-bands').addEventListener('change',()=>void run(changeResultLayout));
  element('category').addEventListener('change',()=>{if(wantsElevated()){resetReference();element('volume-ok').checked=false;renderReference();}});
  element('bands').addEventListener('change',()=>{
   const custom=element('bands').value==='custom';
@@ -1254,6 +1316,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  // Do not use once:true: pagehide may fire repeatedly for BFCache cycles.
  env.addEventListener('pagehide',onLeave);
  renderWelcomeSaved();
+ renderModeEstimate();
  render();
  return Object.freeze({getView:()=>view,getExam:()=>exam,stop:interrupt,dispose:onLeave,
   getEq:()=>eq});
