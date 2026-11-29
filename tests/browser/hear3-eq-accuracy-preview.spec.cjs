@@ -215,3 +215,38 @@ test('precise mode measures more frequencies and the result adapts to another eq
  await expect(page.locator('#result-layout-note')).toContainText('10 bandas');
  await expect(page.getByTestId('focus-bands')).toHaveValue('10');
 });
+
+test('a headphone model from OPRA adds its factory correction, credited and optional',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ let downloads=0;
+ page.on('request',r=>{if(r.url().includes('opra-headphones-v1.json'))downloads++;});
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ expect(downloads).toBe(0);                      // only downloaded when searching
+ await expect(page.getByTestId('focus-model')).toBeVisible();
+ await expect(page.locator('#model-help a')).toHaveAttribute('href','https://github.com/opra-project/OPRA');
+ await page.getByTestId('focus-model-search').fill('liberty 2 pro');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText('Anker Soundcore Liberty 2 Pro');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText('oratory1990');
+ await page.getByTestId('focus-model-option').first().click();
+ await expect(page.getByTestId('focus-model-selected')).toHaveText('Anker Soundcore Liberty 2 Pro');
+ expect(downloads).toBe(1);
+ // Speakers have no model picker.
+ await page.getByTestId('focus-category').selectOption('speaker');
+ await expect(page.getByTestId('focus-model')).toBeHidden();
+ await page.getByTestId('focus-category').selectOption('headphones');
+ await runListener(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)});
+ await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
+ await expect(page.locator('#factory-text')).toContainText('Anker Soundcore Liberty 2 Pro');
+ await expect(page.locator('#factory-text')).toContainText('oratory1990');
+ const withFactory=await page.locator('#eq-graph .eq-graph-gain').allInnerTexts();
+ expect(withFactory.some(t=>t!=='0 dB')).toBe(true);
+ await page.getByTestId('focus-factory-toggle').uncheck();
+ const without=await page.locator('#eq-graph .eq-graph-gain').allInnerTexts();
+ expect(without).not.toEqual(withFactory);
+ // The choice is remembered for the next test.
+ await page.reload();
+ await page.getByTestId('focus-begin').click();
+ await expect(page.getByTestId('focus-model-selected')).toHaveText('Anker Soundcore Liberty 2 Pro');
+});

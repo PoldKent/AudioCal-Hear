@@ -37,6 +37,10 @@ This experimental listening aid is not an audiometer, medical device, calibrated
 
 Your saved EQs stay only in this browser. The app does not encrypt them. GitHub may process technical access information under its own policies. [Privacy](PRIVACY.md) · [Terms](TERMS.md).
 
+## Data credits
+
+The optional headphone model list is derived from [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0), which includes AutoEQ data (MIT) and profiles by oratory1990 and other measurement authors. Details in [data/LICENSE-OPRA.md](data/LICENSE-OPRA.md).
+
 ## Development
 
 Use Node.js 22, the CI baseline. Run `npm run build` and `npm run verify` from the root. The public entry is copied from `src/hear3-entry.html`; browser ES modules and shared CSS live in `src/hear3/`. Old preview and exam bookmarks redirect home. [Developer guide](DEV_GUIDE.md) · [Browser QA](BROWSER_QA.md) · [CI](https://github.com/PoldKent/AudioCal-Hear/actions).

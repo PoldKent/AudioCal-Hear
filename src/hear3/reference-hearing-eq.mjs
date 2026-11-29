@@ -59,7 +59,7 @@ function earFalseYesRate(bands,retired){
   falseYes:catches.filter(o=>o.response==='heard').length});
 }
 /** Reads one completed ear (or joint) exam into per-band evidence. */
-function readEar(ear){
+function readEar(ear,deviceCorrectionDb=null){
  const {channel,examSnapshot:exam,sessionSnapshot:session,loudToneReports=[]}=ear??{};
  check(['left','right','joint'].includes(channel),'Canal inválido.');
  check(exam?.status==='completed'&&session?.status==='completed'&&exam.channel===channel&&
@@ -90,8 +90,13 @@ function readEar(ear){
   // instead of the old midpoint between two single answers.
   const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate});
   let kind='inconclusive',thresholdDbfs=null,width=null;
+  // A known headphone plays some frequencies louder than neutral. Its
+  // factory correction C(f) tells by how much (louder → negative C), so the
+  // hearing-only threshold is the measured one minus C.
+  const device=typeof deviceCorrectionDb==='function'?deviceCorrectionDb(band.frequencyHz):0;
+  check(finite(device),'Corrección del auricular inválida.');
   if(e.kind==='estimate'){
-   kind='bracket';thresholdDbfs=e.thresholdDbfs;width=2*e.sdDbfs;
+   kind='bracket';thresholdDbfs=e.thresholdDbfs-device;width=2*e.sdDbfs;
   }else if(e.kind==='floor'){
    kind='floor';thresholdDbfs=range.minDbfs;      // real threshold is at or below
   }else if(e.kind==='ceiling'){
@@ -113,10 +118,10 @@ function readEar(ear){
  * ears: [{channel:'left'|'right'|'joint', examSnapshot, sessionSnapshot,
  * loudToneReports}] — one joint exam, or left + right with the SAME bands.
  */
-export function calculateHear3ReferenceEq({ears,deviceCategory='headphones'}={}){
+export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',deviceCorrectionDb=null}={}){
  check(Object.hasOwn(HEAR3_REFERENCE_EQ_LIMITS,deviceCategory),'Tipo de equipo desconocido.');
  check(Array.isArray(ears)&&(ears.length===1||ears.length===2),'Se necesita uno o dos oídos.');
- const read=ears.map(readEar);
+ const read=ears.map(ear=>readEar(ear,deviceCorrectionDb));
  if(read.length===2){
   check(read[0].channel==='left'&&read[1].channel==='right','El orden debe ser izquierdo y derecho.');
   check(read[0].bands.length===read[1].bands.length&&

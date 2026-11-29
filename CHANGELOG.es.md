@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — modelo de auriculares y corrección de fábrica (entrega 5 del plan de precisión) · 2026-11-29
+
+- Con auriculares puedes buscar tu **modelo** (opcional) entre unos 6.200 de la base abierta **OPRA** (CC BY-SA 4.0, que incluye AutoEQ y perfiles de oratory1990 y otros medidores). La lista solo se descarga cuando empiezas a escribir.
+- Si eliges un modelo, la app **separa el sonido de fábrica de tu audición**: primero quita de tus respuestas lo que el auricular ya suena de más o de menos, calcula tu compensación auditiva y luego suma su corrección de fábrica (promediada en el ancho de cada banda de tu ecualizador). Así nada se cuenta dos veces.
+- En el resultado puedes incluir o quitar la corrección de fábrica; se indica de quién es el perfil (por ejemplo, oratory1990) y que viene de OPRA.
+- Los Soundcore Liberty 2 Pro están en la lista (perfil de oratory1990). Los modelos que no están (por ejemplo, Logitech H390 o Roccat Khan AIMO) funcionan igual que antes, sin corrección de fábrica.
+- Datos y licencia en `data/LICENSE-OPRA.md`; se regeneran con `node tools/build-headphone-db.mjs`.
+
 ## Hear 3 — ruido del ambiente y efectos de sonido (entrega 3 del plan de precisión) · 2026-11-29
 
 - **Medir el ruido (opcional):** 5 segundos con el micrófono del celular o la computadora, sin grabar ni enviar nada. Resultado: silencioso, algo de ruido o demasiado ruido, y aviso si el ruido es grave (motor, ventilador) porque afecta a las frecuencias bajas. Si el navegador no deja apagar el ajuste automático del micrófono, se indica que es solo orientativo.

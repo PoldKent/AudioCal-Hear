@@ -226,3 +226,20 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 #tone-feedback:empty{display:none}
 .noise-check legend{color:var(--muted);font-size:.86rem;padding:0 6px}
 #noise-result:empty{display:none}
+/* Headphone model picker */
+.model-picker{display:grid;gap:6px;margin-top:4px}
+.model-picker[hidden]{display:none}
+.model-picker input[type=search]{width:100%;background:var(--surface);border:1px solid var(--outline);color:var(--text);padding:12px 14px;border-radius:12px;font:inherit}
+.model-picker input[hidden]{display:none}
+.model-results{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.model-results[hidden]{display:none}
+.model-option{width:100%;text-align:left;background:var(--surface);border:1px solid var(--outline);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;display:grid;gap:2px}
+.model-option:hover,.model-option:focus-visible{border-color:var(--mint2)}
+.model-option small{color:var(--muted);font-size:.76rem}
+.model-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:10px 12px;border:1px solid var(--mint2);border-radius:10px;font-weight:650}
+.model-selected[hidden]{display:none}
+.model-selected .quiet-link{margin:0;min-height:36px}
+.model-credit{display:flex;gap:8px;align-items:flex-start;margin:2px 0 0;text-align:left}
+.model-credit img{flex:none;margin-top:2px;opacity:.85}
+:root[data-hear3-theme="dark"] .model-credit img{filter:invert(1)}
+#model-status:empty{display:none}
