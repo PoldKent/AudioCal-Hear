@@ -129,6 +129,17 @@ export function auditHear3Repository({root=DEFAULT_ROOT}={}){
    fail(page+': must only redirect to the application');
   stats.legacyRedirects++;
  }
+ // Headphone model data (OPRA, CC BY-SA 4.0) ships with its licence notice.
+ if(!found('data/opra-headphones-v1.json')||!found('data/LICENSE-OPRA.md')||!found('assets/opra-logo.png'))
+  fail('Headphone model data, its licence notice or the OPRA logo is missing');
+ else{
+  try{
+   const db=JSON.parse(text(root,'data/opra-headphones-v1.json'));
+   if(db.format!=='hear3-headphone-models-v1'||db.source?.license!=='CC BY-SA 4.0'||!(db.models?.length>1000))
+    fail('Headphone model data has an unexpected format or licence');
+  }catch{fail('Headphone model data is not valid JSON');}
+  if(!/CC BY-SA 4\.0/.test(text(root,'data/LICENSE-OPRA.md')))fail('OPRA licence notice is incomplete');
+ }
  // The offline copy was retired: the worker may only clean up after itself.
  const worker=text(root,'hear3-offline-sw.js');
  if(/addEventListener\(\s*['"]fetch['"]/.test(worker)||!/registration\.unregister\(\)/.test(worker))

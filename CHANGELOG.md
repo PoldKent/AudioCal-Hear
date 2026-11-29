@@ -2,6 +2,14 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — headphone model and factory correction (precision plan, delivery 5) · 2026-11-29
+
+- With headphones you can search for your **model** (optional) among about 6,200 in the open **OPRA** database (CC BY-SA 4.0, including AutoEQ and profiles by oratory1990 and other measurers). The list is only downloaded when you start typing.
+- If you choose a model, the app **separates the factory sound from your hearing**: it first removes from your answers what the headphone already plays too loud or too soft, computes your hearing compensation and then adds its factory correction (averaged over each band of your equalizer). Nothing is counted twice.
+- On the result you can include or remove the factory correction; it says whose profile it is (e.g. oratory1990) and that it comes from OPRA.
+- The Soundcore Liberty 2 Pro is listed (oratory1990 profile). Models not listed (e.g. Logitech H390 or Roccat Khan AIMO) work as before, without factory correction.
+- Data and licence in `data/LICENSE-OPRA.md`; rebuilt with `node tools/build-headphone-db.mjs`.
+
 ## Hear 3 — ambient noise and sound effects (precision plan, delivery 3) · 2026-11-29
 
 - **Measure noise (optional):** 5 seconds with the phone or computer microphone, nothing recorded or sent. Result: quiet, some noise or too noisy, with a note when the noise is low-pitched (engine, fan) because it affects low frequencies. If the browser cannot turn off the microphone’s automatic gain, the result is marked as a guide only.

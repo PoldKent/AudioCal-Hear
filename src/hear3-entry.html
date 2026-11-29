@@ -42,6 +42,14 @@
     <select id="bands" data-testid="focus-bands"><option value="4" data-hear-i18n="focus.ui.bands4">4 bandas</option><option value="android-5" selected data-hear-i18n="focus.ui.bands5wide">5 bandas (60 Hz–14 kHz)</option><option value="5" data-hear-i18n="focus.ui.bands5">5 bandas (125 Hz–2 kHz)</option><option value="7" data-hear-i18n="focus.ui.bands7">7 bandas</option><option value="10" data-hear-i18n="focus.ui.bands10">10 bandas</option><option value="15" data-hear-i18n="focus.ui.bands15">15 bandas</option><option value="31" data-hear-i18n="focus.ui.bands31">31 bandas</option><option value="custom" data-hear-i18n="focus.ui.bandsCustom">Mis frecuencias</option></select>
     <label id="custom-label" for="custom-bands" data-hear-i18n="focus.ui.custom" hidden>Frecuencias en Hz, separadas por comas</label>
     <input id="custom-bands" type="text" maxlength="360" placeholder="60, 230, 910, 3600, 14000" hidden>
+    <div id="model-picker" class="model-picker" data-testid="focus-model">
+     <label for="model-search" data-hear-i18n="focus.model.label">Modelo de tus auriculares (opcional)</label>
+     <input id="model-search" type="search" autocomplete="off" maxlength="60" placeholder="Ej.: Soundcore Liberty 2 Pro" data-hear-i18n-placeholder="focus.model.placeholder" data-testid="focus-model-search" aria-describedby="model-help">
+     <ul id="model-results" class="model-results" hidden data-testid="focus-model-results"></ul>
+     <p id="model-selected" class="model-selected" hidden><span id="model-selected-name" data-testid="focus-model-selected"></span> <button id="model-clear" type="button" class="quiet-link" data-hear-i18n="focus.model.clear">Quitar</button></p>
+     <p id="model-status" class="tiny" role="status" aria-live="polite"></p>
+     <p id="model-help" class="tiny model-credit"><a href="https://github.com/opra-project/OPRA" target="_blank" rel="noopener"><img src="./assets/opra-logo.png" alt="OPRA" width="48" height="19"></a> <span data-hear-i18n="focus.model.credit">Si tu modelo está en la lista, la app separa el sonido de fábrica de tu audición. Datos de OPRA, directorio abierto de perfiles de auriculares (CC BY-SA 4.0).</span></p>
+    </div>
     <label for="test-mode" data-hear-i18n="focus.mode.label">Precisión de la prueba</label>
     <select id="test-mode" data-testid="focus-test-mode"><option value="quick" selected data-hear-i18n="focus.mode.quick">Rápida</option><option value="precise" data-hear-i18n="focus.mode.precise">Precisa (más frecuencias y tonos)</option></select>
     <p id="test-mode-estimate" class="tiny mode-estimate" aria-live="polite" data-testid="focus-mode-estimate"></p>
@@ -164,6 +172,7 @@
     <label for="result-bands" data-hear-i18n="focus.ui.bands">Bandas de tu ecualizador</label>
     <select id="result-bands" data-testid="focus-result-bands"></select>
     <p id="result-layout-note" class="tiny"></p>
+    <label id="factory-label" class="noise-watch" hidden><input id="factory-toggle" type="checkbox" checked data-testid="focus-factory-toggle"> <span id="factory-text"></span></label>
    </div>
    <div class="result-actions">
     <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
