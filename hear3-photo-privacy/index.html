@@ -1,20 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%2313755f%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23a7ffde%27/%3E%3C/svg%3E"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-hear-i18n="tech.photo.title">Imagen privada · AudioCal Hear</title>
-<style>
-:root{font-family:system-ui,sans-serif;color-scheme:light dark}
-body{max-width:46rem;margin:1.5rem auto;padding:0 1rem 3rem;line-height:1.55}
-button,input{font:inherit;min-height:44px}button{padding:.7rem}
-button:focus-visible,input:focus-visible,a:focus-visible{
- outline:3px solid currentColor;outline-offset:3px}
-.controls{display:flex;gap:.8rem;flex-wrap:wrap;margin:1.2rem 0}
-.notice{border:1px solid currentColor;border-radius:.6rem;padding:1rem}
-img{max-width:100%;height:auto;border:1px solid}
-label{display:block;margin:1rem 0 .3rem}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
 <link rel="stylesheet" href="../src/hear3/app-shell.css">
 <script type="module" src="../src/hear3/app-theme.mjs"></script>
 <script type="module" src="../src/hear3/app-i18n.mjs"></script>
@@ -22,16 +10,18 @@ label{display:block;margin:1rem 0 .3rem}
 <body>
 <a class="app-sr-only" href="#main">Saltar al contenido principal</a>
 <header class="app-topbar">
- <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>AudioCal Hear</span></a>
+ <a class="app-brand" href="../" aria-label="AudioCal Hear, inicio" data-hear-i18n-aria-label="focus.ui.ariaHome"><span class="app-mark" aria-hidden="true">◉</span><span>hear<span class="app-dot">.</span></span></a>
  <nav class="app-nav" aria-label="Navegación principal" data-hear-i18n-aria-label="tech.navigation">
   <a href="../" data-hear-i18n="nav.home">Inicio</a>
-  <a href="../hear3-exam/" data-hear-i18n="nav.exam">Examen</a>
   <a href="../hear3-eq-editor/" data-hear-i18n="nav.eq">Mi ecualizador</a>
+  <a href="../hear3-library/" data-hear-i18n="nav.history">Historial</a>
   <details class="app-nav-more">
    <summary data-hear-i18n="nav.more">Más</summary>
    <div class="app-nav-more-links">
-    <a href="../hear3-library/" data-hear-i18n="nav.history">Historial</a>
-    <a href="../#ajustes" data-hear-i18n="nav.settings">Ajustes</a>
+    <a href="../hear3-dual-restore/" data-hear-i18n="focus.ui.footRestore">Restaurar copia</a>
+    <a href="../hear3-privacy/" data-hear-i18n="focus.ui.footPrivacy">Privacidad</a>
+    <a href="../hear3-photo-privacy/" aria-current="page" data-hear-i18n="focus.ui.footPhoto">Imagen privada del ecualizador</a>
+    <a href="../hear3-diagnostics/" data-hear-i18n="focus.ui.footDiagnostics">Diagnóstico</a>
    </div>
   </details>
  </nav>
@@ -48,12 +38,12 @@ label{display:block;margin:1rem 0 .3rem}
 <main id="main" class="app-page">
 <p data-hear-language-note hidden class="app-language-note" role="note"></p>
 <h1 data-hear-i18n="tech.photo.title">Herramienta avanzada · Imagen privada del ecualizador</h1>
-<p class="notice"><strong data-hear-i18n="tech.photo.notice">Proceso local, voluntario y experimental.</strong> <span data-hear-i18n="tech.photo.detail">La fotografía nunca se sube ni se guarda en los perfiles. Solo se abre cuando eliges inspeccionarla, se descodifican sus píxeles y se crea una imagen PNG nueva. No se copian intencionalmente los metadatos EXIF/GPS originales. No se identifica automáticamente el equipo ni se deducen posiciones, bandas, frecuencias o límites de ganancia de la fotografía.</span></p>
+<p class="notice"><strong data-hear-i18n="tech.photo.notice">Proceso local, voluntario y experimental.</strong> <span data-hear-i18n="tech.photo.detail">Tu foto nunca se sube ni se guarda. Solo la abrimos cuando la eliges y creamos una copia nueva en PNG sin los datos ocultos de la cámara, como la ubicación. No detecta tu equipo ni lee las frecuencias de la imagen.</span></p>
 <label for="photo" data-hear-i18n="tech.photo.select">Selecciona JPEG, PNG o WebP (hasta 8 MiB)</label>
 <input id="photo" data-testid="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
 <div class="controls">
 <button id="inspect" type="button" data-testid="inspect" data-hear-i18n="tech.photo.process">Procesar localmente sin subir</button>
-<button id="download" type="button" data-testid="download" disabled data-hear-i18n="tech.photo.download">Guardar PNG nuevo sin EXIF original</button>
+<button id="download" type="button" data-testid="download" disabled data-hear-i18n="tech.photo.download">Guardar copia limpia (PNG)</button>
 <button id="clear" type="button" data-testid="clear" data-hear-i18n="tech.photo.clear">Descartar imagen y vista previa</button>
 </div>
 <p id="status" data-testid="status" role="status" aria-live="polite" >
@@ -61,7 +51,7 @@ Ninguna imagen procesada ni almacenada.</p>
 <p id="error" data-testid="error" role="alert"></p>
 <img id="preview" data-testid="preview" alt="Vista previa del PNG recodificado localmente, sin identificación del equipo" data-hear-i18n-alt="tech.photo.alt" hidden>
 <p data-hear-i18n="tech.photo.advice">Revisa manualmente las frecuencias y controles reales del EQ con una fuente fiable. Una imagen por sí sola no puede demostrar respuesta acústica ni seguridad del volumen. Cierra esta pantalla para liberar la vista previa temporal.</p>
-<p><a href="../#ajustes" data-hear-i18n="tech.photo.settings">Volver a ajustes</a> · <a href="../hear3-exam/" data-hear-i18n="tech.photo.prepare">Preparar las frecuencias del equipo</a></p>
+<p><a href="../#ajustes" data-hear-i18n="tech.photo.settings">Volver a ajustes</a> · <a href="../" data-hear-i18n="tech.photo.prepare">Preparar las frecuencias del equipo</a></p>
 </main>
 <script type="module">
 import {translateHear3Ui,translateHear3TechnicalMessage} from '../src/hear3/app-i18n.mjs';

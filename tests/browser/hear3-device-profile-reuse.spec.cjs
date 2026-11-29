@@ -45,29 +45,3 @@ test('returning user retains saved results without a distracting dashboard or re
  });
  expect(actual).toBe('profile-1');
 });
-test('user can target a saved device or profile while preparing an exam without creating duplicates',async({page})=>{
- await seedTwoProfiles(page);
- await page.goto('/hear3-exam/');
- await page.getByTestId('hear-secondary-extras').locator('summary').first().click();
- const target=page.getByTestId('archive-target');
- await expect(target.locator('option')).toHaveCount(5); // New, 2 devices, 2 profiles
- await target.selectOption('device:device-2');
- await expect(page.getByTestId('archive-device')).toBeDisabled();
- await expect(page.getByTestId('archive-profile')).toBeEnabled();
- await expect(page.getByTestId('archive-category')).toHaveValue('car');
- await expect(page.getByTestId('archive-target-help')).toContainText('creará un perfil nuevo');
- await target.selectOption('profile:profile-1');
- await expect(page.getByTestId('archive-device')).toBeDisabled();
- await expect(page.getByTestId('archive-profile')).toBeDisabled();
- await expect(page.getByTestId('archive-category')).toHaveValue('headphones');
- await expect(page.getByTestId('archive-target-help')).toContainText('sin modificar el perfil');
- await target.selectOption('');
- await expect(page.getByTestId('archive-device')).toBeEnabled();
- await expect(page.getByTestId('archive-profile')).toBeEnabled();
- const counts=await page.evaluate(async()=>{
-  const {createHear3CatalogStore}=await import('/src/hear3/catalog-backup-store.mjs');
-  const c=createHear3CatalogStore().load().catalog;
-  return [c.devices.length,c.profiles.length,c.results.length];
- });
- expect(counts).toEqual([2,2,2]);
-});

@@ -128,6 +128,6 @@ test('D-060 browser quota error warns that a staged save is not durable',async({
  await page.goto(PILOT);
  const current=await makeCatalog(page,'temporary');
  expect(current.persistedOnDevice).toBe(false);
- await expect(page.getByTestId('durability')).toContainText('sin persistencia de dispositivo confirmada');
+ await expect(page.getByTestId('durability')).toContainText('podría borrar estos datos');
  // A transient/volatile result does not pass as a recoverable on-disk backup.
 });

@@ -169,10 +169,9 @@ function render() {
  const loaded=store.load(),counts=loaded.catalog;
  renderDeleteOptions(counts);
  $('summary').textContent=tr('summary',{d:counts.devices.length,p:counts.profiles.length,r:counts.results.length});
- $('durability').textContent=tr('storage',{v:loaded.durability})+
- ' ('+tr(loaded.persistedOnDevice?'persisted':'temporary')+')'+
- (loaded.warnings?.length?' · '+loaded.warnings.map(technicalMessage).join(' '):'')+
- ' · '+tr('coordination')+(writer.supported()?'':' '+tr('noLocks'));
+ $('durability').textContent=tr(loaded.persistedOnDevice?'persistedPlain':'temporaryPlain')+
+ (loaded.warnings?.length?' '+loaded.warnings.map(technicalMessage).join(' '):'')+
+ (writer.supported()?'':' '+tr('noLocksPlain'));
  $('commit').disabled=!preview;
  $('legacy-export').disabled=!legacyPreview;
  $('legacy-import').disabled=!legacyPreview||!legacyArchiveExportAttempted;

@@ -2,6 +2,16 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — visual review and cleanup · 2026-11-29
+
+- The six secondary pages (history, saved EQ, restore, privacy, private image and diagnostics) now share the main page design: “hear.” wordmark, colors, typography, light/dark theme and a simple menu (Home · My equalizer · History · More).
+- Technical wording replaced with plain language in 8 languages (no more “V3 catalog”, “Web Locks”, “keys”…).
+- Result: per-ear chart without overlapping labels, short labels (3.6 kHz), readable panels in the light theme, keyboard-reachable chart and texts explaining the new method.
+- Removed the duplicated old exam (its address redirects to the main test) and nine modules only it used.
+- Removed the Hear 2 rollback copy with its sources, beta package and tests. Data stored by the previous version can still be read and restored.
+- Also removed three unused research modules, about 150 unused translation strings (dictionary from 411 KB to 325 KB) and the old home page styles.
+- Tab icon on every page.
+
 ## Hear 3 — HearID-style EQ · 2026-11-28
 
 - The EQ compares your thresholds with normal hearing (ISO 226:2003 curve shape) instead of your own average. Normal hearing gives an almost flat curve; only frequencies (or the ear) heard worse are boosted.

@@ -10,18 +10,11 @@ test('eight declared languages have a complete dictionary for core user journeys
   ['es','en','fr','pt','it','de','zh','ja']);
  assert.equal(HEAR3_LANGUAGE_KEY,'hear3:ui-language:v1');
  const core=[
-  'nav.home','nav.exam','nav.eq','nav.history','nav.settings',
-  'home.headline','home.lead','home.start','home.view',
-  'exam.header','exam.stage.prepare','exam.stage.sweep','exam.stage.tones',
-  'exam.stage.result','console.heard','console.not','console.start',
-  'console.plan','console.next','console.finish','console.view',
-  'console.resume','console.recover','console.compare','console.pause',
-  'prompt.setup','prompt.start','prompt.plan','prompt.next',
-  'prompt.heard','prompt.sweep','prompt.running','prompt.finish',
-  'prompt.result','prompt.resume','prompt.recover','prompt.compare',
-  'prompt.contradiction','choice.first','choice.second',
-  'choice.similar','choice.neither','choice.uncertain','route.confirm',
-  'common.note','editor.title','library.title',
+  'nav.home','nav.eq','nav.history','nav.more',
+  'home.headline','home.lead','home.start','console.recover',
+  'focus.ui.begin','focus.ready.title','focus.tones.yes','focus.tones.no','focus.tones.loud',
+  'focus.result.title','focus.result.lead','focus.preview.title','focus.ear.plan',
+  'choice.uncertain','common.note','editor.title','library.title',
  ];
  for(const language of HEAR3_LANGUAGE_CHOICES)
   for(const key of core){
@@ -43,9 +36,9 @@ test('language preference uses explicit value, then browser; unknown resolves to
 });
 test('translations preserve heard and not-heard as distinct affirmative/negative answers',()=>{
  for(const language of HEAR3_LANGUAGE_CHOICES){
-  assert.notEqual(translateHear3Ui('console.heard',language),
-   translateHear3Ui('console.not',language));
-  assert.notEqual(translateHear3Ui('choice.first',language),
-   translateHear3Ui('choice.second',language));
+  assert.notEqual(translateHear3Ui('focus.tones.yes',language),
+   translateHear3Ui('focus.tones.no',language));
+  assert.notEqual(translateHear3Ui('focus.m.earLeftLong',language),
+   translateHear3Ui('focus.m.earRightLong',language));
  }
 });

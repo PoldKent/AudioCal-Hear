@@ -5,7 +5,7 @@ import {HEAR3_LANGUAGE_CHOICES,translateHear3Ui} from '../src/hear3/app-i18n.mjs
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const keys='deviceHeadphones deviceSpeaker deviceCar deviceApplication deviceInterface bands5 bands7 bands10 bands31 bandsCustom themeLabel themeSystem themeLight themeDark levelExplainer downloadCsv downloadPng toneReview'.split(' ');
 const aria='ariaHome ariaSweep ariaBands ariaTone ariaEqGraph ariaEqRows'.split(' ');
-const messages='sweepInterrupted offlineUnsupported offlineAvailable offlineSaving offlineRemoving offlineReady offlineRemoved offlineRemovalPartial eqMaintain eqBoost eqCut eqCutExplore eqSummary sweepHeard sweepNotHeard sweepLoud sweepStopped resumeHint lowVolumeRequired routeChanged correctionNotice copied saved alreadySaved saveConsent saveNotVerified'.split(' ');
+const messages='sweepInterrupted offlineUnsupported offlineAvailable offlineSaving offlineRemoving offlineReady offlineRemoved offlineRemovalPartial eqMaintain eqBoost eqCut eqCutExplore eqSummaryRef sweepHeard sweepNotHeard sweepLoud sweepStopped resumeHint lowVolumeRequired routeChanged correctionNotice copied saved alreadySaved saveConsent saveNotVerified'.split(' ');
 test('focused experience has native localized controls, accessible names, feedback and EQ summaries',()=>{
  const home=read('index.html');
  assert.equal(home,read('src/hear3-entry.html'));
