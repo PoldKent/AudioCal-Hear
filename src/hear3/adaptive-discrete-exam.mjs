@@ -9,11 +9,24 @@
 const check=(condition,message)=>{if(!condition)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clone=x=>JSON.parse(JSON.stringify(x));
+import {estimateHear3Threshold,chooseHear3NextLevel,isHear3ThresholdSettled,
+  estimateHear3FalseYesRate} from './threshold-estimator.mjs';
+// Silent catch trial position within a band (after 2–4 real answers),
+// derived from the band id so a recovered exam schedules the same trial.
+const catchSlot=id=>2+[...id].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%3;
 
 export function createHear3AdaptiveDiscreteExam({
   plan,sessionController,initialDbfs,maxTrialsPerBand=7,
   coarseStepDb=6,durationSeconds=3,channel='joint',restoredProgress=null,
+  strategy='bracket',targetSdDb=3,minTrialsPerBand=3,catchTrials=false,pulsed=false,
 }={}) {
+  check(['bracket','bayesian'].includes(strategy),'Invalid threshold strategy');
+  const bayesian=strategy==='bayesian';
+  check(finite(targetSdDb)&&targetSdDb>=1&&targetSdDb<=8,'Invalid precision target');
+  check(Number.isInteger(minTrialsPerBand)&&minTrialsPerBand>=2&&minTrialsPerBand<=maxTrialsPerBand,
+    'Invalid minimum answers per band');
+  check(typeof catchTrials==='boolean'&&(!catchTrials||bayesian),'Catch trials need the Bayesian strategy');
+  check(typeof pulsed==='boolean','Invalid pulsed option');
   check(plan?.interpretation==='preliminary-sweep-navigation-only'
     && Array.isArray(plan.initialOrder) && plan.initialOrder.length>=2
     && plan.initialOrder.length<=31,'Valid sweep confirmation plan required');
@@ -47,15 +60,20 @@ export function createHear3AdaptiveDiscreteExam({
     uniqueIds.add(b.id);
     return {id:b.id,frequencyHz:b.frequencyHz,observations:[],
       status:'pending',intervalDbfs:null,confidence:'inconclusive',
-      verificationAsked:false,reviewedOnce:false};
+      verificationAsked:false,reviewedOnce:false,
+      ...(bayesian?{estimate:null,catchAsked:false}:{})};
   });
   let position=0,sequence=0,phase='ready',nextDbfs=initialDbfs;
-  let activeTone=null,requestEpoch=0,contradiction=null;
+  let activeTone=null,requestEpoch=0,contradiction=null,nextCatch=false;
   const taken=new Set();
 
   const PROGRESS_FORMAT='hear3-adaptive-discrete-progress-v1';
   const planBands=plan.initialOrder.map(b=>({id:b.id,frequencyHz:b.frequencyHz}));
-  const progressOptions={initialDbfs,maxTrialsPerBand,coarseStepDb,durationSeconds,channel};
+  // Older checkpoints (bracket strategy) keep their exact option shape.
+  const progressOptions=bayesian||pulsed
+    ?{initialDbfs,maxTrialsPerBand,coarseStepDb,durationSeconds,channel,
+      strategy,targetSdDb,minTrialsPerBand,catchTrials,pulsed}
+    :{initialDbfs,maxTrialsPerBand,coarseStepDb,durationSeconds,channel};
 
   function exportProgress(){
     syncControllerStatus();
@@ -64,6 +82,7 @@ export function createHear3AdaptiveDiscreteExam({
       authorizedDigitalRangeDbfs:limits,
       planBands,sweepReportCount:plan.reportCount,options:progressOptions,
       position,sequence,phase,nextDbfs,contradiction,bands,
+      ...(bayesian?{nextCatch}:{}),
       thresholdsEstimated:0,eqGainsCalculated:0,
     });
   }
@@ -126,12 +145,15 @@ export function createHear3AdaptiveDiscreteExam({
     for(let i=0;i<bands.length;i++){
       const original=bands[i],b=p.bands[i];
       check(b&&b.id===original.id&&b.frequencyHz===original.frequencyHz&&
-        ['pending','inconclusive','bounded-subjective-interval'].includes(b.status)&&
+        (bayesian?['pending','inconclusive','estimated']:['pending','inconclusive','bounded-subjective-interval']).includes(b.status)&&
         typeof b.verificationAsked==='boolean'&&
         (b.reviewedOnce===undefined||typeof b.reviewedOnce==='boolean')&&
-        ['inconclusive','low','medium'].includes(b.confidence)&&
+        ['inconclusive','low','medium','high'].includes(b.confidence)&&
         Array.isArray(b.observations)&&
-        b.observations.length<=maxTrialsPerBand*(b.reviewedOnce===true?2:1),
+        b.observations.filter(o=>!o?.catchTrial).length<=maxTrialsPerBand*(b.reviewedOnce===true?2:1)&&
+        b.observations.filter(o=>o?.catchTrial).length<=(b.reviewedOnce===true?2:1)&&
+        (!bayesian||(typeof b.catchAsked==='boolean'&&(b.estimate===null||(typeof b.estimate==='object'&&
+          finite(b.estimate.thresholdDbfs)&&finite(b.estimate.sdDbfs))))),
         'Invalid saved band status or observations');
       // Band coverage/order were verified together before this loop.
       // Do not reinterpret old evidence based solely on array position.
@@ -153,13 +175,16 @@ export function createHear3AdaptiveDiscreteExam({
           observation.digitalLevelDbfs<=limits.maxDbfs&&
           observation.channel===channel&&
           ['heard','not-heard'].includes(observation.response)&&
-          observation.provenance==='user-response',
+          observation.provenance==='user-response'&&
+          (observation.catchTrial===undefined||(observation.catchTrial===true&&catchTrials)),
           'Recovered observation is incompatible with authorized audio');
-        if(!invalidated.has(observation.toneId))
+        if(!invalidated.has(observation.toneId)&&!observation.catchTrial)
           (observation.response==='heard'?hears:misses).push(observation.digitalLevelDbfs);
         recorded.push(observation);
       }
-      if(b.status==='bounded-subjective-interval'){
+      if(b.status==='estimated'){
+        check(b.intervalDbfs===null&&b.estimate!==null,'Estimated band lacks its estimate');
+      }else if(b.status==='bounded-subjective-interval'){
         const lower=misses.length?Math.max(...misses):null;
         const upper=hears.length?Math.min(...hears):null;
         check(lower!==null&&upper!==null&&lower<upper&&
@@ -168,7 +193,8 @@ export function createHear3AdaptiveDiscreteExam({
           b.confidence===(b.observations.filter(o=>!invalidated.has(o.toneId)).length>=4?'medium':'low'),
           'Recovered interval is not supported by recorded responses');
       }else{
-        check(b.intervalDbfs===null&&b.confidence==='inconclusive',
+        check(b.intervalDbfs===null&&b.confidence==='inconclusive'&&
+          (!bayesian||b.status!=='pending'||b.estimate===null),
           'Inconclusive or pending band cannot claim an interval');
       }
       if(i>p.position&&b.status==='pending')
@@ -192,8 +218,10 @@ export function createHear3AdaptiveDiscreteExam({
     }
     check(session.status!=='completed'||p.phase==='completed',
       'Completed audio session conflicts with adaptive progress');
+    if(bayesian)check(typeof p.nextCatch==='boolean','Invalid saved catch-trial state');
     for(let i=0;i<bands.length;i++)Object.assign(bands[i],clone(p.bands[i]));
     position=p.position;sequence=p.sequence;nextDbfs=p.nextDbfs;
+    nextCatch=bayesian?p.nextCatch:false;
     contradiction=p.contradiction;
     // Recovered sessions are never already audible, not even if their
     // checkpoint was captured while an oscillator was active.
@@ -227,19 +255,40 @@ export function createHear3AdaptiveDiscreteExam({
       reviewableFrequencyHz:reviewIndex<0?null:bands[reviewIndex].frequencyHz,
       reviewableBands:reviewableBands(),
       nextDigitalLevelDbfs:status==='ready'?nextDbfs:null,
+      strategy,
+      catchSummary:bayesian?catchSummary():null,
       activeToneId:status==='playing'?activeTone?.toneId??null:null,
       needsContradictionConfirmation:status==='awaiting-confirmation',
       contradictionExplanation:status==='awaiting-confirmation'
         ?'Se detectaron respuestas incompatibles al mismo nivel o a niveles más intensos. Confirma antes de repetir, o conserva la banda como inconclusa.':null,
-      thresholdsEstimated:0,eqGainsCalculated:0,
+      thresholdsEstimated:bayesian?bands.filter(b=>b.estimate?.kind==='estimate').length:0,
+      eqGainsCalculated:0,
       measurementLimit:'Intervalos subjetivos de detección digital; no umbrales audiométricos, dB SPL ni calibración física.',
     });
   }
 
-  const effectiveObservations=band=>{
+  // Live = not retired by a correction (silent catch trials included).
+  const liveObservations=band=>{
     const retired=new Set(sessionController.getSession().invalidatedToneIds);
     return band.observations.filter(o=>!retired.has(o.toneId));
   };
+  // Effective = live answers to real tones: the only threshold evidence.
+  const effectiveObservations=band=>liveObservations(band).filter(o=>!o.catchTrial);
+  function catchSummary(){
+    const live=bands.flatMap(b=>liveObservations(b).filter(o=>o.catchTrial));
+    return {catchTrials:live.length,falseYes:live.filter(o=>o.response==='heard').length};
+  }
+  const falseYesRate=()=>estimateHear3FalseYesRate(catchSummary());
+  // The nearest already-estimated band guides the first tones of the next.
+  function priorFor(index){
+    for(let d=1;d<bands.length;d++){
+      for(const j of [index-d,index+d]){
+        const t=bands[j]?.estimate;
+        if(t&&t.kind!=='inconclusive')return t.thresholdDbfs;
+      }
+    }
+    return null;
+  }
   function reviewableBandIndex(){
     if(!['ready','completed'].includes(phase)||position<1)return -1;
     const session=sessionController.getSession();
@@ -248,7 +297,7 @@ export function createHear3AdaptiveDiscreteExam({
     if(current&&(current.status!=='pending'||current.observations.length>0))return -1;
     const previous=bands[position-1];
     if(!previous||previous.status==='pending'||previous.reviewedOnce===true)return -1;
-    const valid=effectiveObservations(previous);
+    const valid=liveObservations(previous);
     if(valid.length===0)return -1;
     const allValid=session.observations.filter(o=>!session.invalidatedToneIds.includes(o.toneId));
     return valid.every((o,i)=>allValid.at(i-valid.length)?.toneId===o.toneId)
@@ -259,13 +308,14 @@ export function createHear3AdaptiveDiscreteExam({
     const index=reviewableBandIndex();
     check(index>=0,'Previous frequency cannot be safely reviewed in this state');
     const band=bands[index];
-    const ids=effectiveObservations(band).map(o=>o.toneId);
+    const ids=liveObservations(band).map(o=>o.toneId);
     // Preserve immutable recorded answers; only remove their influence.
     sessionController.invalidateReviewedTones({toneIds:ids,userConfirmed:true});
     band.reviewedOnce=true;band.status='pending';
     band.intervalDbfs=null;band.confidence='inconclusive';
     band.verificationAsked=false;
-    position=index;phase='ready';nextDbfs=initialDbfs;
+    if(bayesian){band.estimate=null;band.catchAsked=false;}
+    position=index;phase='ready';nextDbfs=initialDbfs;nextCatch=false;
     contradiction=null;activeTone=null;requestEpoch++;
     return snapshot();
   }
@@ -280,7 +330,7 @@ export function createHear3AdaptiveDiscreteExam({
     return bands.map((b,i)=>({
       bandId:b.id,frequencyHz:b.frequencyHz,index:i,
       eligible:i<position&&b.status!=='pending'&&!b.reviewedOnce&&
-       effectiveObservations(b).length>0,
+       liveObservations(b).length>0,
     })).filter(x=>x.eligible).map(({eligible,...b})=>b);
   }
   function retakeBand({bandId,userConfirmed=false}={}){
@@ -291,7 +341,7 @@ export function createHear3AdaptiveDiscreteExam({
     const selected=choices.find(b=>b.bandId===bandId);
     check(selected,'Selected frequency is not safely reviewable in this state');
     const band=bands[selected.index];
-    const ids=effectiveObservations(band).map(o=>o.toneId);
+    const ids=liveObservations(band).map(o=>o.toneId);
     check(typeof sessionController.reviseVerifiedBand==='function',
       'Selected-frequency review is not supported by this audio controller');
     // This exact, complete set of verified responses is retired atomically.
@@ -302,13 +352,65 @@ export function createHear3AdaptiveDiscreteExam({
     band.intervalDbfs=null;
     band.confidence='inconclusive';
     band.verificationAsked=false;
+    if(bayesian){band.estimate=null;band.catchAsked=false;}
     position=selected.index;
     phase='ready';
     nextDbfs=initialDbfs;
+    nextCatch=false;
     contradiction=null;
     activeTone=null;
     requestEpoch++;
     return snapshot();
+  }
+  function estimateFor(index){
+    return estimateHear3Threshold({observations:effectiveObservations(bands[index]),
+      range:limits,priorMeanDbfs:priorFor(index),falseYesRate:falseYesRate()});
+  }
+  function advance(){
+    // Skip frequencies already completed and preserved during a correction.
+    const next=bands.findIndex((item,i)=>i>position&&item.status==='pending');
+    position=next<0?bands.length:next;
+    contradiction=null;activeTone=null;nextCatch=false;
+    if(position>=bands.length){phase='completed';nextDbfs=null;}
+    else {phase='ready';nextDbfs=firstLevelFor(position);}
+  }
+  function firstLevelFor(index){
+    if(!bayesian)return initialDbfs;
+    // Start a little above the neighbour's estimate (clearly audible, never
+    // louder than needed), otherwise at the confirmed starting level.
+    const guide=priorFor(index);
+    if(guide===null)return initialDbfs;
+    return Math.max(limits.minDbfs,Math.min(limits.maxDbfs,Math.round(guide+8)));
+  }
+  function completeEstimatedBand(){
+    const band=bands[position];
+    check(band,'No pending band');
+    const e=estimateFor(position);
+    band.estimate={kind:e.kind,thresholdDbfs:e.thresholdDbfs,sdDbfs:e.sdDbfs,
+      lowerDbfs:e.lowerDbfs,upperDbfs:e.upperDbfs,trials:e.trials};
+    band.status=e.kind==='inconclusive'?'inconclusive':'estimated';
+    band.intervalDbfs=null;
+    band.confidence=band.status==='inconclusive'?'inconclusive':
+      e.kind!=='estimate'?'low':e.sdDbfs<=3?'high':e.sdDbfs<=5?'medium':'low';
+    advance();
+  }
+  function planBayesian(){
+    const band=bands[position];
+    if(band.observations.at(-1)?.catchTrial){
+      // A silent control trial changes no estimate: continue as planned.
+      nextCatch=false;phase='ready';return;
+    }
+    const effective=effectiveObservations(band);
+    const e=estimateFor(position);
+    if(isHear3ThresholdSettled(e,{targetSdDb,minTrials:minTrialsPerBand,maxTrials:maxTrialsPerBand})){
+      completeEstimatedBand();return;
+    }
+    nextDbfs=chooseHear3NextLevel({observations:effective,range:limits,
+      priorMeanDbfs:priorFor(position),falseYesRate:falseYesRate()});
+    if(catchTrials&&!band.catchAsked&&effective.length===catchSlot(band.id)){
+      band.catchAsked=true;nextCatch=true;
+    }
+    phase='ready';
   }
   function completeBand(status) {
     const band=bands[position];
@@ -335,6 +437,7 @@ export function createHear3AdaptiveDiscreteExam({
   }
 
   function planAfterAnswer() {
+    if(bayesian){planBayesian();return;}
     const band=bands[position];
     const effective=effectiveObservations(band);
     const hears=effective.filter(o=>o.response==='heard').map(o=>o.digitalLevelDbfs);
@@ -390,7 +493,8 @@ export function createHear3AdaptiveDiscreteExam({
     const band=bands[position];
     const toneId='hear3-'+(++sequence);
     const tone={toneId,frequencyHz:band.frequencyHz,
-      digitalLevelDbfs:nextDbfs,channel,durationSeconds};
+      digitalLevelDbfs:nextDbfs,channel,durationSeconds,
+      ...(nextCatch?{catchTrial:true}:{}),...(pulsed?{pulsed:true}:{})};
     const request=++requestEpoch;
     activeTone=tone;phase='starting';
     try{
@@ -422,6 +526,7 @@ export function createHear3AdaptiveDiscreteExam({
       recorded.frequencyHz===expected.frequencyHz &&
       recorded.digitalLevelDbfs===expected.digitalLevelDbfs &&
       recorded.channel===expected.channel &&
+      Boolean(recorded.catchTrial)===Boolean(expected.catchTrial) &&
       recorded.response===response &&
       recorded.provenance==='user-response' &&
       !taken.has(recorded.toneId);

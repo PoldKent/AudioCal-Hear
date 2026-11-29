@@ -37,7 +37,10 @@ export function transitionSession(session, event) {
   switch (event.type) {
     case 'START_TONE': {
       ensure(session.status === 'ready' && !session.routeCheckRequired, 'Session cannot play a tone');
-      const { toneId, frequencyHz, digitalLevelDbfs, channel = 'joint' } = event;
+      const { toneId, frequencyHz, digitalLevelDbfs, channel = 'joint', catchTrial = false } = event;
+      // A catch trial is a SILENT control trial: its planned level is only
+      // shown, never played. It measures false "heard" answers.
+      ensure(typeof catchTrial === 'boolean', 'Invalid catch-trial flag');
       ensure(typeof toneId === 'string' && toneId.length > 0, 'toneId is required');
       // A retired or interrupted tone ID is never eligible for reuse. This
       // prevents an old, stale Web Audio callback matching a fresh trial.
@@ -48,7 +51,7 @@ export function transitionSession(session, event) {
       ensure(Number.isFinite(digitalLevelDbfs), 'Invalid digital level');
       ensure(['left', 'right', 'joint'].includes(channel), 'Invalid channel');
       ensure(digitalLevelDbfs >= session.authorizedDigitalRangeDbfs.minDbfs && digitalLevelDbfs <= session.authorizedDigitalRangeDbfs.maxDbfs, 'Digital level exceeds authorized limits');
-      return { ...session, status: 'playing', currentTone: { toneId, frequencyHz, digitalLevelDbfs, channel } };
+      return { ...session, status: 'playing', currentTone: { toneId, frequencyHz, digitalLevelDbfs, channel, ...(catchTrial ? { catchTrial: true } : {}) } };
     }
     case 'ANSWER': {
       ensure(session.status === 'playing' && session.currentTone, 'No tone is playing');

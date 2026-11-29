@@ -2,6 +2,15 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — new measurement engine (precision plan, delivery 1) · 2026-11-29
+
+- Frequencies are no longer measured by "6 dB up/down and halve". A **Bayesian estimator** (Psi-style) keeps the probability of where your threshold is, picks the next tone where it is most informative and reports the threshold with its margin of error.
+- **Pulsed tones** (250 ms on / 150 ms off): easier to tell apart from tinnitus or background noise.
+- **Silent control trials**: one per frequency. If someone answers "I hear it" when nothing played, the calculation accounts for it.
+- The EQ uses all your answers, not just two: one stray answer no longer leaves a band without a result or moves its value much.
+- In simulation with virtual listeners (`node tools/simulate-threshold-precision.mjs`): bands without a result drop from ≈40 % to under 2 %, the typical error per frequency is ≈3 dB and two tests of the same person differ by ≈4 dB, with the same number of tones as before.
+- Unfinished tests saved before this version must be started again.
+
 ## Hear 3 — clearer result, step-by-step guide and “My EQs” · 2026-11-29
 
 - New main button on the result: **“Apply to my equalizer step by step”**. It shows one band per screen (large frequency, value, a control showing which way to move it and “Raise/Lower this control to…”), with Previous / Done, next and a finish screen. Designed for copying values by hand into a hardware equalizer or an app.

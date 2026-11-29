@@ -45,11 +45,15 @@ function sessionCopy(session, profileId) {
       && observation.digitalLevelDbfs >= bounds.minDbfs && observation.digitalLevelDbfs <= bounds.maxDbfs
       && ['left', 'right', 'joint'].includes(observation.channel)
       && ['heard', 'not-heard'].includes(observation.response)
-      && observation.provenance === 'user-response',
+      && observation.provenance === 'user-response'
+      && (observation.catchTrial === undefined || observation.catchTrial === true),
       'Invalid or unverified tone observation');
+    // Same key order as the live session log (catchTrial marks a silent
+    // control trial, never threshold evidence).
     return {
       toneId: observation.toneId, frequencyHz: observation.frequencyHz,
       digitalLevelDbfs: observation.digitalLevelDbfs, channel: observation.channel,
+      ...(observation.catchTrial === true ? { catchTrial: true } : {}),
       response: observation.response, provenance: 'user-response',
     };
   });

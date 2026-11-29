@@ -80,6 +80,8 @@ export function createWebAudioToneAdapter({
     channel = 'joint',
     authorizedDigitalRangeDbfs,
     durationSeconds = 5,
+    silent = false,
+    pulsed = false,
   } = {}) {
     assert(!disposed, 'Adapter is disposed');
     // A malformed replacement tone must not leave a previous tone sounding.
@@ -96,6 +98,7 @@ export function createWebAudioToneAdapter({
       'Invalid duration');
     assert(typeof toneId === 'string' && toneId.length > 0, 'Tone id required');
     assert(['left', 'right', 'joint'].includes(channel), 'Invalid channel');
+    assert(typeof silent === 'boolean' && typeof pulsed === 'boolean', 'Invalid tone options');
     assert(isVisible(), 'Page is hidden');
 
     if (context === null) {
@@ -140,13 +143,26 @@ export function createWebAudioToneAdapter({
       const amplitude = 10 ** (digitalLevelDbfs / 20);
       const now = ctx.currentTime;
       gain.gain.setValueAtTime(0, now);
-      // Elevated digital references are explicitly authorized by the caller.
-      // A softer envelope reduces abrupt transients; it is not an SPL limit.
-      const fade=digitalLevelDbfs>-42?Math.min(0.35,durationSeconds/3):0.004;
-      gain.gain.linearRampToValueAtTime(amplitude, now + fade);
-      if(digitalLevelDbfs>-42){
-        gain.gain.setValueAtTime(amplitude,now+durationSeconds-fade);
-        gain.gain.linearRampToValueAtTime(0,now+durationSeconds);
+      if (silent) {
+        // Silent control trial: same timing and screen, no sound at all.
+      } else if (pulsed && digitalLevelDbfs <= -42) {
+        // Pulsed test tone (250 ms on / 150 ms off, 20 ms ramps): easier to
+        // tell apart from tinnitus or noise than one continuous tone.
+        for (let start = 0; start + 0.25 <= durationSeconds + 1e-9; start += 0.4) {
+          gain.gain.setValueAtTime(0, now + start);
+          gain.gain.linearRampToValueAtTime(amplitude, now + start + 0.02);
+          gain.gain.setValueAtTime(amplitude, now + start + 0.23);
+          gain.gain.linearRampToValueAtTime(0, now + start + 0.25);
+        }
+      } else {
+        // Elevated digital references are explicitly authorized by the caller.
+        // A softer envelope reduces abrupt transients; it is not an SPL limit.
+        const fade=digitalLevelDbfs>-42?Math.min(0.35,durationSeconds/3):0.004;
+        gain.gain.linearRampToValueAtTime(amplitude, now + fade);
+        if(digitalLevelDbfs>-42){
+          gain.gain.setValueAtTime(amplitude,now+durationSeconds-fade);
+          gain.gain.linearRampToValueAtTime(0,now+durationSeconds);
+        }
       }
       const entry = { toneId, osc, gain, pan, ctx };
       osc.onended = () => {

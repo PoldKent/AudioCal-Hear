@@ -13,7 +13,9 @@ async function fakeAudio(page){
    addEventListener(){}removeEventListener(){}
    createOscillator(){const ctx=this;const osc={frequency:new Param(),type:'sine',onended:null,connect(){},disconnect(){},
     start(){window.__hearFocusStarts++},stop(at){if(at-ctx.currentTime>15)setTimeout(()=>osc.onended?.(),120);}};return osc;}
-   createGain(){const n=new Node();n.gain=new Param();return n;}
+   // Each tone has its own gain node: a silent control trial never ramps up.
+   createGain(){const n=new Node();n.gain=new Param();window.__lastToneAudible=false;
+    n.gain.linearRampToValueAtTime=v=>{if(v>0)window.__lastToneAudible=true;};return n;}
    createStereoPanner(){const n=new Node();n.pan=new Param();const set=n.pan.setValueAtTime.bind(n.pan);
     n.pan.setValueAtTime=(v,t)=>{window.__pans.push(v);set(v,t);};return n;}
    createMediaElementSource(){return new Node();}
@@ -48,7 +50,8 @@ async function answerTones(page,threshold,{until=null}={}){
   await expect(page.getByTestId('focus-tone-no')).toBeVisible();
   const hz=num(await page.locator('#tone-hz').innerText());
   const level=num(await page.getByTestId('focus-tone-level').innerText());
-  await page.getByTestId(level>=threshold[hz]?'focus-tone-yes':'focus-tone-no').click();
+  const audible=await page.evaluate(()=>window.__lastToneAudible);
+  await page.getByTestId(audible&&level>=threshold[hz]?'focus-tone-yes':'focus-tone-no').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible();
 }

@@ -71,7 +71,9 @@ test('direct path starts sound after consent, completes, guides band by band and
  await expect.poll(()=>page.evaluate(()=>window.__hearFocusStarts)).toBe(1);
  // The user-confirmed sweep is followed by a SILENT, individually answered
  // test. There is no automatic audio between frequency confirmations.
- for(let i=0;i<20;i++){
+ let answered=0;
+ while(!(await page.getByTestId('focus-result').isVisible())&&answered<60){
+  answered++;
   await expect(page.getByTestId('focus-tone-play')).toBeVisible();
   await page.getByTestId('focus-tone-play').click();
   await expect(page.getByTestId('focus-tone-no')).toBeVisible();
@@ -121,12 +123,14 @@ test('direct path starts sound after consent, completes, guides band by band and
  await page.getByTestId('focus-saved-open').click();
  await expect(page.getByTestId('focus-result')).toBeVisible();
  await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band')).toHaveCount(5);
- expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(21);
+ // Every tone (and each silent control trial) needed its own click.
+ expect(answered).toBeLessThanOrEqual(25);
+ expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(answered+1);
  page.once('dialog',d=>d.accept());
  await page.getByTestId('focus-new-test').click();
  await expect(page.getByTestId('focus-ready')).toBeVisible();
  await expect(page.getByTestId('focus-result')).toBeHidden();
- expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(21);
+ expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(answered+1);
 });
 
 test('sweep marks heard and missed regions, and an uncomfortable sound stops instantly',async({page})=>{
@@ -205,7 +209,9 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  await expect(page.getByTestId('focus-sweep')).toBeVisible();
  await page.getByTestId('focus-sweep-skip').click();
  await expect(page.locator('#tones h1')).toBeFocused();
- for(let i=0;i<20;i++){
+ let answered=0;
+ while(!(await page.getByTestId('focus-result').isVisible())&&answered<60){
+  answered++;
   await page.getByTestId('focus-tone-play').click();
   await page.getByTestId('focus-tone-no').click();
  }
@@ -216,7 +222,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
   const d=createHear3AdaptiveProgressStore({profileId:'hear3-integrated-pilot'}).load();
   return d.checkpoint.audioSession.observations;
  });
- expect(before).toHaveLength(20);
+ expect(before).toHaveLength(answered);
  await expect(page.locator('#result-correction-options')).toBeVisible();
  await expect(page.locator('#result-correction-options')).not.toHaveAttribute('open');
  await page.locator('#result-correction-options > summary').click();
@@ -225,7 +231,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  await page.getByTestId('focus-review-result').click();
  await expect(page.getByTestId('focus-ready')).toBeVisible();
  await expect(page.locator('#ready h1')).toBeFocused();
- expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(21);
+ expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(answered+1);
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-tones')).toBeVisible();
@@ -233,7 +239,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  await expect(page.locator('#tone-hz')).toHaveText('60 Hz');
  await expect(page.locator('#band-count')).toContainText('1 de 5');
  const starts=await page.evaluate(()=>window.__hearFocusStarts);
- expect(starts).toBe(21);
+ expect(starts).toBe(answered+1);
  const after=await page.evaluate(async()=>{
   const {createHear3AdaptiveProgressStore}=await import('/src/hear3/adaptive-progress-store.mjs');
   return createHear3AdaptiveProgressStore({profileId:'hear3-integrated-pilot'}).load().checkpoint;
@@ -250,7 +256,9 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  await expect(page.getByTestId('focus-tones')).toBeVisible();
  await expect(page.locator('#tone-hz')).toHaveText('60 Hz');
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(0);
- for(let i=0;i<4;i++){
+ let again=0;
+ while(!(await page.getByTestId('focus-result').isVisible())&&again<20){
+  again++;
   await page.getByTestId('focus-tone-play').click();
   await page.getByTestId('focus-tone-no').click();
  }
@@ -259,7 +267,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
   const {createHear3AdaptiveProgressStore}=await import('/src/hear3/adaptive-progress-store.mjs');
   return createHear3AdaptiveProgressStore({profileId:'hear3-integrated-pilot'}).load().checkpoint;
  });
- expect(final.audioSession.observations).toHaveLength(24);
+ expect(final.audioSession.observations).toHaveLength(answered+again);
  expect(final.progress.bands.filter(x=>x.status!=='pending')).toHaveLength(5);
  expect(final.audioSession.observations.filter(x=>x.frequencyHz===250)).toEqual(
   before.filter(x=>x.frequencyHz===250));
@@ -384,7 +392,7 @@ test('immediate EQ manual edits are reversible and saved from the visible draft'
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-tones')).toBeVisible();
- for(let i=0;i<16;i++){
+ for(let i=0;i<60&&!(await page.getByTestId('focus-result').isVisible());i++){
   await page.getByTestId('focus-tone-play').click();
   await expect(page.getByTestId('focus-tone-no')).toBeVisible();
   await page.getByTestId('focus-tone-no').click();
@@ -547,4 +555,28 @@ test('cancelling an elevated reference silences it and requires new consent',asy
  await expect(page.locator('#reference-gate')).toBeHidden();
  await page.getByTestId('focus-confirm').click();
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(1);
+});
+
+test('an unfinished test from the previous measurement engine starts again with a notice',async({page})=>{
+ await fakeAudio(page);
+ await page.goto('/');
+ // Create a checkpoint exactly as the previous engine (bracket strategy) did.
+ const saved=await page.evaluate(async()=>{
+  const {createHear3ResumableAdaptiveExam}=await import('/src/hear3/resumable-adaptive-exam.mjs');
+  const {createSweepPlan,planSweepConfirmations}=await import('/src/hear3/sweep-planner.mjs');
+  const plan=planSweepConfirmations(createSweepPlan({minHz:60,maxHz:14000,durationSeconds:20}),[],
+   [60,230,910,3600,14000].map(f=>({id:'b'+f,frequencyHz:f})));
+  const old=createHear3ResumableAdaptiveExam({plan,profileId:'hear3-integrated-pilot',minDbfs:-80,maxDbfs:-42,
+   initialDbfs:-60,maxTrialsPerBand:7,coarseStepDb:6,durationSeconds:3});
+  await old.playNext({userInitiated:true});
+  old.answer('heard');
+  return localStorage.length>0;
+ });
+ expect(saved).toBe(true);
+ await page.reload();
+ await page.getByTestId('focus-begin').click();
+ await expect(page.getByTestId('focus-ready')).toBeVisible();
+ await expect(page.locator('#ready-hint')).toContainText('versión anterior');
+ await expect(page.getByTestId('focus-confirm')).not.toContainText('Continuar');
+ expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(0);
 });
