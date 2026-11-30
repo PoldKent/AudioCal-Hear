@@ -36,12 +36,12 @@ const num=t=>Number(t.replace(/−/g,'-').match(/-?\d+(\.\d+)?/)[0]);
 const ISO={63:37.5,250:11.4,910:2.3,1000:2.4,4000:-5.4,12000:12.6};
 const normal=hz=>-70+(ISO[hz]-ISO[910]);
 // Answers like a listener whose threshold (dBFS) per frequency is known.
-async function runListener(page,threshold,{until=null}={}){
+async function runListener(page,threshold,{until=null,saysYesToSilence=false}={}){
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
- await answerTones(page,threshold,{until});
+ await answerTones(page,threshold,{until,saysYesToSilence});
 }
-async function answerTones(page,threshold,{until=null}={}){
+async function answerTones(page,threshold,{until=null,saysYesToSilence=false}={}){
  await expect(page.getByTestId('focus-tones')).toBeVisible();
  for(let i=0;i<200;i++){
   if(await page.getByTestId('focus-result').isVisible())return;
@@ -52,7 +52,8 @@ async function answerTones(page,threshold,{until=null}={}){
   const hz=num(await page.locator('#tone-hz').innerText());
   const level=num(await page.getByTestId('focus-tone-level').innerText());
   const audible=await page.evaluate(()=>window.__lastToneAudible);
-  await page.getByTestId(audible&&level>=threshold[hz]?'focus-tone-yes':'focus-tone-no').click();
+  const yes=audible?level>=threshold[hz]:saysYesToSilence;
+  await page.getByTestId(yes?'focus-tone-yes':'focus-tone-no').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible();
 }
@@ -278,4 +279,21 @@ test('a hearing baseline saved with known headphones estimates unlisted ones',as
  await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
  await expect(page.locator('#factory-text')).toContainText('estimada');
  await expect(page.getByTestId('focus-baseline-save')).toBeHidden();   // an estimate never becomes a baseline
+});
+
+test('false "heard" answers to silent checks are reported, and the guide shows each margin',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-category').selectOption('speaker');
+ await runListener(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000)+12,12000:normal(12000)},
+  {saysYesToSilence:true});
+ await expect(page.getByTestId('focus-level-advice')).toBeVisible();
+ await expect(page.getByTestId('focus-level-advice')).toContainText('controles en los que no sonaba nada');
+ await expect(page.locator('#eq-quality')).toContainText('Margen típico');
+ await page.getByTestId('focus-guide-start').click();
+ for(let i=0;i<5&&!(await page.locator('#guide-reason').innerText()).includes('margen');i++)
+  await page.locator('#guide-next').click();
+ await expect(page.locator('#guide-reason')).toContainText('margen ±');
 });

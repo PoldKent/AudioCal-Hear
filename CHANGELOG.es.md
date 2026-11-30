@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — márgenes y control de calidad (entrega 7 del plan de precisión) · 2026-11-29
+
+- Cada valor recomendado lleva su **margen** (incertidumbre de la medición ajustada a la compensación). El resultado muestra el margen típico y la guía paso a paso lo indica en cada banda (por ejemplo, «margen ±1,5 dB»).
+- Si respondiste «lo escucho» en controles silenciosos (2 o más, o más del 30 %), el resultado lo avisa y sugiere repetir la prueba respondiendo «no lo escucho» cuando dudes.
+
 ## Hear 3 — audición base para auriculares que no están en la lista (entrega 4 del plan de precisión) · 2026-11-29
 
 - Después de una prueba con un modelo de la lista (por ejemplo, Soundcore Liberty 2 Pro), puedes pulsar **«Guardar como mi audición base»**. Se guarda solo la forma de tu audición por oído, sin el sonido del auricular (conviene hacerlo con la prueba «Precisa»).

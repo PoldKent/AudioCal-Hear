@@ -2,6 +2,11 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — margins and quality checks (precision plan, delivery 7) · 2026-11-29
+
+- Each recommended value carries its **margin** (the measurement’s uncertainty scaled to the compensation). The result shows the typical margin and the step-by-step guide shows it per band (e.g. “margin ±1.5 dB”).
+- If you answered “I hear it” in silent checks (2 or more, or over 30 %), the result warns you and suggests repeating the test, answering “I don’t hear it” when unsure.
+
 ## Hear 3 — hearing baseline for headphones not in the list (precision plan, delivery 4) · 2026-11-29
 
 - After a test with a listed model (e.g. Soundcore Liberty 2 Pro) you can press **“Save as my hearing baseline”**. Only the shape of your hearing per ear is stored, without the headphone’s sound (best done with the “Precise” test).

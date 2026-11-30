@@ -85,3 +85,15 @@ test('deviations smaller than the test margin are not recommended',()=>{
  assert.equal(at(1000).source,'within-measurement-margin');
  assert.ok(at(4000).gainDb>=5,String(at(4000).gainDb));
 });
+
+test('each recommended value carries its margin through mapping and the guide',async()=>{
+ const {planHear3EqGuide}=await import('../src/hear3/eq-apply-guide.mjs');
+ const rows=[{channel:'left',frequencyHz:1000,gainDb:4,source:'reference-deviation',marginDb:1},
+  {channel:'left',frequencyHz:4000,gainDb:8,source:'reference-deviation',marginDb:2.5},
+  {channel:'right',frequencyHz:1000,gainDb:2,source:'reference-deviation',marginDb:1.5},
+  {channel:'right',frequencyHz:4000,gainDb:6,source:'reference-deviation',marginDb:2}];
+ const mapped=mapHear3EqToBands({rows,eqFrequencies:[500,2000,8000],limits:{boostDb:12,cutDb:8}});
+ assert.deepEqual(mapped.filter(r=>r.channel==='left').map(r=>r.marginDb),[1,2.5,2.5]);
+ const single=planHear3EqGuide({rows:mapped});
+ assert.deepEqual(single.map(s=>s.marginDb),[1.5,2.5,2.5]);
+});

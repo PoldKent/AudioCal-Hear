@@ -137,13 +137,17 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
  const offset=reliable.length>=2?percentile(reliable.map(b=>b.thresholdDbfs-b.reference),
   HEAR3_REFERENCE_ANCHOR_PERCENTILE):null;
  const rows=read.flatMap(ear=>ear.bands.map(b=>{
-  let gainDb=0,source='neutral-inconclusive',confidence='none',deviationDb=null;
+  let gainDb=0,source='neutral-inconclusive',confidence='none',deviationDb=null,marginDb=null;
   if(offset===null){
    source='neutral-insufficient-coverage';
   }else if(b.kind==='bracket'){
    deviationDb=b.thresholdDbfs-b.reference-offset;
    const reliability=b.width<=4?1:b.width<=8?0.85:0.7;
-   gainDb=(deviationDb>0?HEAR3_REFERENCE_BOOST_RATIO:HEAR3_REFERENCE_CUT_RATIO)*deviationDb*reliability;
+   const ratio=(deviationDb>0?HEAR3_REFERENCE_BOOST_RATIO:HEAR3_REFERENCE_CUT_RATIO)*reliability;
+   gainDb=ratio*deviationDb;
+   // Margin of the recommended gain: the threshold's uncertainty (robust SD)
+   // scaled by the same compensation ratio, never below 0.5 dB.
+   if(finite(b.sdDbfs))marginDb=Math.max(0.5,Math.round(ratio*b.sdDbfs*2)/2);
    source='reference-deviation';confidence=b.observations>=4?'medium':'low';
   }else if(b.kind==='floor'){
    // Heard even at the lowest level: at least this sensitive. Only a cut
@@ -169,7 +173,7 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
   }
   gainDb=half(Math.max(-limits.cutDb,Math.min(limits.boostDb,gainDb)));
   if(Object.is(gainDb,-0))gainDb=0;
-  return Object.freeze({channel:ear.channel,bandId:b.bandId,frequencyHz:b.frequencyHz,gainDb,source,
+  return Object.freeze({channel:ear.channel,bandId:b.bandId,frequencyHz:b.frequencyHz,gainDb,source,marginDb,
    confidence,deviationDb:deviationDb===null?null:Number(deviationDb.toFixed(2)),
    referenceExtrapolated:b.frequencyHz>12500});
  }));
