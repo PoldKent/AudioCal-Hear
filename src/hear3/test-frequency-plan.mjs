@@ -77,6 +77,35 @@ export function estimateHear3TestMinutes({mode='quick',frequencies,ears=1}={}){
  * flat beyond the measured ends (never extrapolated upward). A "too loud"
  * report keeps its cut at the nearest band within half an octave.
  */
+/**
+ * Smooth, shape-preserving curve through measured points (monotone cubic,
+ * Fritsch–Carlson, on log frequency). Between two tests it follows the
+ * trend of the neighbours instead of a straight line, but never overshoots:
+ * a value always stays between the two measured values around it.
+ */
+export function hear3SmoothCurveAt(points,f){
+ const p=[...points].sort((a,b)=>a.frequencyHz-b.frequencyHz);
+ check(p.length>=1&&finite(f)&&f>0,'Curva inválida.');
+ if(f<=p[0].frequencyHz)return p[0].gainDb;
+ if(f>=p.at(-1).frequencyHz)return p.at(-1).gainDb;
+ const x=p.map(q=>Math.log2(q.frequencyHz)),y=p.map(q=>q.gainDb),n=p.length;
+ const h=[],d=[];
+ for(let i=0;i<n-1;i++){h.push(x[i+1]-x[i]);d.push((y[i+1]-y[i])/h[i]);}
+ const m=new Array(n);
+ m[0]=d[0];m[n-1]=d[n-2];
+ for(let i=1;i<n-1;i++){
+  if(d[i-1]*d[i]<=0)m[i]=0;
+  else{const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i]);}
+ }
+ // End slopes: keep them from overshooting (shape-preserving).
+ for(const [i,k] of [[0,0],[n-1,n-2]]){
+  if(n<3){m[i]=d[k];continue;}
+  if(Math.sign(m[i])!==Math.sign(d[k]))m[i]=0;
+ }
+ const i=p.findIndex(q=>q.frequencyHz>f)-1;
+ const t=(Math.log2(f)-x[i])/h[i],t2=t*t,t3=t2*t;
+ return (2*t3-3*t2+1)*y[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*y[i+1]+(t3-t2)*h[i]*m[i+1];
+}
 export function mapHear3EqToBands({rows,eqFrequencies,limits}={}){
  check(Array.isArray(rows)&&rows.length>=1,'Resultado vacío.');
  check(Array.isArray(eqFrequencies)&&eqFrequencies.length>=1,'Frecuencias del ecualizador inválidas.');
@@ -96,8 +125,7 @@ export function mapHear3EqToBands({rows,eqFrequencies,limits}={}){
    }else{
     const i=measured.findIndex(r=>r.frequencyHz>f);
     const a=measured[i-1],b=measured[i];
-    const w=Math.log(f/a.frequencyHz)/Math.log(b.frequencyHz/a.frequencyHz);
-    gain=a.gainDb*(1-w)+b.gainDb*w;
+    gain=hear3SmoothCurveAt(measured,f);
     source='interpolated';
     const rank={none:0,'subjective-single-response':1,low:1,medium:2,high:3};
     confidence=(rank[a.confidence]??0)<=(rank[b.confidence]??0)?a.confidence:b.confidence;
