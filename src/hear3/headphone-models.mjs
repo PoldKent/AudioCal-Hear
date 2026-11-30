@@ -119,7 +119,8 @@ export function createHear3ModelCorrection(model){
   return v[3];
  })();
  return Object.freeze({
-  model:Object.freeze({fullName:model.fullName,creator:model.creator,licensed:Boolean(model.curve)}),
+  model:Object.freeze({fullName:model.fullName,creator:model.creator,licensed:Boolean(model.curve),
+   ...(model.curve&&model.sourceUrl?{sourceUrl:model.sourceUrl}:{})}),
   atDb:f=>hear3ModelCorrectionDb(model,f)-centre,
   bandDb(f,widthOctaves=1){
    const w=Math.max(0.1,Math.min(2,widthOctaves));

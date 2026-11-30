@@ -598,6 +598,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    :modelMsg(resultCorrection.model.licensed?'factoryLicensed':'factory',
     {model:resultCorrection.model.fullName,creator:resultCorrection.model.creator}));
   element('baseline-save').hidden=!(resultCorrection&&!resultCorrection.estimated);
+  renderSource('factory-source',resultCorrection&&!resultCorrection.estimated?resultCorrection.model:null);
  }
  function changeResultLayout(){
   const next=element('result-bands').value;
@@ -1098,6 +1099,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   element('model-selected').hidden=!chosenModel;
   element('model-search').hidden=Boolean(chosenModel);
   if(chosenModel)output('model-selected-name',chosenModel.fullName);
+  renderSource('model-source',chosenModel);
  }
  async function searchModels(){
   const query=element('model-search').value;
@@ -1123,10 +1125,22 @@ export function mountHearFocus({doc=document,env=window}={}){
   }));
   list.hidden=!hits.length;
  }
+ // Licensed measurements must link to the original article (permission terms).
+ function safeSourceUrl(url){
+  return typeof url==='string'&&url.length<=300&&/^https:\/\/[a-z0-9.-]+\/[^\s"<>]*$/i.test(url);
+ }
+ function renderSource(id,model){
+  const ok=Boolean(model?.licensed)&&safeSourceUrl(model.sourceUrl);
+  element(id+'-note').hidden=!ok;
+  const link=element(id);
+  if(ok){link.href=model.sourceUrl;link.textContent=modelMsg('source',{creator:model.creator});}
+  else{link.removeAttribute('href');link.textContent='';}
+ }
  function copyModel(m){
   const copy={fullName:m.fullName,creator:m.creator,
    filters:m.filters.map(f=>({type:f.type,frequencyHz:f.frequencyHz,gainDb:f.gainDb,q:f.q}))};
-  if(m.curve){copy.curve=m.curve.map(p=>[p[0],p[1]]);copy.licensed=true;}
+  if(m.curve){copy.curve=m.curve.map(p=>[p[0],p[1]]);copy.licensed=true;
+   if(safeSourceUrl(m.sourceUrl))copy.sourceUrl=m.sourceUrl;}
   return copy;
  }
  function chooseModel(m){
