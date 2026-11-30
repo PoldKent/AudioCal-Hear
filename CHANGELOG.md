@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — 1 kHz repeatability check · 2026-11-30
+
+- At the end of each ear the app measures **1 kHz** again, independently (“Check: 1 kHz again”), about 5 more tones.
+- The result shows how far apart the two measurements are. Above the expected difference (7 dB quick, 5 dB precise) it warns and suggests repeating the test: a distraction, a moved headphone or a volume change may explain it.
+- Both measurements are combined, so 1 kHz becomes more precise. The time estimate includes the check.
+
 ## Hear 3 — your own models for headphones nobody has measured · 2026-11-30
 
 - When the app estimates headphones with your **hearing baseline**, the result offers **“Save these headphones as your own model”** under a name you choose (e.g. “Trust Roha II Wireless ENC”, which has no public measurement).
