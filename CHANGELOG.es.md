@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — audición base para auriculares que no están en la lista (entrega 4 del plan de precisión) · 2026-11-29
+
+- Después de una prueba con un modelo de la lista (por ejemplo, Soundcore Liberty 2 Pro), puedes pulsar **«Guardar como mi audición base»**. Se guarda solo la forma de tu audición por oído, sin el sonido del auricular (conviene hacerlo con la prueba «Precisa»).
+- Con auriculares que **no** están en la lista (por ejemplo, Logitech H390 o Roccat Khan AIMO), la app compara la nueva prueba con tu audición base y **estima cómo suenan**: corrige el 70 % de esa diferencia (porque es la diferencia de dos pruebas) y mantiene tu compensación auditiva.
+- Se puede desactivar antes de la prueba, quitar en el resultado y borrar cuando quieras; «Borrar mis datos» también la elimina.
+
 ## Hear 3 — modelo de auriculares y corrección de fábrica (entrega 5 del plan de precisión) · 2026-11-29
 
 - Con auriculares puedes buscar tu **modelo** (opcional) entre unos 6.200 de la base abierta **OPRA** (CC BY-SA 4.0, que incluye AutoEQ y perfiles de oratory1990 y otros medidores). La lista solo se descarga cuando empiezas a escribir.

@@ -243,3 +243,8 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .model-credit img{flex:none;margin-top:2px;opacity:.85}
 :root[data-hear3-theme="dark"] .model-credit img{filter:invert(1)}
 #model-status:empty{display:none}
+.baseline-box{display:grid;gap:4px;padding:10px 12px;border:1px dashed var(--outline);border-radius:10px}
+.baseline-box[hidden]{display:none}
+.baseline-box .quiet-link{justify-content:flex-start;margin:0;min-height:36px;padding:4px 0}
+#baseline-save[hidden]{display:none}
+#baseline-status:empty{display:none}

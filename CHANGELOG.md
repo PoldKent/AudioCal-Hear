@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — hearing baseline for headphones not in the list (precision plan, delivery 4) · 2026-11-29
+
+- After a test with a listed model (e.g. Soundcore Liberty 2 Pro) you can press **“Save as my hearing baseline”**. Only the shape of your hearing per ear is stored, without the headphone’s sound (best done with the “Precise” test).
+- With headphones that are **not** listed (e.g. Logitech H390 or Roccat Khan AIMO), the app compares the new test with your baseline and **estimates how they sound**: it corrects 70 % of that difference (it is the difference of two tests) and keeps your hearing compensation.
+- It can be turned off before the test, removed on the result and deleted at any time; “Delete my data” also removes it.
+
 ## Hear 3 — headphone model and factory correction (precision plan, delivery 5) · 2026-11-29
 
 - With headphones you can search for your **model** (optional) among about 6,200 in the open **OPRA** database (CC BY-SA 4.0, including AutoEQ and profiles by oratory1990 and other measurers). The list is only downloaded when you start typing.
