@@ -342,6 +342,34 @@ test('a hearing baseline saved with known headphones estimates unlisted ones',as
  await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
  await expect(page.locator('#factory-text')).toContainText('estimada');
  await expect(page.getByTestId('focus-baseline-save')).toBeHidden();   // an estimate never becomes a baseline
+ // The estimate can be kept as the user's own model, e.g. headphones nobody measured.
+ await expect(page.getByTestId('focus-own-save')).toBeVisible();
+ await page.getByTestId('focus-own-save-button').click();
+ await expect(page.getByTestId('focus-own-status')).toContainText('2 a 60');
+ await page.getByTestId('focus-own-name').fill('Trust Roha II Wireless ENC');
+ await page.getByTestId('focus-own-save-button').click();
+ await expect(page.getByTestId('focus-own-status')).toContainText('Guardado «Trust Roha II Wireless ENC»');
+ // Next time it can be chosen like any listed model.
+ page.once('dialog',d=>d.accept());
+ await page.getByTestId('focus-new-test').click();
+ await page.getByTestId('focus-model-search').fill('roha');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText('Trust Roha II Wireless ENC');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText('Tu modelo');
+ await page.getByTestId('focus-model-option').first().click();
+ await expect(page.getByTestId('focus-model-selected')).toHaveText('Trust Roha II Wireless ENC');
+ await expect(page.getByTestId('focus-model-source')).toBeHidden();
+ await runListener(page,{...th,4000:th[4000]+6});
+ await expect(page.locator('#factory-text')).toContainText('tu modelo, estimado con tu audición en 1 prueba');
+ await expect(page.getByTestId('focus-baseline-save')).toBeHidden();
+ await expect(page.getByTestId('focus-own-save')).toBeHidden();
+ // Deleting it removes it from this browser.
+ page.once('dialog',d=>d.accept());
+ await page.getByTestId('focus-new-test').click();
+ await expect(page.getByTestId('focus-own-delete')).toBeVisible();
+ page.once('dialog',d=>d.accept());
+ await page.getByTestId('focus-own-delete').click();
+ await expect(page.getByTestId('focus-model-selected')).toBeHidden();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('hear3:own-headphone-models:v1')).models.length)).toBe(0);
 });
 
 test('false "heard" answers to silent checks are reported, and the guide shows each margin',async({page})=>{

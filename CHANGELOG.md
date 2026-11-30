@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — your own models for headphones nobody has measured · 2026-11-30
+
+- When the app estimates headphones with your **hearing baseline**, the result offers **“Save these headphones as your own model”** under a name you choose (e.g. “Trust Roha II Wireless ENC”, which has no public measurement).
+- From then on it appears in the model search as “Your model” and works like any other, without the baseline. 70 % of the estimate is applied, as before.
+- Saving again under the same name **averages the tests**, making the estimate steadier. It can be deleted from the search. Everything stays in your browser (up to 20 models).
+
 ## Hear 3 — Roccat Khan AIMO from an igor'sLAB measurement · 2026-11-30
 
 - The model search includes the **Roccat Khan AIMO**. Its factory correction comes from the measurement published by **igor'sLAB**, used with permission and linked to the original article.

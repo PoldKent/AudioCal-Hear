@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — modelos propios para auriculares sin medición publicada · 2026-11-30
+
+- Cuando la app estima unos auriculares con tu **audición base**, el resultado ofrece **«Guardar estos auriculares como modelo propio»** con el nombre que elijas (por ejemplo, «Trust Roha II Wireless ENC», que nadie ha medido públicamente).
+- Desde entonces aparece en el buscador de modelos como «Tu modelo» y se usa como cualquier otro, sin necesidad de la audición base. Se aplica el 70 % de la estimación, igual que antes.
+- Si vuelves a guardar con el mismo nombre, la app **promedia las pruebas**, y la estimación se vuelve más estable. Se puede borrar desde el buscador. Todo queda solo en tu navegador (máximo 20 modelos).
+
 ## Hear 3 — Roccat Khan AIMO con medición de igor'sLAB · 2026-11-30
 
 - El buscador de modelos incluye el **Roccat Khan AIMO**. Su corrección de fábrica sale de la medición publicada por **igor'sLAB**, usada con su permiso y con enlace al artículo original.
