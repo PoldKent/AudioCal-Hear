@@ -34,12 +34,14 @@ function erfCdf(z){
  return z>=0?(1+y)/2:(1-y)/2;
 }
 /** A listener answers like a person: probabilistic, with distractions. */
-export function createVirtualListener({thresholds,spreadDb=2.5,falseYes=0.03,lapse=0.02,random}){
+/** unsure: share of doubtful tones (yes between 30 % and 70 %) answered "not sure" instead of guessing. */
+export function createVirtualListener({thresholds,spreadDb=2.5,falseYes=0.03,lapse=0.02,unsure=0,random}){
  return {
   respond({frequencyHz,digitalLevelDbfs,catchTrial}){
    if(catchTrial)return random()<falseYes?'heard':'not-heard';
    const t=thresholds[frequencyHz];
    const p=falseYes+(1-falseYes-lapse)*erfCdf((digitalLevelDbfs-t)/spreadDb);
+   if(unsure>0&&p>=0.3&&p<=0.7&&random()<unsure)return 'unsure';
    return random()<p?'heard':'not-heard';
   },
  };

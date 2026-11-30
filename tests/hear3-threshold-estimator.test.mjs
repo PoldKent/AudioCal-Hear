@@ -163,3 +163,48 @@ test('simulated listeners: the Bayesian search leaves almost no band unusable an
  assert.ok(out.new.retestDiffSdDb<=5,JSON.stringify(out.new));
  assert.ok(Math.abs(out.new.biasDb)<=1.5,JSON.stringify(out.new));
 });
+
+test('"not sure" is weak evidence near the threshold, never a full answer',()=>{
+ const firm=estimateHear3Threshold({observations:obs([[-50,'heard'],[-62,'not-heard'],[-56,'heard']]),range:R});
+ const withUnsure=estimateHear3Threshold({observations:obs([[-50,'heard'],[-62,'not-heard'],[-56,'heard'],[-58,'unsure']]),range:R});
+ assert.equal(withUnsure.kind,'estimate');assert.equal(withUnsure.unsure,1);
+ assert.ok(withUnsure.sdDbfs<firm.sdDbfs,'narrower');
+ assert.ok(Math.abs(withUnsure.thresholdDbfs+58)<Math.abs(firm.thresholdDbfs+58),'pulled towards the doubtful level');
+ // Only doubts: no estimate.
+ assert.equal(estimateHear3Threshold({observations:obs([[-55,'unsure'],[-60,'unsure'],[-58,'unsure']]),range:R}).kind,'inconclusive');
+ // One firm answer plus a doubt can settle on both sides.
+ assert.equal(estimateHear3Threshold({observations:obs([[-50,'heard'],[-56,'unsure'],[-57,'unsure'],[-55,'unsure']]),range:R}).kind,'estimate');
+});
+
+test('the exam accepts "not sure" only in the Bayesian strategy, and it survives a checkpoint',async()=>{
+ let active=null;
+ const controller=()=>createHear3AudioSession({profileId:'u',minDbfs:-80,maxDbfs:-42,adapterFactory:()=>({
+  async playTone(t){active=t.toneId;return {started:true,toneId:t.toneId};},stop(){},
+  getStatus(){return {activeToneId:active,contextState:'running',visible:true};},async dispose(){}})});
+ const plan=planSweepConfirmations(createSweepPlan({minHz:250,maxHz:4000,durationSeconds:20}),[],
+  [{id:'a',frequencyHz:250},{id:'b',frequencyHz:1000}]);
+ const bracket=createHear3AdaptiveDiscreteExam({plan,sessionController:controller(),initialDbfs:-60,durationSeconds:1});
+ await bracket.playNext({userInitiated:true});
+ assert.throws(()=>bracket.answer('unsure'),/Invalid response/);
+ const c=controller();
+ const options={plan,sessionController:c,initialDbfs:-60,durationSeconds:1,strategy:'bayesian',
+  maxTrialsPerBand:8,minTrialsPerBand:3,targetSdDb:3,catchTrials:false};
+ const exam=createHear3AdaptiveDiscreteExam(options);
+ await exam.playNext({userInitiated:true});
+ exam.answer('unsure');
+ await exam.playNext({userInitiated:true});
+ exam.answer('heard');
+ assert.deepEqual(exam.snapshot().bands[0].observations.map(o=>o.response),['unsure','heard']);
+ const saved=exam.exportProgress();
+ c.interrupt({routeMayHaveChanged:false});
+ const again=createHear3AdaptiveDiscreteExam({...options,restoredProgress:saved});
+ assert.deepEqual(again.snapshot().bands,exam.snapshot().bands);
+});
+
+test('in simulation, saying "not sure" instead of guessing makes the result more precise',async()=>{
+ const strategies=[{name:'quick',strategy:'bayesian',options:{strategy:'bayesian',maxTrialsPerBand:8,minTrialsPerBand:3,targetSdDb:3,catchTrials:true,pulsed:true,coarseStepDb:6}}];
+ const guess=(await compareStrategies({runs:40,strategies})).quick;
+ const unsure=(await compareStrategies({runs:40,listenerProfile:{unsure:0.6},strategies})).quick;
+ assert.ok(unsure.rmseDb<guess.rmseDb,JSON.stringify({guess,unsure}));
+ assert.ok(unsure.tonesPerBand<=guess.tonesPerBand+0.3);
+});

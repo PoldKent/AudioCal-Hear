@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — «No estoy seguro» en cada tono · 2026-11-30
+
+- Durante la prueba aparece **«No estoy seguro»** debajo de las respuestas. Úsalo cuando el tono está justo en el límite, en lugar de adivinar.
+- La app lo cuenta como información débil: indica que tu umbral está cerca de ese nivel. No reemplaza a un «sí» o «no» firme.
+- En simulación, decir «no estoy seguro» en vez de adivinar reduce el error típico de ≈2,9 a ≈2,3 dB en la prueba rápida y de ≈1,9 a ≈1,7 dB en la precisa, con la misma cantidad de tonos.
+
 ## Hear 3 — Logitech H390 con medición de SoundGuys · 2026-11-30
 
 - El buscador de modelos ahora incluye el **Logitech H390** (también «ClearChat Comfort»), que OPRA no tiene. Su corrección de fábrica sale de la medición de **SoundGuys** (B&K 5128), usada con su permiso; el resultado y la lista lo indican.

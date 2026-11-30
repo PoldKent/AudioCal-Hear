@@ -8,6 +8,9 @@
  *
  *   P(yes | level, threshold) = falseYes + (1 - falseYes - lapse) · Φ((level - threshold) / spread)
  *
+ * "Not sure" is weak evidence that the level is close to the threshold: its
+ * likelihood is √(P(yes)·P(no)), largest where yes and no are equally likely.
+ *
  * The next level is the one that most reduces the expected uncertainty
  * (minimum expected posterior entropy). Everything here is pure arithmetic:
  * no audio, storage or timing.
@@ -15,6 +18,8 @@
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 
+/** Answers a listener can give to a tone. "unsure" exists only in the Bayesian exam. */
+export const HEAR3_RESPONSES=Object.freeze(['heard','not-heard','unsure']);
 export const HEAR3_THRESHOLD_MODEL=Object.freeze({
  spreadDb:2.5,        // psychometric spread of a yes/no detection task
  lapse:0.02,          // audible tone answered "no" by distraction
@@ -77,9 +82,10 @@ function posteriorFor({observations,range,priorMeanDbfs=null,falseYesRate=null,m
  const fy=finite(falseYesRate)?falseYesRate:model.falseYes;
  let weights=prior(thresholds,range,priorMeanDbfs,model);
  for(const o of observations){
-  check(o&&finite(o.digitalLevelDbfs)&&['heard','not-heard'].includes(o.response),'Respuesta inválida.');
+  check(o&&finite(o.digitalLevelDbfs)&&HEAR3_RESPONSES.includes(o.response),'Respuesta inválida.');
   const p=yesProbabilities(o.digitalLevelDbfs,thresholds,model,fy);
-  weights=normalize(weights.map((w,i)=>w*(o.response==='heard'?p[i]:1-p[i])));
+  weights=normalize(weights.map((w,i)=>w*(o.response==='heard'?p[i]:o.response==='not-heard'?1-p[i]:
+   Math.sqrt(p[i]*(1-p[i])))));
  }
  return {thresholds,weights,falseYes:fy};
 }
@@ -97,7 +103,7 @@ function entropy(weights){
 }
 
 /**
- * observations: [{digitalLevelDbfs,response:'heard'|'not-heard'}] for ONE
+ * observations: [{digitalLevelDbfs,response:'heard'|'not-heard'|'unsure'}] for ONE
  * frequency and ear (silent catch trials must be excluded by the caller).
  * Returns the threshold estimate (posterior median), its uncertainty and kind:
  *  - 'estimate': the threshold lies inside the playable range
@@ -117,18 +123,21 @@ export function estimateHear3Threshold({observations=[],range,priorMeanDbfs=null
   if(thresholds[i]>range.maxDbfs)above+=weights[i];
  }
  const heard=observations.filter(o=>o.response==='heard').length;
- const notHeard=observations.length-heard;
+ const unsure=observations.filter(o=>o.response==='unsure').length;
+ const notHeard=observations.length-heard-unsure;
  let kind='inconclusive';
  if(observations.length>=2){
   if(below>=0.8&&heard>0)kind='floor';
   else if(above>=0.8&&notHeard>0)kind='ceiling';
-  else if(heard>0&&notHeard>0&&s.sd<=8)kind='estimate';
+  // "Not sure" places the threshold near that level, so it can stand in for
+  // either side, but at least one firm answer is required.
+  else if(heard+notHeard>0&&heard+unsure>0&&notHeard+unsure>0&&s.sd<=8)kind='estimate';
  }
  const round=n=>n===null?null:Number(n.toFixed(2));
  return Object.freeze({kind,thresholdDbfs:round(s.mean),sdDbfs:round(s.sd),
   lowerDbfs:round(s.lower),upperDbfs:round(s.upper),
   probabilityBelowRange:round(below),probabilityAboveRange:round(above),
-  trials:observations.length,heard,notHeard});
+  trials:observations.length,heard,notHeard,unsure});
 }
 
 /** True when the band has enough evidence for the requested precision. */

@@ -36,12 +36,12 @@ const num=t=>Number(t.replace(/−/g,'-').match(/-?\d+(\.\d+)?/)[0]);
 const ISO={63:37.5,250:11.4,910:2.3,1000:2.4,4000:-5.4,12000:12.6};
 const normal=hz=>-70+(ISO[hz]-ISO[910]);
 // Answers like a listener whose threshold (dBFS) per frequency is known.
-async function runListener(page,threshold,{until=null,saysYesToSilence=false}={}){
+async function runListener(page,threshold,{until=null,saysYesToSilence=false,unsureWithinDb=null}={}){
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
- await answerTones(page,threshold,{until,saysYesToSilence});
+ await answerTones(page,threshold,{until,saysYesToSilence,unsureWithinDb});
 }
-async function answerTones(page,threshold,{until=null,saysYesToSilence=false}={}){
+async function answerTones(page,threshold,{until=null,saysYesToSilence=false,unsureWithinDb=null}={}){
  await expect(page.getByTestId('focus-tones')).toBeVisible();
  for(let i=0;i<200;i++){
   if(await page.getByTestId('focus-result').isVisible())return;
@@ -52,6 +52,9 @@ async function answerTones(page,threshold,{until=null,saysYesToSilence=false}={}
   const hz=num(await page.locator('#tone-hz').innerText());
   const level=num(await page.getByTestId('focus-tone-level').innerText());
   const audible=await page.evaluate(()=>window.__lastToneAudible);
+  if(audible&&unsureWithinDb!==null&&Math.abs(level-threshold[hz])<=unsureWithinDb){
+   await page.getByTestId('focus-tone-unsure').click();continue;
+  }
   const yes=audible?level>=threshold[hz]:saysYesToSilence;
   await page.getByTestId(yes?'focus-tone-yes':'focus-tone-no').click();
  }
@@ -215,6 +218,22 @@ test('precise mode measures more frequencies and the result adapts to another eq
  await expect(page.getByTestId('focus-eq-graph').locator('.eq-graph-band')).toHaveCount(10);
  await expect(page.locator('#result-layout-note')).toContainText('10 bandas');
  await expect(page.getByTestId('focus-bands')).toHaveValue('10');
+});
+
+test('"not sure" near the threshold is accepted as weak evidence and still gives a result',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ await page.getByTestId('focus-tone-play').click();
+ await expect(page.getByTestId('focus-tone-unsure')).toBeVisible();
+ await expect(page.getByTestId('focus-tone-unsure')).toHaveText('No estoy seguro');
+ await page.getByTestId('focus-tone-unsure').click();
+ await expect(page.getByTestId('focus-tone-unsure')).toBeHidden();
+ await answerTones(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)},{unsureWithinDb:3});
+ await expect(page.getByTestId('focus-result')).toBeVisible();
 });
 
 test('a headphone model from OPRA adds its factory correction, credited and optional',async({page})=>{

@@ -1406,6 +1406,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    if(!playing)activeToneStartedAt=null;
    const uncertain=state.status==='awaiting-confirmation';
    element('tone-answers').hidden=!playing;
+   element('tone-unsure').hidden=!playing;
    element('tone-uncertain').hidden=!uncertain;
    element('tone-play').hidden=playing||uncertain||state.status==='starting';
    element('tone-stop').hidden=!['playing','starting'].includes(state.status);
@@ -1445,6 +1446,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('tone-yes',()=>answer('heard'));
  listen('tone-no',()=>answer('not-heard'));
  listen('tone-loud',()=>answer('too-loud'));
+ // Weak evidence (close to the threshold), never a forced guess.
+ listen('tone-unsure',()=>answer('unsure'));
  listen('tone-repeat',()=>contradiction(true));
  listen('tone-skip',()=>contradiction(false));
  listen('tone-stop',interrupt);

@@ -81,7 +81,7 @@ function readEar(ear,deviceCorrectionDb=null){
    const logged=sessionTones.get(o.toneId);
    check(logged&&logged.response===o.response&&logged.digitalLevelDbfs===o.digitalLevelDbfs&&
     Boolean(logged.catchTrial)===Boolean(o.catchTrial)&&
-    o.channel===channel&&o.frequencyHz===band.frequencyHz&&['heard','not-heard'].includes(o.response),
+    o.channel===channel&&o.frequencyHz===band.frequencyHz&&['heard','not-heard','unsure'].includes(o.response),
     'Las respuestas no coinciden con el registro de audio.');
   }
   // Silent control trials are never threshold evidence.

@@ -55,7 +55,7 @@ export function transitionSession(session, event) {
     }
     case 'ANSWER': {
       ensure(session.status === 'playing' && session.currentTone, 'No tone is playing');
-      ensure(['heard', 'not-heard'].includes(event.response), 'Invalid response');
+      ensure(['heard', 'not-heard', 'unsure'].includes(event.response), 'Invalid response');
       return {
         ...session,
         status: 'ready',
