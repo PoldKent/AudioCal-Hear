@@ -68,6 +68,15 @@
     <summary data-hear-i18n="focus.fx.summary">Antes de empezar: apaga los efectos de sonido</summary>
     <ul id="effects-list"></ul>
    </details>
+   <fieldset id="acoustic-check" class="quiet-options noise-check" hidden data-testid="focus-acoustic">
+    <legend data-hear-i18n="focus.acoustic.title">Medir tus parlantes con el micrófono (opcional)</legend>
+    <p class="tiny" data-hear-i18n="focus.acoustic.lead">Deja el dispositivo donde escuchas, con un volumen moderado. Sonarán tonos unos 12 segundos. No se graba ni se envía nada.</p>
+    <p class="tiny" data-hear-i18n="focus.acoustic.bluetooth">Si el audio va por Bluetooth (por ejemplo, al auto), el micrófono puede cambiarlo a «manos libres»: conecta por cable o usa los parlantes del propio dispositivo.</p>
+    <button id="acoustic-measure" class="small-action" type="button" data-testid="focus-acoustic-measure" data-hear-i18n="focus.acoustic.measure">Medir ahora</button>
+    <progress id="acoustic-progress" max="1" value="0" hidden aria-hidden="true"></progress>
+    <p id="acoustic-result" class="inline-hint" role="status" aria-live="polite" data-testid="focus-acoustic-result"></p>
+    <button id="acoustic-clear" type="button" class="quiet-link" hidden data-hear-i18n="focus.acoustic.clear">No usar esta medición</button>
+   </fieldset>
    <fieldset id="noise-check" class="quiet-options noise-check" data-testid="focus-noise">
     <legend data-hear-i18n="focus.noise.title">Ruido del ambiente (opcional)</legend>
     <p class="tiny" data-hear-i18n="focus.noise.lead">Mide 5 segundos de ruido con el micrófono. No se graba ni se envía nada.</p>

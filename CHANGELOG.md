@@ -2,6 +2,13 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — measuring speakers and car with the microphone (precision plan, delivery 6) · 2026-11-29
+
+- With “Speakers” or “Car”, **“Measure your speakers with the microphone”** (optional): placed where you listen, the device plays warble tones from 63 Hz to 5 kHz for about 12 seconds while its microphone listens. Nothing is recorded or sent.
+- The result detects room or cabin peaks (e.g. booming bass) and **reduces them in part** (50 %, boosts at most +3 dB); above 5 kHz nothing changes, because phone and computer microphones are not calibrated.
+- As with headphones, the speakers’ sound is separated from your hearing so it is not corrected twice. It can be removed on the result.
+- With Bluetooth audio (e.g. the car), the microphone may switch to “hands-free”: the app recommends a cable or the device’s own speakers.
+
 ## Hear 3 — margins and quality checks (precision plan, delivery 7) · 2026-11-29
 
 - Each recommended value carries its **margin** (the measurement’s uncertainty scaled to the compensation). The result shows the typical margin and the step-by-step guide shows it per band (e.g. “margin ±1.5 dB”).

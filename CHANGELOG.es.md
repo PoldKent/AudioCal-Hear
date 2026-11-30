@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — medición de parlantes y auto con el micrófono (entrega 6 del plan de precisión) · 2026-11-29
+
+- Con «Parlantes» o «Automóvil», **«Medir tus parlantes con el micrófono»** (opcional): el dispositivo, en el lugar donde escuchas, reproduce tonos ondulados de 63 Hz a 5 kHz durante unos 12 segundos mientras su micrófono los escucha. No se graba ni se envía nada.
+- El resultado detecta picos de la sala o de la cabina (por ejemplo, graves que retumban) y los **reduce en parte** (50 %, con subidas de como máximo +3 dB); por encima de 5 kHz no cambia nada, porque los micrófonos de teléfonos y computadoras no están calibrados.
+- Igual que con los auriculares, el sonido de los parlantes se separa de tu audición para no corregirlo dos veces. Se puede quitar en el resultado.
+- Con audio por Bluetooth (por ejemplo, el auto), el micrófono puede pasar a «manos libres»: la app recomienda conectar por cable o usar los parlantes del propio dispositivo.
+
 ## Hear 3 — márgenes y control de calidad (entrega 7 del plan de precisión) · 2026-11-29
 
 - Cada valor recomendado lleva su **margen** (incertidumbre de la medición ajustada a la compensación). El resultado muestra el margen típico y la guía paso a paso lo indica en cada banda (por ejemplo, «margen ±1,5 dB»).
