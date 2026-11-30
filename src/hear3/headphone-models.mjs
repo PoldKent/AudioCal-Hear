@@ -114,13 +114,15 @@ export function hear3ModelCorrectionDb(model,frequencyHz){
  * so the median over 125 Hz–8 kHz is 0 dB (only the SHAPE matters).
  */
 export function createHear3ModelCorrection(model){
+ const share=finite(model?.share)&&model.share>0&&model.share<=1?model.share:1;
  const centre=(()=>{
   const v=[125,250,500,1000,2000,4000,8000].map(f=>hear3ModelCorrectionDb(model,f)).sort((a,b)=>a-b);
   return v[3];
  })();
  return Object.freeze({
-  model:Object.freeze({fullName:model.fullName,creator:model.creator,licensed:Boolean(model.curve),
-   ...(model.curve&&model.sourceUrl?{sourceUrl:model.sourceUrl}:{})}),
+  model:Object.freeze({fullName:model.fullName,creator:model.creator,licensed:Boolean(model.licensed),
+   ...(model.licensed&&model.sourceUrl?{sourceUrl:model.sourceUrl}:{}),
+   ...(model.own?{own:true,tests:model.tests}:{})}),
   atDb:f=>hear3ModelCorrectionDb(model,f)-centre,
   bandDb(f,widthOctaves=1){
    const w=Math.max(0.1,Math.min(2,widthOctaves));
@@ -129,7 +131,9 @@ export function createHear3ModelCorrection(model){
     const x=f*2**((i/(n-1)-0.5)*w);
     if(x>20&&x<20000)sum+=hear3ModelCorrectionDb(model,x)-centre;
    }
-   return sum/n;
+   // Estimated (own) models apply only part of the estimate, like the
+   // hearing-baseline estimate they come from.
+   return share*sum/n;
   },
  });
 }

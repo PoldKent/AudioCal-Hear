@@ -12,6 +12,8 @@ import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
 import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
+import {loadHear3OwnModels,saveHear3OwnModel,removeHear3OwnModel,hear3OwnModelForSearch,
+ cleanHear3OwnModelName,HEAR3_OWN_MODEL_SHARE} from './own-headphone-models.mjs';
 import {loadHear3HeadphoneModels,searchHear3HeadphoneModels,createHear3ModelCorrection,isHear3ModelCurve,
  addHear3FactoryCorrection} from './headphone-models.mjs';
 import {playHear3MeasurementSignal,listenHear3MeasurementSignal,analyzeHear3AcousticResponse}
@@ -116,8 +118,14 @@ export function mountHearFocus({doc=document,env=window}={}){
    if(m&&typeof m.fullName==='string'&&m.fullName.length<=120&&typeof m.creator==='string'&&
     Array.isArray(m.filters)&&m.filters.length<=40&&m.filters.every(f=>['peak','lowShelf','highShelf'].includes(f?.type)&&
      [f.frequencyHz,f.gainDb,f.q].every(Number.isFinite)&&f.frequencyHz>10&&f.frequencyHz<24000&&f.q>0&&Math.abs(f.gainDb)<=30)&&
-    (m.curve===undefined||isHear3ModelCurve(m.curve)))
+    (m.curve===undefined||isHear3ModelCurve(m.curve))){
     chosenModel=copyModel(m);
+    // An own model may have been averaged with newer tests or deleted since.
+    if(chosenModel.own){
+     const current=loadHear3OwnModels(env.localStorage).find(x=>x.id===chosenModel.ownId);
+     chosenModel=current?copyModel(hear3OwnModelForSearch(current)):null;
+    }
+   }
   }catch{}
  }
  function rememberEquipment(){
@@ -595,9 +603,13 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(resultCorrection)output('factory-text',resultCorrection.model.fullName==='acoustic'
    ?acousticMsg('factory'):resultCorrection.estimated
    ?baselineMsg('estimated',{date:formatDate(resultCorrection.model.createdAt),model:resultCorrection.model.fullName})
+   :resultCorrection.model.own?ownMsg('factory',{model:resultCorrection.model.fullName,n:resultCorrection.model.tests})
    :modelMsg(resultCorrection.model.licensed?'factoryLicensed':'factory',
     {model:resultCorrection.model.fullName,creator:resultCorrection.model.creator}));
-  element('baseline-save').hidden=!(resultCorrection&&!resultCorrection.estimated);
+  // A new hearing baseline needs a MEASURED headphone, never an estimated one.
+  element('baseline-save').hidden=!(resultCorrection&&!resultCorrection.estimated&&!resultCorrection.model.own&&
+   resultCorrection.model.fullName!=='acoustic');
+  element('own-save').hidden=!resultCorrection?.estimated;
   renderSource('factory-source',resultCorrection&&!resultCorrection.estimated?resultCorrection.model:null);
  }
  function changeResultLayout(){
@@ -1100,6 +1112,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   element('model-search').hidden=Boolean(chosenModel);
   if(chosenModel)output('model-selected-name',chosenModel.fullName);
   renderSource('model-source',chosenModel);
+  element('own-delete-row').hidden=!chosenModel?.own;
  }
  async function searchModels(){
   const query=element('model-search').value;
@@ -1108,16 +1121,18 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!modelDb){
    output('model-status',modelMsg('loading'));
    try{modelDb=await loadHear3HeadphoneModels({fetchImpl:env.fetch?.bind(env)});}
-   catch{output('model-status',modelMsg('loadFailed'));return;}
+   catch{output('model-status',modelMsg('loadFailed'));modelDb=null;}
   }
   if(element('model-search').value!==query)return;
-  const hits=searchHear3HeadphoneModels(modelDb,query,{limit:8});
-  output('model-status',hits.length?'':modelMsg('none'));
+  const own=searchHear3HeadphoneModels({models:loadHear3OwnModels(env.localStorage).map(hear3OwnModelForSearch)},query,{limit:8});
+  const hits=[...own,...(modelDb?searchHear3HeadphoneModels(modelDb,query,{limit:8}):[])].slice(0,8);
+  if(modelDb||hits.length)output('model-status',hits.length?'':modelMsg('none'));
   list.replaceChildren(...hits.map(m=>{
    const li=doc.createElement('li');
    const b=doc.createElement('button');b.type='button';b.className='model-option';
    b.textContent=m.fullName;b.dataset.testid='focus-model-option';
-   const small=doc.createElement('small');small.textContent=modelMsg(m.subtype==='in_ear'||m.subtype==='earbuds'?'inEar':'overEar')+' · '+m.creator+
+   const small=doc.createElement('small');small.textContent=m.own?ownMsg('option',{n:m.tests}):
+    modelMsg(m.subtype==='in_ear'||m.subtype==='earbuds'?'inEar':'overEar')+' · '+m.creator+
     (m.licensed?' ('+modelMsg('licensed')+')':'');
    b.append(small);
    b.addEventListener('click',()=>chooseModel(m));
@@ -1139,9 +1154,30 @@ export function mountHearFocus({doc=document,env=window}={}){
  function copyModel(m){
   const copy={fullName:m.fullName,creator:m.creator,
    filters:m.filters.map(f=>({type:f.type,frequencyHz:f.frequencyHz,gainDb:f.gainDb,q:f.q}))};
-  if(m.curve){copy.curve=m.curve.map(p=>[p[0],p[1]]);copy.licensed=true;
-   if(safeSourceUrl(m.sourceUrl))copy.sourceUrl=m.sourceUrl;}
+  if(m.curve){copy.curve=m.curve.map(p=>[p[0],p[1]]);
+   if(m.own){copy.own=true;copy.ownId=typeof m.ownId==='string'?m.ownId:m.id;copy.share=HEAR3_OWN_MODEL_SHARE;
+    copy.tests=Number.isInteger(m.tests)&&m.tests>=1&&m.tests<=99?m.tests:1;copy.creator='own';}
+   else{copy.licensed=true;if(safeSourceUrl(m.sourceUrl))copy.sourceUrl=m.sourceUrl;}}
   return copy;
+ }
+ const ownMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.own.'+key,uiLang())??key);
+ function saveOwnModel(){
+  if(!resultCorrection?.estimated)return;
+  const name=cleanHear3OwnModelName(element('own-name').value);
+  if(!name){output('own-status',ownMsg('nameShort'));return;}
+  try{
+   const {model,merged}=saveHear3OwnModel({storage:env.localStorage,name,points:resultCorrection.points,mode:testMode});
+   output('own-status',merged?ownMsg('merged',{name:model.name,n:model.tests}):ownMsg('saved',{name:model.name}));
+  }catch(error){
+   output('own-status',/20/.test(String(error?.message))?ownMsg('full'):String(error?.message??error));
+  }
+ }
+ function deleteOwnModel(){
+  if(!chosenModel?.own)return;
+  if(!env.confirm(ownMsg('deleteConfirm',{name:chosenModel.fullName})))return;
+  removeHear3OwnModel(env.localStorage,chosenModel.ownId);
+  chooseModel(null);
  }
  function chooseModel(m){
   chosenModel=m?copyModel(m):null;
@@ -1219,6 +1255,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   review=null;eq=null;eqHistory=null;originalReview=null;levelCoverage=null;savedEqId=null;measuredDraft=null;
   resultCorrection=null;
   element('baseline-save').hidden=true;output('baseline-status','');
+  element('own-save').hidden=true;output('own-status','');
   element('result-layout').hidden=true;
   stopPreview();
   element('save-panel').hidden=true;
@@ -1590,6 +1627,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('noise-measure',measureNoise);
  listen('model-clear',()=>chooseModel(null));
  listen('baseline-save',saveBaseline);
+ listen('own-save-button',saveOwnModel);
+ listen('own-delete',deleteOwnModel);
  listen('acoustic-measure',measureAcoustic);
  listen('acoustic-clear',()=>{acousticCorrection=null;output('acoustic-result','');renderAcoustic();});
  listen('baseline-remove',removeBaseline);
