@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — measuring the car with two devices · 2026-11-30
+
+- For “Car” and “Speakers”, the microphone measurement offers **“Audio over Bluetooth? Measure with two devices”**.
+- The phone connected to the car only plays the tones, without opening its microphone, so Bluetooth does not switch to “hands-free”. Another phone or computer at the seat listens and shows a **short code** (e.g. `ANPS-PLHH-HHHH-HHHH-HH77-23S`).
+- The code is typed on the first device and the cabin correction is used just like a normal measurement. Nothing is sent over the internet; the code carries the measured response plus a typo check.
+
 ## Hear 3 — smooth curve between frequencies · 2026-11-30
 
 - Equalizer bands between two measured frequencies now follow a **smooth curve** (monotone cubic) instead of a straight line, so they follow the trend of your hearing, e.g. a gradual rise in the treble.

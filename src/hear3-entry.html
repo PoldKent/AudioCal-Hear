@@ -78,6 +78,18 @@
     <progress id="acoustic-progress" max="1" value="0" hidden aria-hidden="true"></progress>
     <p id="acoustic-result" class="inline-hint" role="status" aria-live="polite" data-testid="focus-acoustic-result"></p>
     <button id="acoustic-clear" type="button" class="quiet-link" hidden data-hear-i18n="focus.acoustic.clear">No usar esta medición</button>
+    <details id="acoustic-two" class="quiet-options acoustic-two" data-testid="focus-acoustic-two">
+     <summary data-hear-i18n="focus.acoustic.twoTitle">¿Audio por Bluetooth (auto)? Mide con dos dispositivos</summary>
+     <p class="tiny" data-hear-i18n="focus.acoustic.twoLead">En el dispositivo conectado al auto o a los parlantes pulsa «Solo reproducir los tonos». En otro celular o computadora, donde escuchas, abre esta app, elige «Automóvil» o «Altavoces» y pulsa «Solo escuchar». Así el micrófono no corta el Bluetooth. El que escucha te da un código para escribir aquí; no se envía nada.</p>
+     <div class="own-save-row">
+      <button id="acoustic-play-only" class="small-action" type="button" data-testid="focus-acoustic-play-only" data-hear-i18n="focus.acoustic.playOnly">Solo reproducir los tonos</button>
+      <button id="acoustic-listen-only" class="small-action" type="button" data-testid="focus-acoustic-listen-only" data-hear-i18n="focus.acoustic.listenOnly">Solo escuchar y darme un código</button>
+      <button id="acoustic-listen-stop" class="small-action" type="button" hidden data-testid="focus-acoustic-listen-stop" data-hear-i18n="focus.acoustic.listenStop">Terminar de escuchar</button>
+     </div>
+     <p id="acoustic-code-out" class="acoustic-code" data-testid="focus-acoustic-code"></p>
+     <label for="acoustic-code-in" data-hear-i18n="focus.acoustic.codeLabel">Código del otro dispositivo</label>
+     <div class="own-save-row"><input id="acoustic-code-in" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" data-testid="focus-acoustic-code-in"> <button id="acoustic-code-use" type="button" class="small-action" data-testid="focus-acoustic-code-use" data-hear-i18n="focus.acoustic.codeUse">Usar código</button></div>
+    </details>
    </fieldset>
    <fieldset id="noise-check" class="quiet-options noise-check" data-testid="focus-noise">
     <legend data-hear-i18n="focus.noise.title">Ruido del ambiente (opcional)</legend>

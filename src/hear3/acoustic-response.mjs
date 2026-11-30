@@ -127,6 +127,10 @@ export function analyzeHear3AcousticResponse({levels,reliable=true}={}){
   const near=points.slice(Math.max(0,i-1),i+2).map(x=>x.db);
   return {frequencyHz:p.frequencyHz,db:near.reduce((a,b)=>a+b,0)/near.length};
  });
+ return correctionFromResponse(points,reliable);
+}
+/** Correction (same interface as a model correction) from a measured response. */
+function correctionFromResponse(points,reliable){
  // Correction = opposite of the measured response.
  const corr=points.map(p=>({frequencyHz:p.frequencyHz,db:-p.db}));
  const interpolate=f=>{
@@ -148,4 +152,46 @@ export function analyzeHear3AcousticResponse({levels,reliable=true}={}){
   },
   points:Object.freeze(points.map(p=>Object.freeze({frequencyHz:p.frequencyHz,db:Number(p.db.toFixed(1))}))),
  });
+}
+
+/*
+ * Two devices (e.g. a car over Bluetooth, where opening the microphone on
+ * the playing phone would switch it to "hands-free"): one device plays the
+ * tones, another listens at the seat and shows a short code that carries
+ * the measured response to the first one. Nothing is sent anywhere: the
+ * user types the code.
+ *
+ * Code: "A" (version), one character per band (response in whole dB,
+ * -15…+15, or "missing"), one for reliability, one checksum, grouped by 4.
+ */
+const CODE_ALPHABET='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const MISSING=31;
+export function encodeHear3AcousticCode(analysis){
+ check(analysis?.ok&&Array.isArray(analysis.points)&&analysis.points.length>=3,'No hay una medición para compartir.');
+ const byHz=new Map(analysis.points.map(p=>[p.frequencyHz,p.db]));
+ const values=HEAR3_ACOUSTIC_FREQUENCIES.map(f=>byHz.has(f)?Math.max(-15,Math.min(15,Math.round(byHz.get(f))))+15:MISSING);
+ values.push(analysis.reliable?1:0);
+ const sum=values.reduce((a,v,i)=>a+v*(i+1),0)%32;
+ const raw='A'+[...values,sum].map(v=>CODE_ALPHABET[v]).join('');
+ return raw.match(/.{1,4}/g).join('-');
+}
+/** Returns the correction carried by a code, or null when the code is wrong. */
+export function decodeHear3AcousticCode(code){
+ const raw=String(code??'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+ const n=HEAR3_ACOUSTIC_FREQUENCIES.length;
+ if(raw.length!==n+3||raw[0]!=='A')return null;
+ const values=[...raw.slice(1)].map(c=>CODE_ALPHABET.indexOf(c));
+ if(values.some(v=>v<0))return null;
+ const sum=values.pop();
+ if(values.reduce((a,v,i)=>a+v*(i+1),0)%32!==sum)return null;
+ const reliable=values.pop();
+ if(reliable>1)return null;
+ const points=[];
+ for(let i=0;i<n;i++){
+  if(values[i]===MISSING)continue;
+  if(values[i]>30)return null;
+  points.push({frequencyHz:HEAR3_ACOUSTIC_FREQUENCIES[i],db:values[i]-15});
+ }
+ if(points.length<Math.ceil(n*0.6))return null;
+ return correctionFromResponse(points,reliable===1);
 }

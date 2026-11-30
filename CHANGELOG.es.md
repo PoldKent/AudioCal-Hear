@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — medir el auto con dos dispositivos · 2026-11-30
+
+- En «Automóvil» y «Altavoces», la medición con micrófono ofrece **«¿Audio por Bluetooth? Mide con dos dispositivos»**.
+- El celular conectado al auto solo reproduce los tonos, sin abrir su micrófono, así el Bluetooth no pasa a «manos libres». Otro celular o computadora, en el asiento, escucha y muestra un **código corto** (por ejemplo, `ANPS-PLHH-HHHH-HHHH-HH77-23S`).
+- Ese código se escribe en el primer dispositivo y la corrección de la cabina se usa igual que con la medición normal. No se envía nada por internet; el código lleva la respuesta medida y un control contra errores de tipeo.
+
 ## Hear 3 — curva suave entre frecuencias · 2026-11-30
 
 - Las bandas del ecualizador que quedan entre dos frecuencias medidas ahora siguen una **curva suave** (cúbica monótona) en vez de una línea recta. Así acompañan la tendencia de tu audición, por ejemplo una subida progresiva en agudos.

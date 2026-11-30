@@ -17,7 +17,8 @@ import {loadHear3OwnModels,saveHear3OwnModel,removeHear3OwnModel,hear3OwnModelFo
  cleanHear3OwnModelName,HEAR3_OWN_MODEL_SHARE} from './own-headphone-models.mjs';
 import {loadHear3HeadphoneModels,searchHear3HeadphoneModels,createHear3ModelCorrection,isHear3ModelCurve,
  addHear3FactoryCorrection} from './headphone-models.mjs';
-import {playHear3MeasurementSignal,listenHear3MeasurementSignal,analyzeHear3AcousticResponse}
+import {playHear3MeasurementSignal,listenHear3MeasurementSignal,analyzeHear3AcousticResponse,
+ encodeHear3AcousticCode,decodeHear3AcousticCode}
  from './acoustic-response.mjs';
 import {createHear3HearingBaseline,loadHear3HearingBaseline,saveHear3HearingBaseline,
  removeHear3HearingBaseline,estimateHear3DeviceCorrection} from './hearing-baseline.mjs';
@@ -351,6 +352,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   view=next;
   if(next!=='result')stopPreview();
   if(next==='tones')void noiseWatch.start();else noiseWatch.stop();
+  if(next!=='ready')stopAcousticTwo();
   for(const id of VIEWS)element(id).hidden=id!==next;
   const step=next==='welcome'||next==='ready'||next==='saved'?1:next==='result'||next==='guide'?3:2;
   if(next==='welcome')renderWelcomeSaved();
@@ -1113,6 +1115,61 @@ export function mountHearFocus({doc=document,env=window}={}){
    button.disabled=false;bar.hidden=true;renderAcoustic();
   }
  }
+ // ---- Two devices: one plays, the other listens and gives a code ----
+ function acousticDone(analysis){
+  acousticCorrection=analysis;
+  const peak=[...analysis.points].sort((a,b)=>b.db-a.db)[0];
+  output('acoustic-result',acousticMsg(peak.db>=3?'donePeak':'doneFlat',{hz:compactHz(peak.frequencyHz),db:Math.round(peak.db)})+
+   (analysis.reliable?'':' '+noiseMsg('orientation')));
+  renderAcoustic();
+ }
+ let playOnlyRun=null,listenOnlyRun=null;
+ async function acousticPlayOnly(){
+  if(playOnlyRun||listenOnlyRun)return;
+  const button=element('acoustic-play-only'),bar=element('acoustic-progress');
+  button.disabled=true;bar.hidden=false;bar.value=0;
+  output('acoustic-result',acousticMsg('playingOnly'));
+  try{
+   playOnlyRun=playHear3MeasurementSignal({env,onStep:p=>{bar.value=p;}});
+   await playOnlyRun.done;
+   output('acoustic-result',acousticMsg('playedOnly'));
+   element('acoustic-code-in').focus({preventScroll:true});
+  }catch{output('acoustic-result',noiseMsg('unavailable'));}
+  finally{playOnlyRun=null;button.disabled=false;bar.hidden=true;}
+ }
+ async function acousticListenOnly(){
+  if(playOnlyRun||listenOnlyRun)return;
+  output('acoustic-code-out','');
+  try{
+   const listener=await listenHear3MeasurementSignal({env});
+   listenOnlyRun={listener,timer:env.setTimeout(()=>void acousticListenStop(),40000)};
+   element('acoustic-listen-only').hidden=true;element('acoustic-listen-stop').hidden=false;
+   element('acoustic-listen-stop').focus({preventScroll:true});
+   output('acoustic-result',acousticMsg('listening'));
+  }catch(error){
+   output('acoustic-result',error?.name==='NotAllowedError'?noiseMsg('denied'):noiseMsg('unavailable'));
+  }
+ }
+ function acousticListenStop(){
+  const run=listenOnlyRun;listenOnlyRun=null;
+  if(!run)return;
+  env.clearTimeout(run.timer);
+  element('acoustic-listen-only').hidden=false;element('acoustic-listen-stop').hidden=true;
+  const analysis=analyzeHear3AcousticResponse(run.listener.stop());
+  if(!analysis.ok){output('acoustic-result',acousticMsg('lowSignal'));return;}
+  output('acoustic-code-out',encodeHear3AcousticCode(analysis));
+  output('acoustic-result',acousticMsg('codeReady'));
+ }
+ function acousticUseCode(){
+  const analysis=decodeHear3AcousticCode(element('acoustic-code-in').value);
+  if(!analysis){output('acoustic-result',acousticMsg('codeInvalid'));return;}
+  acousticDone(analysis);
+ }
+ function stopAcousticTwo(){
+  try{playOnlyRun?.stop();}catch{}
+  if(listenOnlyRun){env.clearTimeout(listenOnlyRun.timer);try{listenOnlyRun.listener.stop();}catch{}listenOnlyRun=null;
+   element('acoustic-listen-only').hidden=false;element('acoustic-listen-stop').hidden=true;}
+ }
  function renderModelPicker(){
   renderBaseline();renderAcoustic();
   const headphones=element('category').value==='headphones';
@@ -1591,7 +1648,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(disposed)return;
   resetReference();
   stopPreview();
-  noiseWatch.stop();
+  noiseWatch.stop();stopAcousticTwo();
   if(event?.persisted===true){
    // The audio runner registered its pagehide listener before this one.
    // It may already have silenced the sweep and switched to 'ready', so
@@ -1641,6 +1698,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('own-save-button',saveOwnModel);
  listen('own-delete',deleteOwnModel);
  listen('acoustic-measure',measureAcoustic);
+ listen('acoustic-play-only',acousticPlayOnly);
+ listen('acoustic-listen-only',acousticListenOnly);
+ listen('acoustic-listen-stop',acousticListenStop);
+ listen('acoustic-code-use',acousticUseCode);
  listen('acoustic-clear',()=>{acousticCorrection=null;output('acoustic-result','');renderAcoustic();});
  listen('baseline-remove',removeBaseline);
  element('model-search').addEventListener('input',()=>{
