@@ -12,6 +12,7 @@ import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
 import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
+import {addHear3RetestBand,summarizeHear3Retest,isHear3RetestBand} from './retest-control.mjs';
 import {loadHear3OwnModels,saveHear3OwnModel,removeHear3OwnModel,hear3OwnModelForSearch,
  cleanHear3OwnModelName,HEAR3_OWN_MODEL_SHARE} from './own-headphone-models.mjs';
 import {loadHear3HeadphoneModels,searchHear3HeadphoneModels,createHear3ModelCorrection,isHear3ModelCurve,
@@ -382,7 +383,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    const mode=selectedMode();
    const n=planHear3TestFrequencies({mode,eqFrequencies:eqLayout().map(b=>b.frequencyHz)}).length;
    const ears=element('category').value==='headphones'&&preflight.canAttemptIndependentDigitalChannels?2:1;
-   text=modeMsg(ears===2?'estimateEars':'estimate',{n,m:estimateHear3TestMinutes({mode,frequencies:n,ears})});
+   // +1: the repeated 1 kHz check at the end of each ear.
+   text=modeMsg(ears===2?'estimateEars':'estimate',{n,m:estimateHear3TestMinutes({mode,frequencies:n+1,ears})});
   }catch{/* custom frequencies still being typed */}
   output('test-mode-estimate',text);
  }
@@ -462,7 +464,10 @@ export function mountHearFocus({doc=document,env=window}={}){
   const m=review.rows.map(r=>r.marginDb).filter(Number.isFinite).sort((a,b)=>a-b);
   if(!m.length)return '';
   const typical=m[m.length>>1];
-  return ' '+msg('marginNote',{m:typical.toLocaleString(doc.documentElement.lang||undefined)});
+  const r=levelCoverage?.retest;
+  const lang=doc.documentElement.lang||undefined;
+  return ' '+msg('marginNote',{m:typical.toLocaleString(lang)})+
+   (r?.ok?' '+msg('retestOk',{d:r.diffDb.toLocaleString(lang),max:r.maxDb}):'');
  }
  function renderLevelAdvice(){
   const node=element('eq-level-advice');
@@ -473,6 +478,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    :msg('ceilingAdvice',{n:c.ceilingMissed.length,total:c.total}));
   // Silent control trials answered "heard": the result is less reliable.
   if(c?.falseYes)parts.push(msg('falseYesAdvice',{n:c.falseYes.falseYes,m:c.falseYes.catchTrials}));
+  if(c?.retest&&!c.retest.ok)parts.push(msg('retestWarn',
+   {d:c.retest.diffDb.toLocaleString(doc.documentElement.lang||undefined),max:c.retest.maxDb}));
   if(!parts.length){node.hidden=true;output('eq-level-advice','');return;}
   output('eq-level-advice',parts.join(' '));
   node.hidden=false;
@@ -573,6 +580,7 @@ export function mountHearFocus({doc=document,env=window}={}){
     const total={catchTrials:all.reduce((a,c)=>a+c.catchTrials,0),falseYes:all.reduce((a,c)=>a+c.falseYes,0)};
     return total.falseYes>=2||(total.catchTrials>=3&&total.falseYes/total.catchTrials>0.3)?total:null;
    })(),
+   retest:summarizeHear3Retest(ears,{mode:testMode}),
    minDbfs:session.authorizedDigitalRangeDbfs.minDbfs});
   applyEqLayout();
   go('result');return true;
@@ -741,7 +749,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(view!=='sweep'||exam||!bands||!sweepPlan)return;
   const finished=sweep.lastResult();
   const reports=finished?.reports??[];
-  const plan=planSweepConfirmations(sweepPlan,reports,bands);
+  // 1 kHz is measured again at the end of each ear: a repeatability check.
+  const plan=addHear3RetestBand(planSweepConfirmations(sweepPlan,reports,bands));
   createExam(plan);
   // Always silent after the sweep. Each discrete tone needs an explicit click.
   go('tones');
@@ -1443,7 +1452,9 @@ export function mountHearFocus({doc=document,env=window}={}){
    const index=currentIndex>=0?currentIndex+1:state.totalBands;
    const current=state.bands.find(b=>b.id===state.currentBandId);
    output('tone-hz',current?current.frequencyHz+' Hz':'—');
-   output('band-count',tr('bandCount',{i:index,n:state.totalBands}));
+   output('band-count',isHear3RetestBand(current)
+    ?translateHear3Ui('focus.ui.retestBand',doc.documentElement.lang?.split('-')[0]||'es')
+    :tr('bandCount',{i:index,n:state.totalBands-(state.bands.some(isHear3RetestBand)?1:0)}));
    element('band-progress').max=state.totalBands;
    element('band-progress').value=state.completedBands;
    const playing=state.status==='playing';

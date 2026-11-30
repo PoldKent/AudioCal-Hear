@@ -293,6 +293,8 @@ test('the Logitech H390 comes from a licensed SoundGuys measurement and is credi
  await runListener(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)});
  await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
  await expect(page.locator('#factory-text')).toContainText('medición de SoundGuys, usada con su permiso');
+ // 1 kHz was measured twice; a steady listener agrees with itself.
+ await expect(page.locator('#eq-quality')).toContainText('Control de repetibilidad: 1 kHz medido dos veces');
  await expect(page.getByTestId('focus-factory-source')).toHaveAttribute('href','https://www.soundguys.com/product/logitech-h390/');
  const gains=await page.locator('#eq-graph .eq-graph-gain').allInnerTexts();
  expect(gains.some(t=>t!=='0 dB')).toBe(true);

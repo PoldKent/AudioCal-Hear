@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — control de repetibilidad a 1 kHz · 2026-11-30
+
+- Al final de cada oído la app vuelve a medir **1 kHz** por separado («Control: 1 kHz otra vez»). Son unos 5 tonos más.
+- El resultado dice cuánto difieren las dos mediciones. Si la diferencia supera lo esperable (7 dB en la prueba rápida, 5 dB en la precisa), avisa y sugiere repetir la prueba: puede haber habido una distracción, un auricular movido o un cambio de volumen.
+- Las dos mediciones se combinan, así que 1 kHz queda más preciso. El tiempo estimado ya incluye este control.
+
 ## Hear 3 — modelos propios para auriculares sin medición publicada · 2026-11-30
 
 - Cuando la app estima unos auriculares con tu **audición base**, el resultado ofrece **«Guardar estos auriculares como modelo propio»** con el nombre que elijas (por ejemplo, «Trust Roha II Wireless ENC», que nadie ha medido públicamente).

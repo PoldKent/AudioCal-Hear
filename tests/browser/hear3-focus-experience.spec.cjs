@@ -244,7 +244,8 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
   const {createHear3AdaptiveProgressStore}=await import('/src/hear3/adaptive-progress-store.mjs');
   return createHear3AdaptiveProgressStore({profileId:'hear3-integrated-pilot'}).load().checkpoint;
  });
- expect(after.progress.bands.filter(x=>x.status!=='pending')).toHaveLength(4);
+ // 4 frequencies + the repeated 1 kHz check.
+ expect(after.progress.bands.filter(x=>x.status!=='pending')).toHaveLength(5);
  expect(after.audioSession.observations).toEqual(before);
  expect(after.audioSession.invalidatedToneIds).toEqual(
   before.filter(x=>x.frequencyHz===63).map(x=>x.toneId));
@@ -268,7 +269,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
   return createHear3AdaptiveProgressStore({profileId:'hear3-integrated-pilot'}).load().checkpoint;
  });
  expect(final.audioSession.observations).toHaveLength(answered+again);
- expect(final.progress.bands.filter(x=>x.status!=='pending')).toHaveLength(5);
+ expect(final.progress.bands.filter(x=>x.status!=='pending')).toHaveLength(6);   // 5 + the 1 kHz check
  expect(final.audioSession.observations.filter(x=>x.frequencyHz===250)).toEqual(
   before.filter(x=>x.frequencyHz===250));
 });
@@ -312,7 +313,7 @@ test('user can select a real device EQ distribution without being forced into me
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-tones')).toBeVisible();
  // Tested frequencies are fixed (quick mode), the result uses the 7 bands.
- await expect(page.locator('#band-progress')).toHaveAttribute('max','4');
+ await expect(page.locator('#band-progress')).toHaveAttribute('max','5');   // + the 1 kHz repeatability check
 });
 
 test('a 31-band EQ graphic remains scrollable without widening the page',async({page})=>{

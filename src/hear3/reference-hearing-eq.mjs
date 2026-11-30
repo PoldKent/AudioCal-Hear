@@ -13,6 +13,7 @@
  * caps. Not a hearing test, diagnosis, SPL-safe or calibrated measurement,
  * and never applied automatically.
  */
+import {mergeHear3RetestBand} from './retest-control.mjs';
 import {estimateHear3Threshold,estimateHear3FalseYesRate} from './threshold-estimator.mjs';
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
@@ -72,7 +73,8 @@ function readEar(ear,deviceCorrectionDb=null){
  const sessionTones=new Map((session.observations??[]).map(o=>[o.toneId,o]));
  const fyRate=earFalseYesRate(exam.bands,retired);
  let previous=0;
- const bands=exam.bands.map(band=>{
+ // The repeated 1 kHz measurement is merged into the 1 kHz band.
+ const bands=mergeHear3RetestBand(exam.bands).map(band=>{
   check(typeof band.id==='string'&&finite(band.frequencyHz)&&band.frequencyHz>previous&&
    band.frequencyHz>=20&&band.frequencyHz<=20000,'Bandas inválidas o desordenadas.');
   previous=band.frequencyHz;
@@ -202,13 +204,14 @@ export function summarizeHear3DigitalRangeCoverage({examSnapshot,sessionSnapshot
  const retired=new Set(sessionSnapshot.invalidatedToneIds??[]);
  const fyRate=earFalseYesRate(examSnapshot.bands,retired);
  const floorHeard=[],ceilingMissed=[];
- for(const band of examSnapshot.bands){
+ const merged=mergeHear3RetestBand(examSnapshot.bands);
+ for(const band of merged){
   const valid=(band.observations??[]).filter(o=>!retired.has(o.toneId)&&!o.catchTrial);
   const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate});
   if(e.kind==='floor')floorHeard.push(band.frequencyHz);
   if(e.kind==='ceiling')ceilingMissed.push(band.frequencyHz);
  }
- const total=examSnapshot.bands.length;
+ const total=merged.length;
  // One silent extreme band (e.g. 16 kHz) is normal; advise only on a pattern.
  const advice=floorHeard.length>=2?'volume-too-high':
   ceilingMissed.length>=2?'not-heard-at-ceiling':null;
