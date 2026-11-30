@@ -14,6 +14,8 @@ import {planHear3EqGuide} from './eq-apply-guide.mjs';
 import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
 import {loadHear3HeadphoneModels,searchHear3HeadphoneModels,createHear3ModelCorrection,
  addHear3FactoryCorrection} from './headphone-models.mjs';
+import {createHear3HearingBaseline,loadHear3HearingBaseline,saveHear3HearingBaseline,
+ removeHear3HearingBaseline,estimateHear3DeviceCorrection} from './hearing-baseline.mjs';
 import {planHear3TestFrequencies,mapHear3EqToBands,estimateHear3TestMinutes,HEAR3_TEST_MODES,
  hear3ModeFromOptions} from './test-frequency-plan.mjs';
 import {resolveHear3GraphicBandLayout} from './eq-band-layouts.mjs';
@@ -95,6 +97,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  const allowedCategories=new Set(['headphones','speaker','car','application','interface']);
  const allowedBandPresets=new Set(['4','5','android-5','7','10','15','31','custom']);
  let chosenModel=null;
+ let hearingBaseline=loadHear3HearingBaseline(env.localStorage);
  function restoreEquipment(){
   try{
    const saved=JSON.parse(env.localStorage?.getItem(eqEquipmentKey)||'null');
@@ -524,6 +527,12 @@ export function mountHearFocus({doc=document,env=window}={}){
   // HearID-style: deviation from a normal-hearing reference, per ear.
   const model=category==='headphones'?chosenModel:null;
   resultCorrection=model?createHear3ModelCorrection(model):null;
+  // Headphones not in the list: estimate their sound from the listener's
+  // saved hearing baseline (measured earlier through known headphones).
+  if(!model&&category==='headphones'&&hearingBaseline&&element('baseline-use').checked){
+   const plain=calculateHear3ReferenceEq({ears,deviceCategory:category});
+   resultCorrection=estimateHear3DeviceCorrection({draft:plain,baseline:hearingBaseline});
+  }
   const draft=calculateHear3ReferenceEq({ears,deviceCategory:category,
    deviceCorrectionDb:resultCorrection?f=>resultCorrection.atDb(f):null});
   measuredDraft=draft;
@@ -560,8 +569,10 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('result-layout-note',modeMsg('layoutNote',{n:new Set(measuredDraft.rows.map(r=>r.frequencyHz)).size,
    b:new Set(originalReview.rows.map(r=>r.frequencyHz)).size}));
   element('factory-label').hidden=!resultCorrection;
-  if(resultCorrection)output('factory-text',modelMsg('factory',{model:resultCorrection.model.fullName,
-   creator:resultCorrection.model.creator}));
+  if(resultCorrection)output('factory-text',resultCorrection.estimated
+   ?baselineMsg('estimated',{date:formatDate(resultCorrection.model.createdAt),model:resultCorrection.model.fullName})
+   :modelMsg('factory',{model:resultCorrection.model.fullName,creator:resultCorrection.model.creator}));
+  element('baseline-save').hidden=!(resultCorrection&&!resultCorrection.estimated);
  }
  function changeResultLayout(){
   const next=element('result-bands').value;
@@ -1001,7 +1012,28 @@ export function mountHearFocus({doc=document,env=window}={}){
  const modelMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
   translateHear3Ui('focus.model.'+key,uiLang())??key);
  let modelDb=null,modelQueryTimer=null;
+ const baselineMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.baseline.'+key,uiLang())??key);
+ const formatDate=ms=>new Date(ms).toLocaleDateString(doc.documentElement.lang||undefined);
+ function renderBaseline(){
+  const show=Boolean(hearingBaseline)&&!chosenModel&&element('category').value==='headphones';
+  element('baseline-box').hidden=!show;
+  if(show)output('baseline-note',baselineMsg('use',{date:formatDate(hearingBaseline.createdAt),model:hearingBaseline.modelName}));
+ }
+ function saveBaseline(){
+  if(!measuredDraft||!resultCorrection||resultCorrection.estimated)return;
+  if(testMode!=='precise'&&!env.confirm(baselineMsg('quickWarning')))return;
+  hearingBaseline=saveHear3HearingBaseline(createHear3HearingBaseline({draft:measuredDraft,mode:testMode,
+   modelName:resultCorrection.model.fullName}),env.localStorage);
+  output('baseline-status',baselineMsg('saved',{model:hearingBaseline.modelName}));
+  renderBaseline();
+ }
+ function removeBaseline(){
+  if(!env.confirm(baselineMsg('removeConfirm')))return;
+  removeHear3HearingBaseline(env.localStorage);hearingBaseline=null;renderBaseline();
+ }
  function renderModelPicker(){
+  renderBaseline();
   const headphones=element('category').value==='headphones';
   element('model-picker').hidden=!headphones;
   element('model-selected').hidden=!chosenModel;
@@ -1095,6 +1127,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  function closeResult(){
   review=null;eq=null;eqHistory=null;originalReview=null;levelCoverage=null;savedEqId=null;measuredDraft=null;
   resultCorrection=null;
+  element('baseline-save').hidden=true;output('baseline-status','');
   element('result-layout').hidden=true;
   stopPreview();
   element('save-panel').hidden=true;
@@ -1320,6 +1353,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
  }
  const onLanguageChange=()=>{
+  renderModelPicker();
   if(measuredDraft&&originalReview)renderResultLayout();
   renderTips();renderNoise();
   renderModeEstimate();if(measuredDraft&&originalReview)renderResultLayout();
@@ -1457,6 +1491,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  env.addEventListener('pagehide',onLeave);
  listen('noise-measure',measureNoise);
  listen('model-clear',()=>chooseModel(null));
+ listen('baseline-save',saveBaseline);
+ listen('baseline-remove',removeBaseline);
  element('model-search').addEventListener('input',()=>{
   env.clearTimeout(modelQueryTimer);modelQueryTimer=env.setTimeout(()=>void run(searchModels),200);
  });

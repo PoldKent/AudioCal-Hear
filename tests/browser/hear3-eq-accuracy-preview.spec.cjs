@@ -250,3 +250,32 @@ test('a headphone model from OPRA adds its factory correction, credited and opti
  await page.getByTestId('focus-begin').click();
  await expect(page.getByTestId('focus-model-selected')).toHaveText('Anker Soundcore Liberty 2 Pro');
 });
+
+test('a hearing baseline saved with known headphones estimates unlisted ones',async({page})=>{
+ test.setTimeout(300000);
+ await fakeAudio(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await expect(page.getByTestId('focus-baseline')).toBeHidden();
+ await page.getByTestId('focus-model-search').fill('liberty 2 pro');
+ await page.getByTestId('focus-model-option').first().click();
+ const th={63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000)+10,12000:normal(12000)};
+ await runListener(page,th);
+ await expect(page.getByTestId('focus-baseline-save')).toBeVisible();
+ page.once('dialog',d=>d.accept());                 // quick test: confirm anyway
+ await page.getByTestId('focus-baseline-save').click();
+ await expect(page.locator('#baseline-status')).toContainText('Anker Soundcore Liberty 2 Pro');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('hear3:hearing-baseline:v1')).modelName))
+  .toBe('Anker Soundcore Liberty 2 Pro');
+ // New headphones that are not in the list: same person, 6 dB quieter at 4 kHz.
+ page.once('dialog',d=>d.accept());
+ await page.getByTestId('focus-new-test').click();
+ await page.getByTestId('focus-model').locator('#model-clear').click();
+ await expect(page.getByTestId('focus-baseline')).toBeVisible();
+ await expect(page.getByTestId('focus-baseline-use')).toBeChecked();
+ await expect(page.locator('#baseline-note')).toContainText('Anker Soundcore Liberty 2 Pro');
+ await runListener(page,{...th,4000:th[4000]+6});
+ await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
+ await expect(page.locator('#factory-text')).toContainText('estimada');
+ await expect(page.getByTestId('focus-baseline-save')).toBeHidden();   // an estimate never becomes a baseline
+});
