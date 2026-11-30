@@ -68,3 +68,58 @@ test('speakers can be measured with the microphone; a room peak is reduced in th
  const without=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
  expect(without[0]).toBeGreaterThan(gains[0]);
 });
+
+test('two devices: one listens and gives a code, the one connected to the car plays and uses it',async({browser})=>{
+ test.setTimeout(240000);
+ // Listening device (at the seat).
+ const listenerCtx=await browser.newContext();const seat=await listenerCtx.newPage();
+ await fakeRoom(seat);
+ await seat.goto('/');
+ await seat.getByTestId('focus-begin').click();
+ await seat.getByTestId('focus-category').selectOption('car');
+ await seat.locator('#acoustic-two > summary').click();
+ await seat.getByTestId('focus-acoustic-listen-only').click();
+ await expect(seat.getByTestId('focus-acoustic-result')).toContainText('Escuchando');
+ expect(await seat.evaluate(()=>window.__micOpen)).toBe(1);
+ // The other device plays the sequence (simulated: the seat microphone hears it).
+ await seat.evaluate(()=>{
+  const fs=[63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000];
+  const t=performance.now()+200;fs.forEach((f,i)=>window.__scheduled.push({f,t0:t+i*300,t1:t+i*300+250}));
+ });
+ await seat.waitForTimeout(6800);
+ await seat.getByTestId('focus-acoustic-listen-stop').click();
+ await expect(seat.getByTestId('focus-acoustic-result')).toContainText('Código listo');
+ const code=(await seat.getByTestId('focus-acoustic-code').innerText()).trim();
+ expect(code).toMatch(/^A[2-9A-Z]{3}(-[2-9A-Z]{1,4}){5}$/);
+ expect(await seat.evaluate(()=>window.__micOpen)).toBe(0);
+ await listenerCtx.close();
+ // Playing device (connected to the car): plays without opening the microphone, then types the code.
+ const page=await browser.newPage();
+ await fakeRoom(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-category').selectOption('car');
+ await page.locator('#acoustic-two > summary').click();
+ await page.getByTestId('focus-acoustic-play-only').click();
+ await expect(page.getByTestId('focus-acoustic-result')).toContainText('Escribe aquí el código',{timeout:30000});
+ expect(await page.evaluate(()=>window.__micOpen)).toBe(0);
+ await page.getByTestId('focus-acoustic-code-in').fill('A222-2222');
+ await page.getByTestId('focus-acoustic-code-use').click();
+ await expect(page.getByTestId('focus-acoustic-result')).toContainText('no es válido');
+ await page.getByTestId('focus-acoustic-code-in').fill(code.toLowerCase());
+ await page.getByTestId('focus-acoustic-code-use').click();
+ await expect(page.getByTestId('focus-acoustic-result')).toContainText('pico');
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ await expect(page.getByTestId('focus-tones')).toBeVisible();
+ for(let i=0;i<80&&!(await page.getByTestId('focus-result').isVisible());i++){
+  await page.getByTestId('focus-tone-play').click();
+  const level=Number((await page.getByTestId('focus-tone-level').innerText()).replace(/−/g,'-').match(/-?\d+/)[0]);
+  await page.getByTestId(level>=-66?'focus-tone-yes':'focus-tone-no').click();
+ }
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ await expect(page.locator('#factory-text')).toContainText('micrófono');
+ const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
+ expect(gains[0]).toBeLessThan(0);                                       // boom reduced, measured by the other device
+ await page.close();
+});

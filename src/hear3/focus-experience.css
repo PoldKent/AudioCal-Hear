@@ -256,6 +256,11 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .own-save-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .own-save-row input{flex:1 1 180px;min-width:0;background:var(--surface);border:1px solid var(--outline);color:var(--text);padding:10px 12px;border-radius:12px;font:inherit}
 #own-status:empty{display:none}
+.acoustic-two .own-save-row{margin:8px 0}
+.acoustic-two label{display:block;margin-top:8px;font-weight:650}
+.acoustic-code{font:700 1.25rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;margin:8px 0;user-select:all}
+.acoustic-code:empty{display:none}
+#acoustic-listen-stop[hidden]{display:none}
 #acoustic-check[hidden]{display:none}
 #acoustic-progress{display:block;width:100%;height:8px;margin:8px 0}
 #acoustic-progress[hidden]{display:none}
