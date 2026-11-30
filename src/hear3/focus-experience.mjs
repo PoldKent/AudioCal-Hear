@@ -1141,17 +1141,27 @@ export function mountHearFocus({doc=document,env=window}={}){
  const noiseMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
   translateHear3Ui('focus.noise.'+key,uiLang())??key);
  let noiseBaseline=null,noiseResult=null;
- const noiseWatch={monitor:null,timer:null,max:null,
+ const noiseWatch={monitor:null,timer:null,max:null,generation:0,opening:null,
   async start(){
    if(this.monitor||!element('noise-watch').checked||noiseBaseline===null)return;
+   if(this.opening)return this.opening;
+   // stop() may run while the microphone is still opening: the generation
+   // tells this call that its meter is no longer wanted.
+   const generation=++this.generation;
+   this.opening=(async()=>{
    try{
-    this.monitor=await openHear3NoiseMeter({env,durationMs:300,keepOpen:true});
+    const monitor=await openHear3NoiseMeter({env,durationMs:300,keepOpen:true});
+    if(generation!==this.generation){try{monitor.close();}catch{}return;}
+    this.monitor=monitor;
     this.timer=env.setInterval(()=>{
      if(view!=='tones'||!this.monitor)return;
      const level=this.monitor.sample().levelDbfs;
      if(this.max!==null)this.max=Math.max(this.max,level);
     },100);
-   }catch{this.stop();}
+   }catch{if(generation===this.generation)this.stop();}
+   finally{this.opening=null;}
+   })();
+   return this.opening;
   },
   toneStarted(){this.max=this.monitor?-160:null;output('tone-feedback','');},
   toneWasNoisy(){
@@ -1159,6 +1169,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    this.max=null;return noisy;
   },
   stop(){
+   this.generation++;this.opening=null;
    if(this.timer!==null)env.clearInterval(this.timer);
    this.timer=null;this.max=null;
    try{this.monitor?.close();}catch{}
@@ -1412,6 +1423,9 @@ export function mountHearFocus({doc=document,env=window}={}){
    element('tone-stop').hidden=!['playing','starting'].includes(state.status);
    element('tone-review').hidden=!state.canReviewPreviousBand||playing||uncertain;
    const paused=state.status==='paused';
+   // Nothing plays until the user acts again: the microphone closes (the
+   // next tone reopens it).
+   if(paused)noiseWatch.stop();
    output('tone-title',tr(playing?'tonePlaying':paused?'tonePaused':
     uncertain?'toneConflict':'toneNext'));
    const changedRoute=paused&&exam.getSession().routeCheckRequired;
