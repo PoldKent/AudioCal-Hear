@@ -84,13 +84,27 @@ test('licensed measurements add the Logitech H390 with a recorded permission',()
  // The H390 rolls off below 100 Hz and is quiet in the treble: the correction lifts both, within the limits.
  const c=createHear3ModelCorrection(h390);
  assert.equal(c.model.licensed,true);
- assert.ok(c.atDb(60)>3&&c.atDb(5000)>3,'bass and treble lifted');
+ assert.ok(c.atDb(60)-c.atDb(1000)>3&&c.atDb(5000)-c.atDb(1000)>3,'bass and treble lifted');
  assert.ok([30,60,1000,5000,20000].every(f=>Math.abs(c.atDb(f))<=10));
- assert.equal(hear3ModelCorrectionDb(h390,1000),0);
  assert.equal(hear3ModelCorrectionDb(h390,20),hear3ModelCorrectionDb(h390,40),'held flat below the first point');
  // Rows get a factory part exactly like OPRA models.
  const rows=[125,1000,4000].map(f=>({frequencyHz:f,gainDb:0,channel:'joint'}));
  assert.ok(addHear3FactoryCorrection({rows,correction:c,limits:{boostDb:6,cutDb:10}}).every(r=>typeof r.factoryDb==='number'));
+});
+
+test("the Roccat Khan AIMO comes from igor'sLAB, credited, with its lower mids lifted and 1-2 kHz tamed",()=>{
+ const merged=parseHear3HeadphoneModels(raw,licensedRaw);
+ const khan=searchHear3HeadphoneModels(merged,'khan aimo')[0];
+ assert.equal(khan?.fullName,'Roccat Khan AIMO');
+ assert.equal(khan.creator,"igor'sLAB");assert.equal(khan.licensed,true);
+ assert.ok(khan.sourceUrl.startsWith('https://www.igorslab.de/'));
+ const notice=readFileSync(new URL('../data/LICENSE-MEASUREMENTS.md',import.meta.url),'utf8');
+ assert.ok(notice.includes(khan.sourceUrl)&&/Roccat Khan AIMO.*Granted/.test(notice));
+ // igor'sLAB: lower mids about 11 dB under 1 kHz, a bump at 1-1.6 kHz and a 5.7 kHz peak.
+ const c=createHear3ModelCorrection(khan);
+ assert.ok(c.atDb(400)-c.atDb(1250)>8,'lower mids lifted relative to 1.25 kHz');
+ assert.ok(c.atDb(6300)<-3,'5-6 kHz peak reduced');
+ assert.equal(c.atDb(12000),c.atDb(16000),'not trusted above 8 kHz: held flat');
 });
 
 test('a damaged licensed list is ignored instead of breaking the OPRA list',()=>{

@@ -39,7 +39,7 @@ Tus EQ guardados quedan solo en este navegador. La app no los cifra. GitHub pued
 
 ## Créditos de datos
 
-La lista opcional de modelos de auriculares deriva de [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0), que incluye datos de AutoEQ (MIT) y perfiles de oratory1990 y otros autores de mediciones. Detalles en [data/LICENSE-OPRA.md](data/LICENSE-OPRA.md). Algunos modelos que OPRA no tiene usan mediciones de sus autores con permiso (por ejemplo, [SoundGuys](https://www.soundguys.com/product/logitech-h390/) para el Logitech H390; SoundGuys no avala esta app); ver [data/LICENSE-MEASUREMENTS.md](data/LICENSE-MEASUREMENTS.md).
+La lista opcional de modelos de auriculares deriva de [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0), que incluye datos de AutoEQ (MIT) y perfiles de oratory1990 y otros autores de mediciones. Detalles en [data/LICENSE-OPRA.md](data/LICENSE-OPRA.md). Algunos modelos que OPRA no tiene usan mediciones de sus autores con permiso ([SoundGuys](https://www.soundguys.com/product/logitech-h390/) para el Logitech H390 e [igor'sLAB](https://www.igorslab.de/en/roccat-khan-aimo-in-test-better-than-the-roccat-khan-pro-or-just-other-and-colorful/) para el Roccat Khan AIMO; ninguno de los dos avala esta app); ver [data/LICENSE-MEASUREMENTS.md](data/LICENSE-MEASUREMENTS.md).
 
 ## Desarrollo
 
