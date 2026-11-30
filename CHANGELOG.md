@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — link to the original measurement and recorded permissions · 2026-11-30
+
+- When the Logitech H390 is chosen (and on the result) a link to the **original SoundGuys article** appears, noting that SoundGuys has not reviewed or endorsed the app, as the permission terms require.
+- `data/LICENSE-MEASUREMENTS.md` records the SoundGuys and igor'sLAB terms (Roccat Khan AIMO, no numeric data yet).
+- Fixed: the model list credit text was split into two columns.
+
 ## Hear 3 — “I'm not sure” on every tone · 2026-11-30
 
 - During the test, **“I'm not sure”** appears below the answers. Use it when a tone is right at the edge instead of guessing.

@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — enlace a la medición original y permisos registrados · 2026-11-30
+
+- Al elegir el Logitech H390 (y en el resultado) aparece un enlace al **artículo original de SoundGuys**, con la aclaración de que SoundGuys no ha revisado ni avala la app, como piden las condiciones del permiso.
+- `data/LICENSE-MEASUREMENTS.md` registra las condiciones de SoundGuys y de igor'sLAB (Roccat Khan AIMO, aún sin datos numéricos).
+- Corregido: el texto de créditos de la lista de modelos se partía en dos columnas.
+
 ## Hear 3 — «No estoy seguro» en cada tono · 2026-11-30
 
 - Durante la prueba aparece **«No estoy seguro»** debajo de las respuestas. Úsalo cuando el tono está justo en el límite, en lugar de adivinar.
