@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — curva suave entre frecuencias · 2026-11-30
+
+- Las bandas del ecualizador que quedan entre dos frecuencias medidas ahora siguen una **curva suave** (cúbica monótona) en vez de una línea recta. Así acompañan la tendencia de tu audición, por ejemplo una subida progresiva en agudos.
+- La curva nunca se sale del rango de las dos mediciones vecinas, así que no inventa picos ni valles. Un tramo plano sigue plano.
+
 ## Hear 3 — control de repetibilidad a 1 kHz · 2026-11-30
 
 - Al final de cada oído la app vuelve a medir **1 kHz** por separado («Control: 1 kHz otra vez»). Son unos 5 tonos más.

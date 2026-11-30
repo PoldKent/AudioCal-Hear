@@ -2,6 +2,11 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — smooth curve between frequencies · 2026-11-30
+
+- Equalizer bands between two measured frequencies now follow a **smooth curve** (monotone cubic) instead of a straight line, so they follow the trend of your hearing, e.g. a gradual rise in the treble.
+- The curve never leaves the range of the two neighbouring measurements, so it invents no peaks or dips; a flat stretch stays flat.
+
 ## Hear 3 — 1 kHz repeatability check · 2026-11-30
 
 - At the end of each ear the app measures **1 kHz** again, independently (“Check: 1 kHz again”), about 5 more tones.

@@ -97,3 +97,30 @@ test('each recommended value carries its margin through mapping and the guide',a
  const single=planHear3EqGuide({rows:mapped});
  assert.deepEqual(single.map(s=>s.marginDb),[1.5,2.5,2.5]);
 });
+
+test('in-between bands follow a smooth, shape-preserving curve (no overshoot)',async()=>{
+ const {hear3SmoothCurveAt}=await import('../src/hear3/test-frequency-plan.mjs');
+ const pts=list=>list.map(([f,g])=>({frequencyHz:f,gainDb:g}));
+ // Exact at the tested frequencies.
+ const p=pts([[63,2],[250,0],[1000,0],[4000,6],[12000,8]]);
+ for(const q of p)assert.ok(Math.abs(hear3SmoothCurveAt(p,q.frequencyHz)-q.gainDb)<1e-9);
+ // A flat stretch stays flat (no ripple from the neighbours).
+ assert.ok(Math.abs(hear3SmoothCurveAt(p,500))<1e-9);
+ // Collinear points (on log frequency) give the straight line.
+ const line=pts([[250,0],[1000,2],[4000,4]]);
+ assert.ok(Math.abs(hear3SmoothCurveAt(line,2000)-3)<1e-9);
+ // Never outside the two neighbouring measurements, for random curves.
+ let seed=7;const r=()=>((seed=(seed*16807)%2147483647)/2147483647);
+ for(let k=0;k<200;k++){
+  const q=pts([[63,r()*12-6],[250,r()*12-6],[1000,r()*12-6],[4000,r()*12-6],[12000,r()*12-6]]);
+  for(let f=64;f<12000;f*=1.13){
+   const i=q.findIndex(x=>x.frequencyHz>f);
+   const lo=Math.min(q[i-1].gainDb,q[i].gainDb)-1e-9,hi=Math.max(q[i-1].gainDb,q[i].gainDb)+1e-9;
+   const v=hear3SmoothCurveAt(q,f);
+   assert.ok(v>=lo&&v<=hi,JSON.stringify({f,v,lo,hi}));
+  }
+ }
+ // A rising high end is followed rather than cut straight across (2 kHz between 1 kHz = 0 and 4 kHz = 6).
+ const v=hear3SmoothCurveAt(p,2000);
+ assert.ok(v>0&&v<6);
+});
