@@ -303,6 +303,18 @@ test('the Logitech H390 comes from a licensed SoundGuys measurement and is credi
  await expect(page.getByTestId('focus-model-source')).toHaveAttribute('href','https://www.soundguys.com/product/logitech-h390/');
 });
 
+test("the Roccat Khan AIMO comes from igor'sLAB and links to the original article",async({page})=>{
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-model-search').fill('khan aimo');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText('Roccat Khan AIMO');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText("igor'sLAB (medición con permiso)");
+ await page.getByTestId('focus-model-option').first().click();
+ await expect(page.getByTestId('focus-model-source')).toHaveAttribute('href',
+  'https://www.igorslab.de/en/roccat-khan-aimo-in-test-better-than-the-roccat-khan-pro-or-just-other-and-colorful/');
+ await expect(page.getByTestId('focus-model-source')).toContainText("igor'sLAB no ha revisado ni avala");
+});
+
 test('a hearing baseline saved with known headphones estimates unlisted ones',async({page})=>{
  test.setTimeout(300000);
  await fakeAudio(page);

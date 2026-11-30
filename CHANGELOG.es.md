@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — Roccat Khan AIMO con medición de igor'sLAB · 2026-11-30
+
+- El buscador de modelos incluye el **Roccat Khan AIMO**. Su corrección de fábrica sale de la medición publicada por **igor'sLAB**, usada con su permiso y con enlace al artículo original.
+- igor'sLAB solo publicó la medición como gráfico: la curva se leyó del gráfico punto por punto (error de lectura ≈ ±0,5 dB). Como su equipo de medición de 2019 era semiprofesional, la corrección se suaviza más y no cambia nada por encima de 8 kHz.
+- La corrección sube los medios graves (≈200–500 Hz) y baja la zona de 1–2 kHz y el pico cerca de 6 kHz. Mide con los efectos de la tarjeta de sonido USB (Swarm) apagados.
+- Las correcciones con permiso ahora se centran igual que en la app antes de aplicar los límites; el Logitech H390 conserva la misma forma.
+
 ## Hear 3 — enlace a la medición original y permisos registrados · 2026-11-30
 
 - Al elegir el Logitech H390 (y en el resultado) aparece un enlace al **artículo original de SoundGuys**, con la aclaración de que SoundGuys no ha revisado ni avala la app, como piden las condiciones del permiso.
