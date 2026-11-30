@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — “I'm not sure” on every tone · 2026-11-30
+
+- During the test, **“I'm not sure”** appears below the answers. Use it when a tone is right at the edge instead of guessing.
+- The app counts it as weak evidence that your threshold is close to that level; it never replaces a firm yes or no.
+- In simulation, answering “not sure” instead of guessing lowers the typical error from ≈2.9 to ≈2.3 dB in the quick test and from ≈1.9 to ≈1.7 dB in the precise one, with the same number of tones.
+
 ## Hear 3 — Logitech H390 from a SoundGuys measurement · 2026-11-30
 
 - The model search now includes the **Logitech H390** (also “ClearChat Comfort”), which OPRA lacks. Its factory correction comes from the **SoundGuys** measurement (B&K 5128), used with their permission; the list and the result say so.

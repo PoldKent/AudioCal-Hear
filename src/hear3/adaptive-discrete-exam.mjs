@@ -180,11 +180,11 @@ export function createHear3AdaptiveDiscreteExam({
           observation.digitalLevelDbfs>=limits.minDbfs&&
           observation.digitalLevelDbfs<=limits.maxDbfs&&
           observation.channel===channel&&
-          ['heard','not-heard'].includes(observation.response)&&
+          (['heard','not-heard'].includes(observation.response)||(bayesian&&observation.response==='unsure'))&&
           observation.provenance==='user-response'&&
           (observation.catchTrial===undefined||(observation.catchTrial===true&&catchTrials)),
           'Recovered observation is incompatible with authorized audio');
-        if(!invalidated.has(observation.toneId)&&!observation.catchTrial)
+        if(!invalidated.has(observation.toneId)&&!observation.catchTrial&&observation.response!=='unsure')
           (observation.response==='heard'?hears:misses).push(observation.digitalLevelDbfs);
         recorded.push(observation);
       }
@@ -521,7 +521,8 @@ export function createHear3AdaptiveDiscreteExam({
 
   function answer(response,{maskedByNoise=false}={}){
     check(phase==='playing'&&activeTone,'No verified planned tone is playing');
-    check(['heard','not-heard'].includes(response),'Invalid response');
+    // "Not sure" is weak evidence that only the Bayesian estimate can use.
+    check(['heard','not-heard'].includes(response)||(bayesian&&response==='unsure'),'Invalid response');
     const expected=activeTone;
     let state;
     try{state=sessionController.answer(response);}

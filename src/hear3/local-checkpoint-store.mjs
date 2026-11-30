@@ -44,7 +44,7 @@ function sessionCopy(session, profileId) {
       && Number.isFinite(observation.digitalLevelDbfs)
       && observation.digitalLevelDbfs >= bounds.minDbfs && observation.digitalLevelDbfs <= bounds.maxDbfs
       && ['left', 'right', 'joint'].includes(observation.channel)
-      && ['heard', 'not-heard'].includes(observation.response)
+      && ['heard', 'not-heard', 'unsure'].includes(observation.response)
       && observation.provenance === 'user-response'
       && (observation.catchTrial === undefined || observation.catchTrial === true),
       'Invalid or unverified tone observation');
