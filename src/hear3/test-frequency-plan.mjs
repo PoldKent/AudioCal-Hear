@@ -86,12 +86,13 @@ export function mapHear3EqToBands({rows,eqFrequencies,limits}={}){
  return Object.freeze(channels.flatMap(channel=>{
   const measured=rows.filter(r=>(r.channel??'joint')===channel).sort((a,b)=>a.frequencyHz-b.frequencyHz);
   return bands.map(f=>{
-   let gain,source,confidence,from;
+   let gain,source,confidence,from,margin;
    const exact=measured.find(r=>r.frequencyHz===f);
-   if(exact){gain=exact.gainDb;source=exact.source;confidence=exact.confidence;from=[f];}
+   if(exact){gain=exact.gainDb;source=exact.source;confidence=exact.confidence;from=[f];margin=exact.marginDb??null;}
    else if(f<measured[0].frequencyHz||f>measured.at(-1).frequencyHz){
     const edge=f<measured[0].frequencyHz?measured[0]:measured.at(-1);
     gain=edge.gainDb;source='held-from-nearest-test';confidence='low';from=[edge.frequencyHz];
+    margin=edge.marginDb??null;
    }else{
     const i=measured.findIndex(r=>r.frequencyHz>f);
     const a=measured[i-1],b=measured[i];
@@ -101,6 +102,8 @@ export function mapHear3EqToBands({rows,eqFrequencies,limits}={}){
     const rank={none:0,'subjective-single-response':1,low:1,medium:2,high:3};
     confidence=(rank[a.confidence]??0)<=(rank[b.confidence]??0)?a.confidence:b.confidence;
     from=[a.frequencyHz,b.frequencyHz];
+    const m=[a.marginDb,b.marginDb].filter(finite);
+    margin=m.length?Math.max(...m):null;
    }
    const nearest=[...measured].sort((x,y)=>Math.abs(Math.log(x.frequencyHz/f))-Math.abs(Math.log(y.frequencyHz/f)))[0];
    if(nearest.source==='explicit-too-loud-attenuate'&&Math.abs(Math.log2(nearest.frequencyHz/f))<=0.5){
@@ -110,7 +113,7 @@ export function mapHear3EqToBands({rows,eqFrequencies,limits}={}){
    if(source==='interpolated'&&Math.abs(gain)<1)gain=0;
    gain=half(Math.max(-limits.cutDb,Math.min(limits.boostDb,gain)));
    if(Object.is(gain,-0))gain=0;
-   return Object.freeze({channel,bandId:'eq-'+f,frequencyHz:f,gainDb:gain,source,confidence,
+   return Object.freeze({channel,bandId:'eq-'+f,frequencyHz:f,gainDb:gain,source,confidence,marginDb:margin,
     deviationDb:null,referenceExtrapolated:f>12500,measuredFromHz:Object.freeze(from)});
   });
  }));

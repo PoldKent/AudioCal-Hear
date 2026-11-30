@@ -441,17 +441,28 @@ export function mountHearFocus({doc=document,env=window}={}){
    up:review.rows.filter(r=>r.gainDb>0).length,
    down:review.rows.filter(r=>r.gainDb<0).length,
    flat:review.rows.filter(r=>r.gainDb===0).length,
-  }));
+  })+marginNote());
   renderLevelAdvice();
   renderPreview();
+ }
+ // Typical margin of the recommended values (median over the bands).
+ function marginNote(){
+  const m=review.rows.map(r=>r.marginDb).filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!m.length)return '';
+  const typical=m[m.length>>1];
+  return ' '+msg('marginNote',{m:typical.toLocaleString(doc.documentElement.lang||undefined)});
  }
  function renderLevelAdvice(){
   const node=element('eq-level-advice');
   const c=levelCoverage;
-  if(!c?.advice){node.hidden=true;output('eq-level-advice','');return;}
-  output('eq-level-advice',c.advice==='volume-too-high'
+  const parts=[];
+  if(c?.advice)parts.push(c.advice==='volume-too-high'
    ?msg('floorAdvice',{n:c.floorHeard.length,total:c.total,min:c.minDbfs})
    :msg('ceilingAdvice',{n:c.ceilingMissed.length,total:c.total}));
+  // Silent control trials answered "heard": the result is less reliable.
+  if(c?.falseYes)parts.push(msg('falseYesAdvice',{n:c.falseYes.falseYes,m:c.falseYes.catchTrials}));
+  if(!parts.length){node.hidden=true;output('eq-level-advice','');return;}
+  output('eq-level-advice',parts.join(' '));
   node.hidden=false;
  }
  const previewMsg=(key,values={})=>{
@@ -542,6 +553,11 @@ export function mountHearFocus({doc=document,env=window}={}){
    ceilingMissed:ceilingBoosts.map(r=>r.frequencyHz),
    advice:floorHeard.length>=2&&draft.reliableBands<draft.rows.length/2?'volume-too-high':
     ceilingBoosts.length>=2?'not-heard-at-ceiling':null,
+   falseYes:(()=>{
+    const all=ears.map(e=>e.examSnapshot.catchSummary).filter(Boolean);
+    const total={catchTrials:all.reduce((a,c)=>a+c.catchTrials,0),falseYes:all.reduce((a,c)=>a+c.falseYes,0)};
+    return total.falseYes>=2||(total.catchTrials>=3&&total.falseYes/total.catchTrials>0.3)?total:null;
+   })(),
    minDbfs:session.authorizedDigitalRangeDbfs.minDbfs});
   applyEqLayout();
   go('result');return true;
@@ -1251,8 +1267,9 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('guide-gain',formatHearFocusGain(step.gainDb));
   element('guide-gain').dataset.direction=step.gainDb>0?'up':step.gainDb<0?'down':'neutral';
   output('guide-action',guideMsg(step.gainDb>0?'up':step.gainDb<0?'down':'flat',{g:formatHearFocusGain(step.gainDb)}));
-  output('guide-reason',step.source==='average-of-both-ears'?guideMsg('average'):
-   step.source&&step.source!=='saved'?eqReason(step):'');
+  const reason=step.source==='average-of-both-ears'?guideMsg('average'):
+   step.source&&step.source!=='saved'?eqReason(step):'';
+  output('guide-reason',reason+(Number.isFinite(step.marginDb)?' · '+msg('marginShort',{m:step.marginDb.toLocaleString(doc.documentElement.lang||undefined)}):''));
   const range=Math.max(originalReview?.limits?.boostDb??12,originalReview?.limits?.cutDb??12);
   element('guide-thumb').style.top=(50-Math.max(-1,Math.min(1,step.gainDb/range))*45)+'%';
   element('guide-progress').max=guideSteps.length;element('guide-progress').value=guideIndex+1;
