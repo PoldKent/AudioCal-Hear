@@ -140,6 +140,19 @@ export function auditHear3Repository({root=DEFAULT_ROOT}={}){
   }catch{fail('Headphone model data is not valid JSON');}
   if(!/CC BY-SA 4\.0/.test(text(root,'data/LICENSE-OPRA.md')))fail('OPRA licence notice is incomplete');
  }
+ // Licensed measurements: every model must be listed with its permission.
+ if(!found('data/licensed-headphones-v1.json')||!found('data/LICENSE-MEASUREMENTS.md'))
+  fail('Licensed headphone data or its permission notice is missing');
+ else{
+  try{
+   const db=JSON.parse(text(root,'data/licensed-headphones-v1.json'));
+   const notice=text(root,'data/LICENSE-MEASUREMENTS.md');
+   if(db.format!=='hear3-licensed-headphones-v1'||!Array.isArray(db.models))fail('Licensed headphone data has an unexpected format');
+   for(const m of db.models??[])
+    if(!m.url||!notice.includes(m.url)||!new RegExp('\\| '+(m.brand+' '+m.name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' \\|.*Granted').test(notice))
+     fail('Licensed model without a recorded permission: '+m.brand+' '+m.name);
+  }catch{fail('Licensed headphone data is not valid JSON');}
+ }
  // The offline copy was retired: the worker may only clean up after itself.
  const worker=text(root,'hear3-offline-sw.js');
  if(/addEventListener\(\s*['"]fetch['"]/.test(worker)||!/registration\.unregister\(\)/.test(worker))

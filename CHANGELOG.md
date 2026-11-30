@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — Logitech H390 from a SoundGuys measurement · 2026-11-30
+
+- The model search now includes the **Logitech H390** (also “ClearChat Comfort”), which OPRA lacks. Its factory correction comes from the **SoundGuys** measurement (B&K 5128), used with their permission; the list and the result say so.
+- Only the derived correction curve is published, not the original measurement. The correction lifts the bass (the H390 rolls off below 100 Hz) and the treble, at most +6 dB.
+- Details and permissions in `data/LICENSE-MEASUREMENTS.md`. The repository audit fails if a model is added without its recorded permission.
+
 ## Hear 3 — measuring speakers and car with the microphone (precision plan, delivery 6) · 2026-11-29
 
 - With “Speakers” or “Car”, **“Measure your speakers with the microphone”** (optional): placed where you listen, the device plays warble tones from 63 Hz to 5 kHz for about 12 seconds while its microphone listens. Nothing is recorded or sent.
