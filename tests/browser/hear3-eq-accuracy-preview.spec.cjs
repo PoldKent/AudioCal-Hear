@@ -251,6 +251,7 @@ test('a headphone model from OPRA adds its factory correction, credited and opti
  await expect(page.getByTestId('focus-model-option').first()).toContainText('oratory1990');
  await page.getByTestId('focus-model-option').first().click();
  await expect(page.getByTestId('focus-model-selected')).toHaveText('Anker Soundcore Liberty 2 Pro');
+ await expect(page.getByTestId('focus-model-source')).toBeHidden();
  expect(downloads).toBe(1);
  // Speakers have no model picker.
  await page.getByTestId('focus-category').selectOption('speaker');
@@ -286,15 +287,20 @@ test('the Logitech H390 comes from a licensed SoundGuys measurement and is credi
  await page.getByTestId('focus-model-option').first().click();
  await expect(page.getByTestId('focus-model-selected')).toHaveText('Logitech H390');
  expect(licensed).toBe(1);
+ // Permission terms: link to the original article, no claim of endorsement.
+ await expect(page.getByTestId('focus-model-source')).toHaveAttribute('href','https://www.soundguys.com/product/logitech-h390/');
+ await expect(page.getByTestId('focus-model-source')).toContainText('no ha revisado ni avala');
  await runListener(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)});
  await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
  await expect(page.locator('#factory-text')).toContainText('medición de SoundGuys, usada con su permiso');
+ await expect(page.getByTestId('focus-factory-source')).toHaveAttribute('href','https://www.soundguys.com/product/logitech-h390/');
  const gains=await page.locator('#eq-graph .eq-graph-gain').allInnerTexts();
  expect(gains.some(t=>t!=='0 dB')).toBe(true);
  // Remembered with its curve after a reload.
  await page.reload();
  await page.getByTestId('focus-begin').click();
  await expect(page.getByTestId('focus-model-selected')).toHaveText('Logitech H390');
+ await expect(page.getByTestId('focus-model-source')).toHaveAttribute('href','https://www.soundguys.com/product/logitech-h390/');
 });
 
 test('a hearing baseline saved with known headphones estimates unlisted ones',async({page})=>{

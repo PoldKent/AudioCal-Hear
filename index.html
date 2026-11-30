@@ -47,12 +47,13 @@
      <input id="model-search" type="search" autocomplete="off" maxlength="60" placeholder="Ej.: Soundcore Liberty 2 Pro" data-hear-i18n-placeholder="focus.model.placeholder" data-testid="focus-model-search" aria-describedby="model-help">
      <ul id="model-results" class="model-results" hidden data-testid="focus-model-results"></ul>
      <p id="model-selected" class="model-selected" hidden><span id="model-selected-name" data-testid="focus-model-selected"></span> <button id="model-clear" type="button" class="quiet-link" data-hear-i18n="focus.model.clear">Quitar</button></p>
+     <p class="tiny model-source" hidden id="model-source-note"><a id="model-source" target="_blank" rel="noopener" data-testid="focus-model-source"></a></p>
      <p id="model-status" class="tiny" role="status" aria-live="polite"></p>
      <div id="baseline-box" class="baseline-box" hidden data-testid="focus-baseline">
       <label class="noise-watch"><input id="baseline-use" type="checkbox" checked data-testid="focus-baseline-use"> <span id="baseline-note"></span></label>
       <button id="baseline-remove" type="button" class="quiet-link" data-hear-i18n="focus.baseline.remove">Borrar mi audición base</button>
      </div>
-     <p id="model-help" class="tiny model-credit"><a href="https://github.com/opra-project/OPRA" target="_blank" rel="noopener"><img src="./assets/opra-logo.png" alt="OPRA" width="48" height="19"></a> <span data-hear-i18n="focus.model.credit">Si tu modelo está en la lista, la app separa el sonido de fábrica de tu audición. Datos de OPRA, directorio abierto de perfiles de auriculares (CC BY-SA 4.0).</span> <span data-hear-i18n="focus.model.creditLicensed">Algunos modelos que OPRA no tiene (como el Logitech H390) usan mediciones de SoundGuys, con su permiso.</span></p>
+     <p id="model-help" class="tiny model-credit"><a href="https://github.com/opra-project/OPRA" target="_blank" rel="noopener"><img src="./assets/opra-logo.png" alt="OPRA" width="48" height="19"></a> <span><span data-hear-i18n="focus.model.credit">Si tu modelo está en la lista, la app separa el sonido de fábrica de tu audición. Datos de OPRA, directorio abierto de perfiles de auriculares (CC BY-SA 4.0).</span> <span data-hear-i18n="focus.model.creditLicensed">Algunos modelos que OPRA no tiene (como el Logitech H390) usan mediciones de SoundGuys, con su permiso.</span></span></p>
     </div>
     <label for="test-mode" data-hear-i18n="focus.mode.label">Precisión de la prueba</label>
     <select id="test-mode" data-testid="focus-test-mode"><option value="quick" selected data-hear-i18n="focus.mode.quick">Rápida</option><option value="precise" data-hear-i18n="focus.mode.precise">Precisa (más frecuencias y tonos)</option></select>
@@ -187,6 +188,7 @@
     <select id="result-bands" data-testid="focus-result-bands"></select>
     <p id="result-layout-note" class="tiny"></p>
     <label id="factory-label" class="noise-watch" hidden><input id="factory-toggle" type="checkbox" checked data-testid="focus-factory-toggle"> <span id="factory-text"></span></label>
+    <p class="tiny model-source" hidden id="factory-source-note"><a id="factory-source" target="_blank" rel="noopener" data-testid="focus-factory-source"></a></p>
     <button id="baseline-save" type="button" class="small-action" hidden data-testid="focus-baseline-save" data-hear-i18n="focus.baseline.save">Guardar como mi audición base</button>
     <p id="baseline-status" class="tiny" role="status" aria-live="polite"></p>
    </div>

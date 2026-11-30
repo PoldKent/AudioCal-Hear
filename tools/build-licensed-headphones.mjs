@@ -23,7 +23,7 @@ import path from 'node:path';
 const SOURCES={
  'soundguys-logitech-h390.csv':{brand:'Logitech',name:'H390',aliases:['ClearChat Comfort','USB Headset H390'],
   subtype:'on_ear',creator:'SoundGuys',rig:'B&K 5128',
-  url:'https://www.soundguys.com/logitech-h390-review-86372'},
+  url:'https://www.soundguys.com/product/logitech-h390/'},
 };
 const POINTS=[40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000];
 const LIMITS={boostDb:6,cutDb:10,lowHz:50,highHz:12500};
