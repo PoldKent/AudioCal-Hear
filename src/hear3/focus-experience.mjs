@@ -14,6 +14,8 @@ import {planHear3EqGuide} from './eq-apply-guide.mjs';
 import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
 import {loadHear3HeadphoneModels,searchHear3HeadphoneModels,createHear3ModelCorrection,
  addHear3FactoryCorrection} from './headphone-models.mjs';
+import {playHear3MeasurementSignal,listenHear3MeasurementSignal,analyzeHear3AcousticResponse}
+ from './acoustic-response.mjs';
 import {createHear3HearingBaseline,loadHear3HearingBaseline,saveHear3HearingBaseline,
  removeHear3HearingBaseline,estimateHear3DeviceCorrection} from './hearing-baseline.mjs';
 import {planHear3TestFrequencies,mapHear3EqToBands,estimateHear3TestMinutes,HEAR3_TEST_MODES,
@@ -98,6 +100,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  const allowedBandPresets=new Set(['4','5','android-5','7','10','15','31','custom']);
  let chosenModel=null;
  let hearingBaseline=loadHear3HearingBaseline(env.localStorage);
+ let acousticCorrection=null;
  function restoreEquipment(){
   try{
    const saved=JSON.parse(env.localStorage?.getItem(eqEquipmentKey)||'null');
@@ -540,6 +543,9 @@ export function mountHearFocus({doc=document,env=window}={}){
   resultCorrection=model?createHear3ModelCorrection(model):null;
   // Headphones not in the list: estimate their sound from the listener's
   // saved hearing baseline (measured earlier through known headphones).
+  // Speakers or car measured with the microphone: their sound is separated
+  // from hearing exactly like a headphone's factory sound.
+  if((category==='speaker'||category==='car')&&acousticCorrection)resultCorrection=acousticCorrection;
   if(!model&&category==='headphones'&&hearingBaseline&&element('baseline-use').checked){
    const plain=calculateHear3ReferenceEq({ears,deviceCategory:category});
    resultCorrection=estimateHear3DeviceCorrection({draft:plain,baseline:hearingBaseline});
@@ -585,7 +591,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('result-layout-note',modeMsg('layoutNote',{n:new Set(measuredDraft.rows.map(r=>r.frequencyHz)).size,
    b:new Set(originalReview.rows.map(r=>r.frequencyHz)).size}));
   element('factory-label').hidden=!resultCorrection;
-  if(resultCorrection)output('factory-text',resultCorrection.estimated
+  if(resultCorrection)output('factory-text',resultCorrection.model.fullName==='acoustic'
+   ?acousticMsg('factory'):resultCorrection.estimated
    ?baselineMsg('estimated',{date:formatDate(resultCorrection.model.createdAt),model:resultCorrection.model.fullName})
    :modelMsg('factory',{model:resultCorrection.model.fullName,creator:resultCorrection.model.creator}));
   element('baseline-save').hidden=!(resultCorrection&&!resultCorrection.estimated);
@@ -1048,8 +1055,42 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!env.confirm(baselineMsg('removeConfirm')))return;
   removeHear3HearingBaseline(env.localStorage);hearingBaseline=null;renderBaseline();
  }
+ const acousticMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.acoustic.'+key,uiLang())??key);
+ function renderAcoustic(){
+  const room=['speaker','car'].includes(element('category').value);
+  element('acoustic-check').hidden=!room;
+  element('acoustic-clear').hidden=!acousticCorrection;
+ }
+ async function measureAcoustic(){
+  const button=element('acoustic-measure'),bar=element('acoustic-progress');
+  button.disabled=true;bar.hidden=false;bar.value=0;
+  output('acoustic-result',acousticMsg('measuring'));
+  let listener=null;
+  try{
+   listener=await listenHear3MeasurementSignal({env});
+   await new Promise(r=>env.setTimeout(r,600));          // background first
+   const player=playHear3MeasurementSignal({env,onStep:p=>{bar.value=p;}});
+   await player.done;
+   await new Promise(r=>env.setTimeout(r,400));
+   const analysis=analyzeHear3AcousticResponse(listener.stop());listener=null;
+   if(!analysis.ok){acousticCorrection=null;output('acoustic-result',acousticMsg('lowSignal'));}
+   else{
+    acousticCorrection=analysis;
+    const peak=[...analysis.points].sort((a,b)=>b.db-a.db)[0];
+    output('acoustic-result',acousticMsg(peak.db>=3?'donePeak':'doneFlat',{hz:compactHz(peak.frequencyHz),db:Math.round(peak.db)})+
+     (analysis.reliable?'':' '+noiseMsg('orientation')));
+   }
+  }catch(error){
+   acousticCorrection=null;
+   output('acoustic-result',error?.name==='NotAllowedError'?noiseMsg('denied'):noiseMsg('unavailable'));
+  }finally{
+   try{listener?.stop();}catch{}
+   button.disabled=false;bar.hidden=true;renderAcoustic();
+  }
+ }
  function renderModelPicker(){
-  renderBaseline();
+  renderBaseline();renderAcoustic();
   const headphones=element('category').value==='headphones';
   element('model-picker').hidden=!headphones;
   element('model-selected').hidden=!chosenModel;
@@ -1509,6 +1550,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('noise-measure',measureNoise);
  listen('model-clear',()=>chooseModel(null));
  listen('baseline-save',saveBaseline);
+ listen('acoustic-measure',measureAcoustic);
+ listen('acoustic-clear',()=>{acousticCorrection=null;output('acoustic-result','');renderAcoustic();});
  listen('baseline-remove',removeBaseline);
  element('model-search').addEventListener('input',()=>{
   env.clearTimeout(modelQueryTimer);modelQueryTimer=env.setTimeout(()=>void run(searchModels),200);
