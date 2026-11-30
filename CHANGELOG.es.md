@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — Logitech H390 con medición de SoundGuys · 2026-11-30
+
+- El buscador de modelos ahora incluye el **Logitech H390** (también «ClearChat Comfort»), que OPRA no tiene. Su corrección de fábrica sale de la medición de **SoundGuys** (B&K 5128), usada con su permiso; el resultado y la lista lo indican.
+- Solo se publica la curva de corrección derivada, no la medición original. La corrección sube los graves (el H390 cae por debajo de 100 Hz) y los agudos, con un máximo de +6 dB.
+- Detalles y permisos en `data/LICENSE-MEASUREMENTS.md`. La auditoría del repositorio falla si se agrega un modelo sin su permiso registrado.
+
 ## Hear 3 — medición de parlantes y auto con el micrófono (entrega 6 del plan de precisión) · 2026-11-29
 
 - Con «Parlantes» o «Automóvil», **«Medir tus parlantes con el micrófono»** (opcional): el dispositivo, en el lugar donde escuchas, reproduce tonos ondulados de 63 Hz a 5 kHz durante unos 12 segundos mientras su micrófono los escucha. No se graba ni se envía nada.

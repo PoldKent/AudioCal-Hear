@@ -7,6 +7,7 @@ import {calculateHear3ReferenceEq,hear3NormalThresholdDb} from '../src/hear3/ref
 
 const raw=JSON.parse(readFileSync(new URL('../data/opra-headphones-v1.json',import.meta.url),'utf8'));
 const db=parseHear3HeadphoneModels(raw);
+const licensedRaw=JSON.parse(readFileSync(new URL('../data/licensed-headphones-v1.json',import.meta.url),'utf8'));
 
 test('the OPRA-derived list is licensed, attributed and searchable',()=>{
  assert.equal(db.source.license,'CC BY-SA 4.0');
@@ -60,10 +61,40 @@ test('a known headphone is not counted twice: normal hearing gets only its facto
  assert.ok(rows.every(r=>typeof r.factoryDb==='number'));
 });
 
-test('the list is downloaded once and only on demand',async()=>{
- let calls=0;
- const fetchImpl=async()=>{calls++;return {ok:true,json:async()=>raw};};
+test('the lists are downloaded once and only on demand',async()=>{
+ const urls=[];
+ const fetchImpl=async url=>{urls.push(url);return {ok:true,json:async()=>url.includes('licensed')?licensedRaw:raw};};
  const a=await loadHear3HeadphoneModels({fetchImpl});
  const b=await loadHear3HeadphoneModels({fetchImpl});
- assert.equal(a,b);assert.ok(calls<=1);
+ assert.equal(a,b);assert.ok(urls.length<=2);
+ assert.ok(urls.every(u=>/\/data\/(opra|licensed)-headphones-v1\.json$/.test(u)));
+});
+
+test('licensed measurements add the Logitech H390 with a recorded permission',()=>{
+ const merged=parseHear3HeadphoneModels(raw,licensedRaw);
+ assert.equal(merged.models.length,db.models.length+licensedRaw.models.length);
+ for(const query of ['logitech h390','h390','clearchat comfort']){
+  const hit=searchHear3HeadphoneModels(merged,query)[0];
+  assert.equal(hit?.fullName,'Logitech H390',query);
+ }
+ const h390=searchHear3HeadphoneModels(merged,'h390')[0];
+ assert.equal(h390.creator,'SoundGuys');assert.equal(h390.licensed,true);assert.equal(h390.subtype,'on_ear');
+ const notice=readFileSync(new URL('../data/LICENSE-MEASUREMENTS.md',import.meta.url),'utf8');
+ assert.ok(notice.includes(h390.sourceUrl)&&/Logitech H390.*Granted/.test(notice));
+ // The H390 rolls off below 100 Hz and is quiet in the treble: the correction lifts both, within the limits.
+ const c=createHear3ModelCorrection(h390);
+ assert.equal(c.model.licensed,true);
+ assert.ok(c.atDb(60)>3&&c.atDb(5000)>3,'bass and treble lifted');
+ assert.ok([30,60,1000,5000,20000].every(f=>Math.abs(c.atDb(f))<=10));
+ assert.equal(hear3ModelCorrectionDb(h390,1000),0);
+ assert.equal(hear3ModelCorrectionDb(h390,20),hear3ModelCorrectionDb(h390,40),'held flat below the first point');
+ // Rows get a factory part exactly like OPRA models.
+ const rows=[125,1000,4000].map(f=>({frequencyHz:f,gainDb:0,channel:'joint'}));
+ assert.ok(addHear3FactoryCorrection({rows,correction:c,limits:{boostDb:6,cutDb:10}}).every(r=>typeof r.factoryDb==='number'));
+});
+
+test('a damaged licensed list is ignored instead of breaking the OPRA list',()=>{
+ for(const bad of [null,{format:'x'},{format:'hear3-licensed-headphones-v1',models:[{brand:'A',name:'B',creator:'C',curve:[[100,1],[50,2],[1000,0]]}]},
+  {format:'hear3-licensed-headphones-v1',models:[{brand:'A',name:'B',creator:'C',curve:[[100,99],[200,0],[300,0]]}]}])
+  assert.equal(parseHear3HeadphoneModels(raw,bad).models.length,db.models.length);
 });

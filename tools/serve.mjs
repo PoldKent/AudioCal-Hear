@@ -26,6 +26,7 @@ for (const name of fs.readdirSync(path.join(ROOT, 'src/hear3'))) {
 }
 allowedFiles.set('/assets/opra-logo.png', 'assets/opra-logo.png');
 allowedFiles.set('/data/opra-headphones-v1.json', 'data/opra-headphones-v1.json');
+allowedFiles.set('/data/licensed-headphones-v1.json', 'data/licensed-headphones-v1.json');
 for (const name of fs.readdirSync(path.join(ROOT, 'tests/fixtures'))) {
   if (/^hear3-[a-z0-9-]+\.html$/.test(name)) allowedFiles.set('/tests/fixtures/' + name, 'tests/fixtures/' + name);
 }

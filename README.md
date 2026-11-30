@@ -39,7 +39,7 @@ Your saved EQs stay only in this browser. The app does not encrypt them. GitHub 
 
 ## Data credits
 
-The optional headphone model list is derived from [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0), which includes AutoEQ data (MIT) and profiles by oratory1990 and other measurement authors. Details in [data/LICENSE-OPRA.md](data/LICENSE-OPRA.md).
+The optional headphone model list is derived from [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0), which includes AutoEQ data (MIT) and profiles by oratory1990 and other measurement authors. Details in [data/LICENSE-OPRA.md](data/LICENSE-OPRA.md). Some models OPRA lacks use measurements from their authors with permission (e.g. SoundGuys for the Logitech H390); see [data/LICENSE-MEASUREMENTS.md](data/LICENSE-MEASUREMENTS.md).
 
 ## Development
 

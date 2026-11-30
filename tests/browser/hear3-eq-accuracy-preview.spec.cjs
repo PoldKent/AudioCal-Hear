@@ -252,6 +252,32 @@ test('a headphone model from OPRA adds its factory correction, credited and opti
  await expect(page.getByTestId('focus-model-selected')).toHaveText('Anker Soundcore Liberty 2 Pro');
 });
 
+test('the Logitech H390 comes from a licensed SoundGuys measurement and is credited as such',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ let licensed=0;
+ page.on('request',r=>{if(r.url().includes('licensed-headphones-v1.json'))licensed++;});
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ expect(licensed).toBe(0);
+ await expect(page.locator('#model-help')).toContainText('SoundGuys');
+ await page.getByTestId('focus-model-search').fill('h390');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText('Logitech H390');
+ await expect(page.getByTestId('focus-model-option').first()).toContainText('SoundGuys (medición con permiso)');
+ await page.getByTestId('focus-model-option').first().click();
+ await expect(page.getByTestId('focus-model-selected')).toHaveText('Logitech H390');
+ expect(licensed).toBe(1);
+ await runListener(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)});
+ await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
+ await expect(page.locator('#factory-text')).toContainText('medición de SoundGuys, usada con su permiso');
+ const gains=await page.locator('#eq-graph .eq-graph-gain').allInnerTexts();
+ expect(gains.some(t=>t!=='0 dB')).toBe(true);
+ // Remembered with its curve after a reload.
+ await page.reload();
+ await page.getByTestId('focus-begin').click();
+ await expect(page.getByTestId('focus-model-selected')).toHaveText('Logitech H390');
+});
+
 test('a hearing baseline saved with known headphones estimates unlisted ones',async({page})=>{
  test.setTimeout(300000);
  await fakeAudio(page);

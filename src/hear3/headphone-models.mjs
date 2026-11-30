@@ -6,23 +6,48 @@
  * authors. Each model carries one parametric "factory correction" preset
  * that brings the headphone toward a neutral target curve. The file is only
  * downloaded when the user searches for a model.
+ *
+ * A second, small list (data/licensed-headphones-v1.json) adds models that
+ * OPRA lacks, from measurements their authors allowed us to use (see
+ * data/LICENSE-MEASUREMENTS.md). Those carry a correction CURVE (Hz, dB)
+ * instead of parametric filters.
  */
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 export const HEAR3_HEADPHONE_DB_URL='./data/opra-headphones-v1.json';
+export const HEAR3_LICENSED_DB_URL='./data/licensed-headphones-v1.json';
 export const HEAR3_OPRA_URL='https://github.com/opra-project/OPRA';
 const SAMPLE_RATE=48000;
 
 let cache=null;
-export async function loadHear3HeadphoneModels({fetchImpl=globalThis.fetch,url=HEAR3_HEADPHONE_DB_URL}={}){
+export async function loadHear3HeadphoneModels({fetchImpl=globalThis.fetch,url=HEAR3_HEADPHONE_DB_URL,
+ licensedUrl=HEAR3_LICENSED_DB_URL}={}){
  if(cache)return cache;
  check(typeof fetchImpl==='function','No se puede descargar la lista de modelos.');
- const response=await fetchImpl(url);
+ const [response,licensed]=await Promise.all([fetchImpl(url),
+  licensedUrl?Promise.resolve(fetchImpl(licensedUrl)).then(r=>r?.ok?r.json():null).catch(()=>null):null]);
  check(response?.ok,'No se pudo descargar la lista de modelos.');
- cache=parseHear3HeadphoneModels(await response.json());
+ cache=parseHear3HeadphoneModels(await response.json(),licensed);
  return cache;
 }
-export function parseHear3HeadphoneModels(raw){
+const validCurve=c=>Array.isArray(c)&&c.length>=3&&c.length<=64&&c.every((p,i)=>Array.isArray(p)&&p.length===2&&
+ finite(p[0])&&finite(p[1])&&p[0]>10&&p[0]<24000&&Math.abs(p[1])<=30&&(i===0||p[0]>c[i-1][0]));
+export const isHear3ModelCurve=validCurve;
+/** Extra models (licensed measurements). Invalid entries are skipped. */
+export function parseHear3LicensedModels(raw,firstId=0){
+ if(raw?.format!=='hear3-licensed-headphones-v1'||!Array.isArray(raw.models))return [];
+ return raw.models.filter(m=>typeof m?.brand==='string'&&typeof m.name==='string'&&typeof m.creator==='string'&&validCurve(m.curve))
+  .map((m,i)=>{
+   const fullName=(m.brand+' '+m.name).trim();
+   const aliases=Array.isArray(m.aliases)?m.aliases.filter(a=>typeof a==='string'):[];
+   return Object.freeze({id:firstId+i,brand:m.brand,name:m.name,fullName,
+    subtype:['in_ear','over_the_ear','on_ear','earbuds'].includes(m.subtype)?m.subtype:'over_the_ear',
+    creator:m.creator,licensed:true,sourceUrl:typeof m.url==='string'&&/^https:\/\//.test(m.url)?m.url:'',
+    filters:Object.freeze([]),curve:Object.freeze(m.curve.map(p=>Object.freeze([p[0],p[1]]))),
+    search:normalize([m.brand,m.name,...aliases.map(a=>m.brand+' '+a)].join(' '))});
+  });
+}
+export function parseHear3HeadphoneModels(raw,licensedRaw=null){
  check(raw?.format==='hear3-headphone-models-v1'&&Array.isArray(raw.vendors)&&Array.isArray(raw.models),
   'Lista de modelos inválida.');
  const models=raw.models.map(([v,name,sub,creator,flat],i)=>{
@@ -33,7 +58,8 @@ export function parseHear3HeadphoneModels(raw){
    subtype:raw.subtypes[sub]??'over_the_ear',creator:String(creator),filters:Object.freeze(filters),
    search:normalize(brand+' '+name)});
  });
- return Object.freeze({source:Object.freeze({...raw.source}),models:Object.freeze(models)});
+ const extra=parseHear3LicensedModels(licensedRaw,models.length);
+ return Object.freeze({source:Object.freeze({...raw.source}),models:Object.freeze([...extra,...models])});
 }
 const normalize=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
@@ -67,10 +93,19 @@ function biquadDb({type,frequencyHz:f0,gainDb,q},f){
  const nr=b0+b1*c1+b2*c2,ni=-(b1*s1+b2*s2),dr=a0+a1*c1+a2*c2,di=-(a1*s1+a2*s2);
  return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di));
 }
+// Log-frequency interpolation, held flat beyond the first and last points.
+function curveDb(curve,f){
+ if(f<=curve[0][0])return curve[0][1];
+ if(f>=curve.at(-1)[0])return curve.at(-1)[1];
+ const i=curve.findIndex(p=>p[0]>=f);
+ const [f0,v0]=curve[i-1],[f1,v1]=curve[i];
+ return v0+(v1-v0)*Math.log(f/f0)/Math.log(f1/f0);
+}
 /** Factory correction (dB) of a model at one frequency (before centring). */
 export function hear3ModelCorrectionDb(model,frequencyHz){
- check(model&&Array.isArray(model.filters),'Modelo inválido.');
+ check(model&&(Array.isArray(model.filters)||validCurve(model.curve)),'Modelo inválido.');
  check(finite(frequencyHz)&&frequencyHz>0&&frequencyHz<SAMPLE_RATE/2,'Frecuencia inválida.');
+ if(validCurve(model.curve))return curveDb(model.curve,frequencyHz);
  return model.filters.reduce((sum,filter)=>sum+biquadDb(filter,frequencyHz),0);
 }
 /**
@@ -84,7 +119,7 @@ export function createHear3ModelCorrection(model){
   return v[3];
  })();
  return Object.freeze({
-  model:Object.freeze({fullName:model.fullName,creator:model.creator}),
+  model:Object.freeze({fullName:model.fullName,creator:model.creator,licensed:Boolean(model.curve)}),
   atDb:f=>hear3ModelCorrectionDb(model,f)-centre,
   bandDb(f,widthOctaves=1){
    const w=Math.max(0.1,Math.min(2,widthOctaves));
