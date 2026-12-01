@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 
 test('device types and languages are icon/flag pickers that drive the real selects',async({page})=>{
  await page.goto('/');

@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 const HOME='/';
 async function technicalOptions(page){
  await page.locator('#ajustes').evaluate(el=>el.open=true);

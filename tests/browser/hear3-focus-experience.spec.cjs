@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 
 // Browser Web Audio simulation verifies state and consent, not real hearing,
 // device volume, acoustic safety or headphone channel routing.
@@ -203,7 +203,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  await fakeAudio(page,{holdSweep:true});
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
- await expect(page.locator('#ready h1')).toBeFocused();
+ await expect(page.locator('#ready .ready-step h1').first()).toBeFocused();
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
  await expect(page.getByTestId('focus-sweep')).toBeVisible();
@@ -230,7 +230,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
  page.once('dialog',d=>d.accept());
  await page.getByTestId('focus-review-result').click();
  await expect(page.getByTestId('focus-ready')).toBeVisible();
- await expect(page.locator('#ready h1')).toBeFocused();
+ await expect(page.locator('#ready .ready-step h1').first()).toBeFocused();
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(answered+1);
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();

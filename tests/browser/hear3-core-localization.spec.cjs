@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 
 test.describe('Browser-language autodetection',()=>{
  test.use({locale:'en-US'});

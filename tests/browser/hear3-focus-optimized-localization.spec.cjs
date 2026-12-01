@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 test.use({locale:'en-US'});
 
 test('localized equipment and safe volume warning do not start audio',async({page})=>{

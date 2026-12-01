@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 
 // Simulated Web Audio: verifies logic and consent, not real hearing or SPL.
 async function fakeAudio(page){

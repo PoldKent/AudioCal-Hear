@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 
 // Fake speakers + microphone: the microphone "hears" whichever measurement
 // tone is playing, with a +9 dB room boom around 100 Hz.
@@ -78,6 +78,7 @@ test('two devices: one listens and gives a code, the one connected to the car pl
  test.setTimeout(240000);
  // Listening device (at the seat).
  const listenerCtx=await browser.newContext();const seat=await listenerCtx.newPage();
+ await seat.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;});
  await fakeRoom(seat);
  await seat.goto('/');
  await seat.getByTestId('focus-begin').click();
@@ -100,6 +101,7 @@ test('two devices: one listens and gives a code, the one connected to the car pl
  await listenerCtx.close();
  // Playing device (connected to the car): plays without opening the microphone, then types the code.
  const page=await browser.newPage();
+ await page.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;});
  await fakeRoom(page);
  await page.goto('/');
  await page.getByTestId('focus-begin').click();

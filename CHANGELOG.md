@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-01 — Preparación paso a paso, menos texto y aviso de cambio de frecuencia
+
+- La preparación ya no es una pantalla larga: un paso por pantalla (equipo, ecualizador, modelo de auriculares, tipo de prueba, lugar y volumen) con «Atrás» y «Siguiente». El modelo solo aparece con auriculares. Para mejorar un resultado solo se muestran «prueba» y «volumen»; para el mapa o una prueba a medias, solo «volumen». Al detener una prueba se vuelve directo al paso del volumen.
+- Texto mínimo: cada pantalla tiene un título y una línea; las explicaciones largas quedan en «Más información» (o «Detalles» en el resultado).
+- Al pasar a otra frecuencia aparece una tarjeta breve «Nueva frecuencia · 4 kHz · Frecuencia 2 de 5». En «mantener apretado» el sonido se pausa durante la tarjeta.
+
 ## 2026-12-01 — Mejorar el resultado con cualquiera de las dos pruebas
 
 - «Mejorar este resultado» y «Probar de nuevo esas frecuencias» ahora usan el tipo de prueba elegido en la pantalla de confirmación: tonos (sí/no) o mantener apretado, sin importar con cuál se hizo la prueba original. Antes, un resultado de «mantener apretado» siempre se mejoraba manteniendo apretado.

@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 
 // Simulated Web Audio: verifies logic and consent, not real hearing or SPL.
 async function fakeAudio(page){
@@ -88,7 +88,8 @@ test('headphones are tested ear by ear and only the weaker band is boosted (Hear
  await fakeAudio(page);
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
- await expect(page.locator('#ear-plan-note')).toBeVisible();
+ // Now folded inside «Más información» on the test step.
+ await expect(page.locator('#ear-plan-note')).toContainText('primero el izquierdo');
  await runListener(page,{63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000)+14,12000:normal(12000)});
  await expect(page.getByTestId('focus-level-advice')).toBeHidden();
  const pans=await page.evaluate(()=>[...new Set(window.__pans)]);
