@@ -244,9 +244,17 @@ test('fine adjustment after each held frequency: hidden level, wheel/keys/button
    await page.getByTestId('focus-hold-fine-down').click();
    await page.getByTestId('focus-hold-fine-pad').focus();
    await page.keyboard.press('ArrowDown');
-   await page.getByTestId('focus-hold-fine-pad').hover();
-   await page.mouse.wheel(0,100);
+   // Wheel (dispatched: mobile WebKit has no mouse wheel in Playwright).
+   await page.getByTestId('focus-hold-fine-pad').dispatchEvent('wheel',{deltaY:100,bubbles:true,cancelable:true});
    await expect(page.getByTestId('focus-hold-fine-pad')).toHaveAttribute('aria-valuenow',String(Number(before)-3));
+   // Finger or mouse drag: 28 px down = 2 dB quieter (4 steps).
+   if(f===0){
+    const pad=page.getByTestId('focus-hold-fine-pad');
+    await pad.dispatchEvent('pointerdown',{pointerId:2,clientY:200,button:0,bubbles:true});
+    await pad.dispatchEvent('pointermove',{pointerId:2,clientY:228,bubbles:true});
+    await pad.dispatchEvent('pointerup',{pointerId:2,clientY:228,bubbles:true});
+    await expect(pad).toHaveAttribute('aria-valuenow',String(Number(before)-7));
+   }
    await page.getByTestId(f===1?'focus-hold-fine-skip':'focus-hold-fine-ok').click();
   }
  }
