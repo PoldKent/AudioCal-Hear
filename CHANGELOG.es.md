@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — rango más amplio y micrófono del propio celular · 2026-12-01
+
+- El nivel más bajo de la prueba baja de −80 a **−100 dBFS**. Así, las frecuencias que se oyen incluso a −80 (frecuente en agudos) reciben una estimación real en lugar de quedar «oído al mínimo». La prueba que estaba a medias con el rango anterior se reinicia con un aviso.
+- El cálculo del EQ usa la misma referencia de frecuencias vecinas que la prueba, así que una frecuencia que la prueba dio por resuelta ya no queda «sin resultado» en el EQ.
+- La app **recuerda el nivel inicial** que elegiste (por ejemplo −12). El nivel elevado sigue pidiendo su comprobación de comodidad.
+- **Micrófono**: para medir parlantes o el auto, la app elige el micrófono del propio celular o computadora en vez de uno Bluetooth (auto, auriculares), para que el audio no pase a «manos libres». Si hay varios, aparece «Micrófono» para elegir; si eliges uno Bluetooth, avisa. La elección se recuerda.
+- La medición con dos dispositivos queda como alternativa, solo si con un celular el sonido se corta.
+
 ## Hear 3 — banderas e íconos · 2026-11-30
 
 - **Idiomas con bandera**: España, EE. UU., Francia, Brasil, Italia, Alemania, China y Japón. Están dibujadas como imágenes, así que también se ven en Windows (donde los emojis de bandera no aparecen).

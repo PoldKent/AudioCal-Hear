@@ -76,7 +76,8 @@ test('too much physical volume is explained instead of a silent flat EQ',async({
  await fakeAudio(page);
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
- await runListener(page,{63:-70,250:-88,1000:-90,4000:-92,12000:-90});
+ // Heard even below the quietest level (-100 dBFS) almost everywhere.
+ await runListener(page,{63:-70,250:-108,1000:-110,4000:-112,12000:-110});
  await expect(page.getByTestId('focus-level-advice')).toBeVisible();
  await expect(page.getByTestId('focus-level-advice')).toContainText('8 de 10');
  await expect(page.getByTestId('focus-level-advice')).toContainText('Baja un poco el volumen');

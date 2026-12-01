@@ -37,6 +37,10 @@ async function fakeRoom(page){
  });
 }
 
+// A normal (ISO 226-shaped) listener: the result's hearing part stays flat,
+// so only the measured room/cabin correction changes the low bands.
+const ISO={63:37.5,250:11.4,1000:2.4,4000:-5.4,12000:12.6};
+const normalAt=hz=>-70+(ISO[hz]??0)-2.3;
 test('speakers can be measured with the microphone; a room peak is reduced in the result',async({page})=>{
  test.setTimeout(180000);
  await fakeRoom(page);
@@ -57,7 +61,8 @@ test('speakers can be measured with the microphone; a room peak is reduced in th
  for(let i=0;i<80&&!(await page.getByTestId('focus-result').isVisible());i++){
   await page.getByTestId('focus-tone-play').click();
   const level=Number((await page.getByTestId('focus-tone-level').innerText()).replace(/−/g,'-').match(/-?\d+/)[0]);
-  await page.getByTestId(level>=-66?'focus-tone-yes':'focus-tone-no').click();
+  const hz=Number((await page.locator('#tone-hz').innerText()).match(/\d+/)[0]);
+  await page.getByTestId(level>=normalAt(hz)?'focus-tone-yes':'focus-tone-no').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible();
  await expect(page.getByTestId('focus-factory-toggle')).toBeChecked();
@@ -115,11 +120,39 @@ test('two devices: one listens and gives a code, the one connected to the car pl
  for(let i=0;i<80&&!(await page.getByTestId('focus-result').isVisible());i++){
   await page.getByTestId('focus-tone-play').click();
   const level=Number((await page.getByTestId('focus-tone-level').innerText()).replace(/−/g,'-').match(/-?\d+/)[0]);
-  await page.getByTestId(level>=-66?'focus-tone-yes':'focus-tone-no').click();
+  const hz=Number((await page.locator('#tone-hz').innerText()).match(/\d+/)[0]);
+  await page.getByTestId(level>=normalAt(hz)?'focus-tone-yes':'focus-tone-no').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible();
  await expect(page.locator('#factory-text')).toContainText('micrófono');
  const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
  expect(gains[0]).toBeLessThan(0);                                       // boom reduced, measured by the other device
  await page.close();
+});
+
+test('the car measurement uses the phone’s own microphone, not the Bluetooth one',async({page})=>{
+ test.setTimeout(120000);
+ await fakeRoom(page);
+ await page.addInitScript(()=>{
+  const md=navigator.mediaDevices;const gum=md.getUserMedia.bind(md);
+  window.__gum=[];window.__permission=false;
+  md.getUserMedia=async c=>{window.__gum.push(JSON.stringify(c));window.__permission=true;return gum(c);};
+  md.enumerateDevices=async()=>[
+   {kind:'audioinput',deviceId:'default',label:window.__permission?'Default':''},
+   {kind:'audioinput',deviceId:'bt-car',label:window.__permission?'Bluetooth hands-free (Car)':''},
+   {kind:'audioinput',deviceId:'phone-mic',label:window.__permission?'Speakerphone':''}];
+ });
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-category-car').click();
+ await page.getByTestId('focus-acoustic-measure').click();
+ await expect(page.getByTestId('focus-acoustic-result')).toContainText('pico',{timeout:30000});
+ const calls=await page.evaluate(()=>window.__gum.map(c=>JSON.parse(c)));
+ expect(calls.at(-1).audio.deviceId).toEqual({exact:'phone-mic'});    // measured with the phone's microphone
+ await expect(page.getByTestId('focus-mic-choice')).toHaveValue('phone-mic');
+ await expect(page.locator('#mic-warning')).toBeHidden();
+ await page.getByTestId('focus-mic-choice').selectOption('bt-car');
+ await expect(page.locator('#mic-warning')).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('hear3:microphone:v1')).deviceId)).toBe('bt-car');
+ expect(await page.evaluate(()=>window.__micOpen)).toBe(0);
 });

@@ -13,6 +13,8 @@ import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mj
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
 import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
 import {HEAR3_ICONS,HEAR3_FLAGS,HEAR3_CATEGORY_ICONS,addHear3Icon,enhanceHear3SelectAsPicker} from './ui-icons.mjs';
+import {listHear3Microphones,pickHear3Microphone,loadHear3MicrophoneChoice,saveHear3MicrophoneChoice}
+ from './microphone-choice.mjs';
 import {addHear3RetestBand,summarizeHear3Retest,isHear3RetestBand} from './retest-control.mjs';
 import {loadHear3OwnModels,saveHear3OwnModel,removeHear3OwnModel,hear3OwnModelForSearch,
  cleanHear3OwnModelName,HEAR3_OWN_MODEL_SHARE} from './own-headphone-models.mjs';
@@ -34,7 +36,11 @@ import {createHear3EqEditHistory} from './eq-edit-history.mjs';
 import {createWebAudioToneAdapter} from './web-audio-adapter.mjs';
 
 export const HEAR_FOCUS_PROFILE_ID='hear3-integrated-pilot';
-export const HEAR_FOCUS_LIMITS=Object.freeze({minDbfs:-80,maxDbfs:-42});
+// Quietest digital level: -100 dBFS. Many listeners still hear high
+// frequencies at -80 dBFS (the old floor), which left those bands as
+// "heard at the minimum" instead of a real estimate.
+export const HEAR_FOCUS_FLOOR_DBFS=-100;
+export const HEAR_FOCUS_LIMITS=Object.freeze({minDbfs:HEAR_FOCUS_FLOOR_DBFS,maxDbfs:-42});
 // Bayesian threshold search with pulsed tones and silent catch trials.
 // In simulation (quick): ±3 dB per frequency, two tests differ by ≈4 dB (SD),
 // and almost no band is left without a result (the old bracket left ≈40 %).
@@ -44,7 +50,7 @@ export const HEAR_FOCUS_START_LEVELS=Object.freeze([-60,-54,-48,-12]);
 export const HEAR_FOCUS_REFERENCE_STEPS=Object.freeze([-60,-54,-48,-42,-36,-30,-24,-18,-12]);
 export function hearFocusLimitsForLevel(level){
  if(!HEAR_FOCUS_START_LEVELS.includes(level))throw Error('Invalid initial digital level');
- return level===-12?Object.freeze({minDbfs:-80,maxDbfs:-12}):HEAR_FOCUS_LIMITS;
+ return level===-12?Object.freeze({minDbfs:HEAR_FOCUS_FLOOR_DBFS,maxDbfs:-12}):HEAR_FOCUS_LIMITS;
 }
 const $=id=>document.getElementById(id);
 const VIEWS=['welcome','ready','sweep','tones','result','guide','saved'];
@@ -244,7 +250,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   try{
    const level=HEAR_FOCUS_REFERENCE_STEPS[referenceIndex];
    const started=await referenceAdapter.playTone({toneId:id,frequencyHz:1000,digitalLevelDbfs:level,
-    channel:'joint',durationSeconds:1,authorizedDigitalRangeDbfs:{minDbfs:-80,maxDbfs:level}});
+    channel:'joint',durationSeconds:1,authorizedDigitalRangeDbfs:{minDbfs:HEAR_FOCUS_FLOOR_DBFS,maxDbfs:level}});
    if(referenceActive===id&&!started.started){resetReference();renderReference();}
   }catch(e){resetReference();renderReference();throw e;}
  }
@@ -309,11 +315,19 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  // A test saved by an older measurement engine cannot be continued with the
  // new one (its answers were chosen differently): start it again cleanly.
+ // The chosen starting level is remembered (the elevated one still needs
+ // its comfort check every time).
+ const startLevelKey='hear3:start-level:v1';
+ const rememberedStartLevel=()=>{
+  try{const v=Number(env.localStorage?.getItem(startLevelKey));return HEAR_FOCUS_START_LEVELS.includes(v)?v:-60;}catch{return -60;}
+ };
  let retiredOldProgress=false;
  for(const old of [mainStore,rightStore]){
   try{
    const saved=old.load().checkpoint;
-   if(saved&&saved.progress?.options?.strategy!==HEAR_FOCUS_THRESHOLD_OPTIONS.strategy){
+   // Older engine, or older digital range (floor -80 dBFS): start again.
+   if(saved&&(saved.progress?.options?.strategy!==HEAR_FOCUS_THRESHOLD_OPTIONS.strategy||
+    saved.audioSession?.authorizedDigitalRangeDbfs?.minDbfs!==HEAR_FOCUS_FLOOR_DBFS)){
     old.clear({confirmed:true});retiredOldProgress=true;
    }
   }catch{/* unreadable progress is handled by the normal recovery checks */}
@@ -869,7 +883,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   initialLevel=checkpoint?.progress?.options?.initialDbfs??-60;
   referenceBlocked=initialLevel===-12&&Boolean(checkpoint?.loudToneReports?.length);
   element('start-level-options').hidden=pendingRecovery;
-  element('start-level').value='-60';
+  element('start-level').value=String(rememberedStartLevel());
   element('recovery-options').hidden=!pendingRecovery;
   element('recovery-options').open=false;
   element('volume-ok').checked=false;
@@ -905,7 +919,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   completedEars={};earMode='joint';setEar('joint');
   pendingRecovery=false;eq=null;review=null;eqHistory=null;originalReview=null;levelCoverage=null;
   stopPreview();
-  resetReference();referenceBlocked=false;initialLevel=-60;element('start-level').value='-60';element('start-level-options').hidden=false;
+  resetReference();referenceBlocked=false;initialLevel=-60;element('start-level').value=String(rememberedStartLevel());element('start-level-options').hidden=false;
   closeResult();
   sweepPlan=null;
   sweep.stop('reset');
@@ -975,6 +989,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   if(readCheckpoint())throw Error('Hay una prueba anterior. Continúala para no borrar tus respuestas.');
   const selectedLevel=Number(element('start-level').value);
+  try{env.localStorage?.setItem(startLevelKey,String(selectedLevel));}catch{}
   if(!HEAR_FOCUS_START_LEVELS.includes(selectedLevel))throw Error('Invalid initial digital level');
   initialLevel=selectedLevel;
   if(!checkElevatedReference())return;
@@ -1233,7 +1248,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('acoustic-result',acousticMsg('measuring'));
   let listener=null;
   try{
-   listener=await listenHear3MeasurementSignal({env});
+   listener=await listenHear3MeasurementSignal({env,deviceId:await microphoneForMeasurement()});
    await new Promise(r=>env.setTimeout(r,600));          // background first
    const player=playHear3MeasurementSignal({env,onStep:p=>{bar.value=p;}});
    await player.done;
@@ -1253,6 +1268,45 @@ export function mountHearFocus({doc=document,env=window}={}){
    try{listener?.stop();}catch{}
    button.disabled=false;bar.hidden=true;renderAcoustic();
   }
+ }
+ // ---- Which microphone: the device's own, not a Bluetooth one (car, headset) ----
+ const micMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.mic.'+key,uiLang())??key);
+ let micList=[];
+ function renderMicChoice(chosenId){
+  const select=element('mic-choice');
+  element('mic-row').hidden=micList.length<2;
+  const key=micList.map(m=>m.deviceId+m.label).join('|');
+  if(select.dataset.key!==key){
+   select.dataset.key=key;
+   select.replaceChildren(...micList.map((m,i)=>{
+    const o=doc.createElement('option');o.value=m.deviceId;
+    o.textContent=(m.label||micMsg('unnamed',{n:i+1}))+(m.kind==='bluetooth'?' · Bluetooth':'');
+    return o;
+   }));
+  }
+  if(chosenId)select.value=chosenId;
+  const chosen=micList.find(m=>m.deviceId===select.value);
+  element('mic-warning').hidden=chosen?.kind!=='bluetooth';
+ }
+ // Chooses (and remembers) the microphone before a measurement. Names are
+ // only visible after a first permission, so that first time the default
+ // microphone is opened briefly just to read the list.
+ async function microphoneForMeasurement(){
+  const media=env.navigator?.mediaDevices;
+  if(typeof media?.enumerateDevices!=='function')return null;
+  try{
+   micList=await listHear3Microphones(env);
+   if(micList.length&&!micList.some(m=>m.label)&&typeof media.getUserMedia==='function'){
+    const probe=await media.getUserMedia({audio:true});
+    for(const t of probe.getTracks?.()??[])t.stop();
+    micList=await listHear3Microphones(env);
+   }
+  }catch(error){if(error?.name==='NotAllowedError')throw error;return null;}
+  const current=element('mic-choice').value&&micList.find(m=>m.deviceId===element('mic-choice').value);
+  const pick=current||pickHear3Microphone(micList,loadHear3MicrophoneChoice(env.localStorage));
+  renderMicChoice(pick?.deviceId);
+  return pick?.deviceId??null;
  }
  // ---- Two devices: one plays, the other listens and gives a code ----
  function acousticDone(analysis){
@@ -1280,7 +1334,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(playOnlyRun||listenOnlyRun)return;
   output('acoustic-code-out','');
   try{
-   const listener=await listenHear3MeasurementSignal({env});
+   const listener=await listenHear3MeasurementSignal({env,deviceId:await microphoneForMeasurement()});
    listenOnlyRun={listener,timer:env.setTimeout(()=>void acousticListenStop(),40000)};
    element('acoustic-listen-only').hidden=true;element('acoustic-listen-stop').hidden=false;
    element('acoustic-listen-stop').focus({preventScroll:true});
@@ -1405,7 +1459,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    const generation=++this.generation;
    this.opening=(async()=>{
    try{
-    const monitor=await openHear3NoiseMeter({env,durationMs:300,keepOpen:true});
+    const monitor=await openHear3NoiseMeter({env,durationMs:300,keepOpen:true,
+     deviceId:element('mic-choice').value||loadHear3MicrophoneChoice(env.localStorage)?.deviceId||null});
     if(generation!==this.generation){try{monitor.close();}catch{}return;}
     this.monitor=monitor;
     this.timer=env.setInterval(()=>{
@@ -1437,7 +1492,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('noise-result',noiseMsg('measuring'));
   const meter=element('noise-meter');meter.hidden=false;
   try{
-   const result=await openHear3NoiseMeter({env,durationMs:5000,onLevel:v=>{meter.value=Math.max(-100,Math.min(-30,v));}});
+   const result=await openHear3NoiseMeter({env,durationMs:5000,deviceId:await microphoneForMeasurement(),
+    onLevel:v=>{meter.value=Math.max(-100,Math.min(-30,v));}});
    noiseResult=result;noiseBaseline=result.levelDbfs;
    renderNoise();
    element('noise-watch-label').hidden=false;
@@ -1841,6 +1897,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('own-save-button',saveOwnModel);
  listen('own-delete',deleteOwnModel);
  listen('acoustic-measure',measureAcoustic);
+ element('mic-choice').addEventListener('change',()=>{
+  const m=micList.find(x=>x.deviceId===element('mic-choice').value);
+  if(m){saveHear3MicrophoneChoice(env.localStorage,m);renderMicChoice(m.deviceId);}
+ });
  listen('acoustic-play-only',acousticPlayOnly);
  listen('acoustic-listen-only',acousticListenOnly);
  listen('acoustic-listen-stop',acousticListenStop);
@@ -1857,6 +1917,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   savedEqId=null;applyEqLayout();
  }));
+ element('start-level').value=String(rememberedStartLevel());
+ renderReference();
  renderModelPicker();
  renderTips();
  renderWelcomeSaved();

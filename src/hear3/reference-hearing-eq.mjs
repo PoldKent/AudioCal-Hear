@@ -54,6 +54,19 @@ function percentile(values,p){
 }
 /** Share of best-heard reliable bands taken as "normal" (lower quartile). */
 export const HEAR3_REFERENCE_ANCHOR_PERCENTILE=0.25;
+// The same broad prior the exam used while testing: the nearest band that
+// already has an estimate guides (never decides) this band's estimate.
+// Without it, a band settled by the exam could look inconclusive here when
+// the playable range is wide.
+function neighbourPrior(bands,index){
+ for(let d=1;d<bands.length;d++){
+  for(const j of [index-d,index+d]){
+   const t=bands[j]?.estimate;
+   if(t&&t.kind&&t.kind!=='inconclusive'&&finite(t.thresholdDbfs))return t.thresholdDbfs;
+  }
+ }
+ return null;
+}
 function earFalseYesRate(bands,retired){
  const catches=bands.flatMap(b=>(b.observations??[]).filter(o=>o.catchTrial&&!retired.has(o.toneId)));
  return estimateHear3FalseYesRate({catchTrials:catches.length,
@@ -74,7 +87,8 @@ function readEar(ear,deviceCorrectionDb=null){
  const fyRate=earFalseYesRate(exam.bands,retired);
  let previous=0;
  // The repeated 1 kHz measurement is merged into the 1 kHz band.
- const bands=mergeHear3RetestBand(exam.bands).map(band=>{
+ const mergedBands=mergeHear3RetestBand(exam.bands);
+ const bands=mergedBands.map((band,index)=>{
   check(typeof band.id==='string'&&finite(band.frequencyHz)&&band.frequencyHz>previous&&
    band.frequencyHz>=20&&band.frequencyHz<=20000,'Bandas inválidas o desordenadas.');
   previous=band.frequencyHz;
@@ -90,7 +104,8 @@ function readEar(ear,deviceCorrectionDb=null){
   const valid=live.filter(o=>!o.catchTrial);
   // Bayesian estimate from every answer (robust to a stray "yes" or "no"),
   // instead of the old midpoint between two single answers.
-  const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate});
+  const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate,
+   priorMeanDbfs:neighbourPrior(mergedBands,index)});
   let kind='inconclusive',thresholdDbfs=null,width=null;
   // A known headphone plays some frequencies louder than neutral. Its
   // factory correction C(f) tells by how much (louder → negative C), so the
@@ -205,9 +220,10 @@ export function summarizeHear3DigitalRangeCoverage({examSnapshot,sessionSnapshot
  const fyRate=earFalseYesRate(examSnapshot.bands,retired);
  const floorHeard=[],ceilingMissed=[];
  const merged=mergeHear3RetestBand(examSnapshot.bands);
- for(const band of merged){
+ for(const [index,band] of merged.entries()){
   const valid=(band.observations??[]).filter(o=>!retired.has(o.toneId)&&!o.catchTrial);
-  const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate});
+  const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate,
+   priorMeanDbfs:neighbourPrior(merged,index)});
   if(e.kind==='floor')floorHeard.push(band.frequencyHz);
   if(e.kind==='ceiling')ceilingMissed.push(band.frequencyHz);
  }
