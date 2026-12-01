@@ -31,7 +31,8 @@ async function fakeAudio(page){
  });
 }
 // In-page listener for the hold test: presses while the tone is at or
-// above its threshold and releases otherwise (also during silent checks).
+// above its threshold and releases a little later, like a real reaction
+// (also during silent checks, unless holdsThroughSilence).
 async function holdListener(page,threshold,{speed=8,holdsThroughSilence=false}={}){
  await page.addInitScript(([th,sp,through])=>{
   window.__hearHoldSpeed=sp;
@@ -42,8 +43,9 @@ async function holdListener(page,threshold,{speed=8,holdsThroughSilence=false}={
    const hz=hzOf(document.getElementById('hold-hz').textContent);
    const level=Number(document.getElementById('hold-level').textContent.replace(/−/g,'-').match(/-?\d+/)?.[0]);
    const silent=pad.classList.contains('is-silent');
-   const want=(silent?through&&pad.classList.contains('is-held'):level>=(th[hz]??-60));
    const held=pad.classList.contains('is-held');
+   // Like a person's reaction delay: releases about 3 dB below the threshold.
+   const want=silent?through&&held:level>=(th[hz]??-60)-(held?3:0);
    if(want&&!held)pad.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:1}));
    if(!want&&held)pad.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,button:0,pointerId:1}));
   },15);
