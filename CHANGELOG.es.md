@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — «Mejorar este resultado» y repetir frecuencias no escuchadas · 2026-11-30
+
+- Nuevo botón **«Mejorar este resultado»**: repite solo las frecuencias menos seguras de cada oído (hasta 3: primero las que quedaron sin resultado, luego las de mayor margen de error). Las respuestas nuevas **se suman** a las anteriores, así que el resultado se vuelve más preciso en vez de empezar de cero.
+- Si el aviso dice que no escuchaste algunas frecuencias ni al nivel más alto, ahora trae el botón **«Probar de nuevo esas frecuencias»**. Primero revisas la conexión y luego se repiten solo esas frecuencias; las respuestas anteriores de esas frecuencias se descartan, pero quedan en el registro.
+- «Hacer otra prueba» pasa a llamarse **«Prueba nueva»** y sigue empezando de cero, por ejemplo para otro equipo.
+- Si recargas la página en medio de la mejora, se retoma donde estabas, incluso con los dos oídos.
+
 ## Hear 3 — ajustar el EQ directamente en el gráfico · 2026-11-30
 
 - El gráfico del resultado ahora es el editor. Toca una barra y ajústala con **− / +** (0,5 dB), **arrástrala** hacia arriba o abajo, o usa las flechas del teclado.

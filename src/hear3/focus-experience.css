@@ -206,6 +206,9 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .result-secondary{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
 .result-secondary .small-action{width:100%;min-height:48px;justify-content:center}
 @media(max-width:340px){.result-secondary{grid-template-columns:1fr}}
+#improve-result{grid-column:1/-1}
+#improve-result[hidden],.retest-unheard[hidden]{display:none}
+.retest-unheard{display:block;margin:-8px auto 18px}
 .result-secondary .small-action{font-size:.9rem;line-height:1.25;padding:8px 10px}
 #clear-status:empty{display:none}
 /* Result re-mapped to another equalizer layout */

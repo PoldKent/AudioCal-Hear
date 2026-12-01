@@ -2,6 +2,13 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — “Improve this result” and retesting unheard frequencies · 2026-11-30
+
+- New **“Improve this result”** button: repeats only the least certain frequencies of each ear (up to 3: first those left without a result, then those with the widest margin). The new answers are **added** to the earlier ones, so the result becomes more precise instead of starting over.
+- When the warning says some frequencies were not heard even at the loudest level, it now offers **“Test those frequencies again”**. You check the connection first, then only those frequencies are repeated; their earlier answers are discarded but stay in the log.
+- “Take another test” is now **“New test”** and still starts from scratch, e.g. for another device.
+- Reloading the page in the middle of an improvement resumes it, including with both ears.
+
 ## Hear 3 — adjust the EQ right on the graph · 2026-11-30
 
 - The result graph is now the editor. Tap a bar and adjust it with **− / +** (0.5 dB), **drag** it up or down, or use the arrow keys.

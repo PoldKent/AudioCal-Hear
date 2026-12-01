@@ -391,3 +391,74 @@ test('false "heard" answers to silent checks are reported, and the guide shows e
   await page.locator('#guide-next').click();
  await expect(page.locator('#guide-reason')).toContainText('margen ±');
 });
+
+const flat={63:normal(63),250:normal(250),1000:normal(1000),4000:normal(4000),12000:normal(12000)};
+const loadStore=(page,profileId)=>page.evaluate(async id=>{
+ const {createHear3AdaptiveProgressStore}=await import('/src/hear3/adaptive-progress-store.mjs');
+ return createHear3AdaptiveProgressStore({profileId:id}).load().checkpoint;
+},profileId);
+
+test('"Mejorar este resultado" repeats only some frequencies of both ears and adds the answers',async({page})=>{
+ test.setTimeout(300000);
+ await fakeAudio(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await runListener(page,flat);
+ await expect(page.getByTestId('focus-new-test')).toHaveText('Prueba nueva');
+ await expect(page.getByTestId('focus-improve')).toBeVisible();
+ const tonesBefore=(await loadStore(page,'hear3-integrated-pilot')).audioSession.observations.length;
+ let question='';
+ page.once('dialog',d=>{question=d.message();d.accept();});
+ await page.getByTestId('focus-improve').click();
+ expect(question).toContain('Izq.');expect(question).toContain('Der.');
+ await expect(page.getByTestId('focus-ready')).toBeVisible();
+ await expect(page.locator('#ready-hint')).toContainText('Vamos a repetir');
+ // A reload in the middle of the left ear resumes it, then the saved right ear continues.
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ await expect(page.getByTestId('focus-tones')).toBeVisible();
+ await page.getByTestId('focus-tone-play').click();
+ await page.getByTestId('focus-tone-yes').click();
+ await page.reload();
+ await page.getByTestId('focus-begin').click();
+ await runListener(page,flat);
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ const left=await loadStore(page,'hear3-integrated-pilot'),right=await loadStore(page,'hear3-integrated-pilot-right');
+ expect(left.audioSession.observations.length).toBeGreaterThan(tonesBefore);
+ for(const ear of [left,right]){
+  const refined=ear.progress.bands.filter(b=>b.refinements===1);
+  expect(refined.length).toBeGreaterThanOrEqual(1);
+  expect(refined.length).toBeLessThanOrEqual(3);
+  expect(ear.progress.bands.every(b=>b.status!=='pending')).toBe(true);
+ }
+ // Flat listener: still a flat EQ.
+ const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
+ expect(gains.every(g=>Math.abs(g)<=0.5)).toBe(true);
+});
+
+test('frequencies not heard at all can be tested again from the warning',async({page})=>{
+ test.setTimeout(300000);
+ await fakeAudio(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-category').selectOption('speaker');
+ // Connection problem: 250 Hz and 4 kHz never heard.
+ await runListener(page,{...flat,250:10,4000:10});
+ await expect(page.getByTestId('focus-level-advice')).toContainText('No escuchaste 2');
+ await expect(page.getByTestId('focus-retest-unheard')).toBeVisible();
+ let question='';
+ page.once('dialog',d=>{question=d.message();d.accept();});
+ await page.getByTestId('focus-retest-unheard').click();
+ expect(question).toContain('250 Hz');expect(question).toContain('4 kHz');
+ // Fixed: now heard normally.
+ await runListener(page,flat);
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ await expect(page.getByTestId('focus-level-advice')).toBeHidden();
+ await expect(page.getByTestId('focus-retest-unheard')).toBeHidden();
+ const joint=await loadStore(page,'hear3-integrated-pilot');
+ const ids=new Set(joint.audioSession.invalidatedToneIds);
+ const b250=joint.progress.bands.find(b=>b.frequencyHz===250);
+ expect(b250.observations.some(o=>ids.has(o.toneId))).toBe(true);     // old answers retired, kept in the log
+ const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
+ expect(gains.every(g=>Math.abs(g)<=0.5)).toBe(true);
+});
