@@ -12,6 +12,7 @@ import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
 import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
+import {HEAR3_ICONS,HEAR3_FLAGS,HEAR3_CATEGORY_ICONS,addHear3Icon,enhanceHear3SelectAsPicker} from './ui-icons.mjs';
 import {addHear3RetestBand,summarizeHear3Retest,isHear3RetestBand} from './retest-control.mjs';
 import {loadHear3OwnModels,saveHear3OwnModel,removeHear3OwnModel,hear3OwnModelForSearch,
  cleanHear3OwnModelName,HEAR3_OWN_MODEL_SHARE} from './own-headphone-models.mjs';
@@ -63,6 +64,23 @@ export function mountHearFocus({doc=document,env=window}={}){
  if(!doc?.getElementById)throw Error('Hear necesita una pantalla válida');
  const element=id=>doc.getElementById(id);
  const output=(id,value)=>{const target=element(id);if(target.textContent!==String(value))target.textContent=String(value);};
+ // Icons on buttons; device types and languages as icon/flag pickers.
+ const BUTTON_ICONS={'tone-play':'play','tone-stop':'stop','sweep-stop':'stop','eq-preview-play':'play','eq-preview-stop':'stop',
+  'noise-measure':'mic','acoustic-measure':'mic','acoustic-listen-only':'mic','acoustic-play-only':'play','acoustic-listen-stop':'stop',
+  'improve-result':'improve','save-open':'save','new-test':'plus','guide-start':'sliders','focus-edit-undo':'undo',
+  'focus-edit-restore':'reset','open-saved':'list','clear-data':'trash','retest-unheard':'reset','baseline-save':'save',
+  'own-save-button':'save','tone-yes':'check','tone-no':'x','tone-loud':'loud','tone-unsure':'help',
+  'sweep-yes':'check','sweep-no':'x','sweep-loud':'loud'};
+ for(const [id,icon] of Object.entries(BUTTON_ICONS))addHear3Icon(element(id),icon,{doc});
+ addHear3Icon(doc.querySelector('#eq-preview > summary'),'music',{doc});
+ const pickers=[enhanceHear3SelectAsPicker(element('category'),
+  {graphic:v=>HEAR3_ICONS[HEAR3_CATEGORY_ICONS[v]],testidPrefix:'focus-category',className:'category-picker'})];
+ const themeSelect=element('hear3-theme-choice');
+ if(themeSelect)pickers.push(enhanceHear3SelectAsPicker(themeSelect,
+  {graphic:v=>HEAR3_ICONS[{system:'system',light:'sun',dark:'moon'}[v]],testidPrefix:'hear3-theme',className:'theme-picker'}));
+ const languageSelect=doc.querySelector('[data-hear-language]');
+ if(languageSelect)pickers.push(enhanceHear3SelectAsPicker(languageSelect,
+  {graphic:v=>HEAR3_FLAGS[v],testidPrefix:'hear-language',className:'language-picker'}));
  const tr=(key,values={})=>{
   const lang=doc.documentElement.lang?.split('-')[0]||'es';
   let result=translateHear3Ui('focus.d.'+key,lang)??key;
@@ -518,7 +536,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   element('eq-preview-play').disabled=state==='empty';
   element('eq-preview-stop').disabled=!(playing||state==='paused');
   element('eq-preview-bypass').disabled=state==='empty';
-  output('eq-preview-play',previewMsg(playing?'pause':'play'));
+  output('eq-preview-play-label',previewMsg(playing?'pause':'play'));
+  addHear3Icon(element('eq-preview-play'),playing?'pause':'play',{doc});
   output('eq-preview-status',previewMsg(previewStatus.key,previewStatus.values));
  }
  function ensurePreview(){
@@ -1590,6 +1609,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   env.setTimeout(()=>env.location?.reload?.(),1200);
  }
  function render(){
+  for(const picker of pickers)picker.sync();
   if(disposed)return;
   if(view==='welcome'){
    const checkpoint=readCheckpoint();
@@ -1670,7 +1690,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    const changedRoute=paused&&exam.getSession().routeCheckRequired;
    output('tone-note',tr(playing?'notePlaying':changedRoute?'noteRoute':
     paused?'notePaused':uncertain?'noteUncertain':'noteNext'));
-   output('tone-play',tr(changedRoute?'route':paused?'replay':'play')+(changedRoute?' →':' ▶'));
+   output('tone-play-label',tr(changedRoute?'route':paused?'replay':'play')+(changedRoute?' →':''));
   }
  }
  const onLanguageChange=()=>{

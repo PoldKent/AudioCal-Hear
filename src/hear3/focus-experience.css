@@ -273,3 +273,26 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 #acoustic-progress[hidden]{display:none}
 #acoustic-result:empty{display:none}
 #acoustic-clear[hidden]{display:none}
+/* Icons and icon pickers */
+.has-icon{display:inline-flex;align-items:center;justify-content:center;gap:.5em}
+.ui-icon{display:inline-flex;flex:none;width:1.15em;height:1.15em}
+.ui-icon svg,.icon-pick-graphic svg{width:100%;height:100%;display:block}
+summary.has-icon{display:list-item}
+summary.has-icon .ui-icon{vertical-align:-.2em;margin-right:.35em}
+.picker-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;overflow:hidden;margin:0!important;padding:0!important;border:0!important}
+.icon-picker{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.icon-pick{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--outline);background:var(--surface);color:var(--text);font:inherit;font-size:.9rem;cursor:pointer;text-align:left}
+.icon-pick:hover{border-color:var(--mint2)}
+.icon-pick[aria-pressed=true]{border-color:var(--mint);background:var(--surface2);box-shadow:0 0 0 1px var(--mint) inset;font-weight:700}
+.icon-pick:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.icon-pick-graphic{display:inline-flex;flex:none;width:22px;height:22px;color:var(--mint)}
+.category-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.category-picker .icon-pick{flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:8px 6px;min-height:68px;line-height:1.2;font-size:.85rem}
+.category-picker .icon-pick-graphic{width:28px;height:28px}
+.language-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));width:100%}
+.theme-picker{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+.theme-picker .icon-pick{flex-direction:column;gap:3px;justify-content:center;text-align:center;font-size:.8rem;padding:6px 4px;min-height:56px}
+.language-picker .icon-pick{min-height:40px;padding:6px 10px}
+.language-picker .icon-pick-graphic{width:24px;height:16px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(127,127,127,.45)}
+.language-picker .icon-pick-graphic svg{width:24px;height:16px}
+.picker-label{display:block}

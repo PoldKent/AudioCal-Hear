@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — banderas e íconos · 2026-11-30
+
+- **Idiomas con bandera**: España, EE. UU., Francia, Brasil, Italia, Alemania, China y Japón. Están dibujadas como imágenes, así que también se ven en Windows (donde los emojis de bandera no aparecen).
+- **Tipo de equipo con íconos**: auriculares, altavoces, automóvil, aplicación e interfaz de audio, como botones grandes en vez de una lista desplegable. **Apariencia** también: sistema, claro y oscuro.
+- Íconos en los botones principales: reproducir y detener, «Lo escucho bien», «No lo escucho», «Demasiado fuerte», «No estoy seguro», micrófono, guía, guardar, mejorar, prueba nueva, deshacer, restablecer, Mis EQ y borrar datos. Los textos siguen visibles y traducidos.
+
 ## Hear 3 — «Mejorar este resultado» y repetir frecuencias no escuchadas · 2026-11-30
 
 - Nuevo botón **«Mejorar este resultado»**: repite solo las frecuencias menos seguras de cada oído (hasta 3: primero las que quedaron sin resultado, luego las de mayor margen de error). Las respuestas nuevas **se suman** a las anteriores, así que el resultado se vuelve más preciso en vez de empezar de cero.
