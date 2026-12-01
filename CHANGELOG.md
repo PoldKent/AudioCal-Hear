@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — flags and icons · 2026-11-30
+
+- **Languages with flags**: Spain, USA, France, Brazil, Italy, Germany, China and Japan, drawn as images so they also show on Windows (where flag emoji do not appear).
+- **Device type with icons**: headphones, speakers, car, application and audio interface as large buttons instead of a drop-down; **Appearance** too (system, light, dark).
+- Icons on the main buttons: play and stop, “I hear it”, “I don’t hear it”, “Too loud”, “I’m not sure”, microphone, guide, save, improve, new test, undo, reset, My EQs and delete data. Texts stay visible and translated.
+
 ## Hear 3 — “Improve this result” and retesting unheard frequencies · 2026-11-30
 
 - New **“Improve this result”** button: repeats only the least certain frequencies of each ear (up to 3: first those left without a result, then those with the widest margin). The new answers are **added** to the earlier ones, so the result becomes more precise instead of starting over.
