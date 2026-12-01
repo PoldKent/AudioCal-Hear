@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-01 — Ajuste fino en «mantener apretado»
+
+- Opción nueva (activada por defecto, se recuerda): «Ajuste fino al final de cada frecuencia». Tras la parte automática, el tono sigue sonando un poco por encima del umbral y se ajusta con la rueda del mouse, arrastrando el dedo o el mouse arriba/abajo, las flechas del teclado o los botones − / +, hasta «Justo lo escucho».
+- Para no influir en la respuesta, el nivel en dB se oculta durante el ajuste y cada ajuste empieza en un punto al azar (4–8 dB por encima). El ajuste se limita a ±12/15 dB del umbral y al rango autorizado.
+- El valor ajustado se combina con el automático según su precisión. «Saltar este ajuste» conserva el automático; tras 45 s sin confirmar se salta solo.
+
 ## 2026-12-01 — Preparación paso a paso, menos texto y aviso de cambio de frecuencia
 
 - La preparación ya no es una pantalla larga: un paso por pantalla (equipo, ecualizador, modelo de auriculares, tipo de prueba, lugar y volumen) con «Atrás» y «Siguiente». El modelo solo aparece con auriculares. Para mejorar un resultado solo se muestran «prueba» y «volumen»; para el mapa o una prueba a medias, solo «volumen». Al detener una prueba se vuelve directo al paso del volumen.
