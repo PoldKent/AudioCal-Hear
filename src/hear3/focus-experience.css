@@ -124,16 +124,21 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Optional in-memory EQ controls: keep the single test path and visible graph. */
-.eq-edit-panel{max-width:650px}
-.eq-edit-bands{display:grid;gap:4px;margin:16px 0;text-align:left}
-.eq-edit-band{display:grid;grid-template-columns:minmax(65px,1fr) minmax(85px,2fr) minmax(52px,auto) auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--outline)}
-.eq-edit-band label{margin:0!important;font-weight:700;font-variant-numeric:tabular-nums}
-.eq-edit-band input[type=range]{width:100%;min-width:0;min-height:44px;accent-color:var(--mint2)}
-.eq-edit-band .eq-edit-value{font-size:.82rem;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.eq-edit-band .small-action{margin:0;padding:7px 10px;font-size:.8rem}
+.eq-adjust{max-width:560px;margin:2px auto 6px}
+.eq-adjust>.tiny{margin:0 0 6px}
+.eq-adjust-band{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 8px}
+.eq-adjust-band[hidden]{display:none}
+.eq-adjust-label{font-weight:750;min-width:88px;text-align:right}
+.eq-adjust-value{font-weight:800;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.step-button{width:46px;height:46px;border-radius:50%;border:1px solid var(--outline);background:var(--surface);color:var(--text);font:700 1.4rem/1 inherit;cursor:pointer}
+.step-button:hover:not(:disabled){border-color:var(--mint2)}
+.step-button:disabled{opacity:.4;cursor:default}
 .eq-edit-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .eq-edit-actions .small-action{margin:0}
-@media(max-width:420px){.eq-edit-band{grid-template-columns:minmax(65px,1fr) minmax(55px,auto) auto;gap:4px 9px}.eq-edit-band input[type=range]{grid-column:1/-1;grid-row:2}.eq-edit-band label{grid-column:1}.eq-edit-band .eq-edit-value{grid-column:2}.eq-edit-band button{grid-column:3}}
+.eq-graph-area{cursor:ns-resize;touch-action:pan-x}
+.eq-graph-area:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.eq-graph-band.is-selected .eq-graph-area{border-color:var(--mint);box-shadow:0 0 0 2px color-mix(in srgb,var(--mint) 40%,transparent)}
+.eq-graph-band[data-edited=true] .eq-graph-gain{color:var(--mint);text-decoration:underline dotted;text-underline-offset:3px}
 /* Equipment choice is always visible: users must match their real EQ bands. */
 .equipment-choice{border:1px solid var(--outline);border-radius:14px;padding:12px 16px;margin:16px auto}
 .equipment-choice legend{color:var(--muted);font-size:.86rem;padding:0 6px}
@@ -152,7 +157,6 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .eq-graph-caption{font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--mint);text-transform:uppercase}
 .eq-graph-bands{display:flex;gap:8px}
 .eq-graph-scroll:focus-visible{outline:3px solid var(--mint);outline-offset:4px;border-radius:10px}
-.eq-edit-band .eq-edit-value{color:var(--text)}
 
 /* Result: one main action, short secondary actions */
 .level-advice{max-width:580px;margin:4px auto 18px;border:1px solid var(--alert);border-radius:14px;padding:12px 14px;text-align:left;color:var(--text);background:var(--surface)}

@@ -177,6 +177,10 @@ export function createHear3ResumableAdaptiveExam({
   const result=exam.retakeBand(args);
   retireLoudReports();return result;
  });}
+ function refineBands(args){return update(()=>{
+  const result=exam.refineBands(args);
+  retireLoudReports();return result;
+ });}
  function rememberLoudTone({toneId,frequencyHz}={}){
   return update(()=>{
    if(loudToneReports.some(x=>x.toneId===toneId))return clone(loudToneReports);
@@ -222,7 +226,7 @@ export function createHear3ResumableAdaptiveExam({
  }
  return Object.freeze({
   snapshot,getSession,getPersistence,getRecoveryProposal,recover,
-  playNext,answer,retakePreviousBand,retakeBand,confirmContradiction,interrupt,confirmRoute,resume,finish,
+  playNext,answer,retakePreviousBand,retakeBand,refineBands,confirmContradiction,interrupt,confirmRoute,resume,finish,
   rememberLoudTone,getLoudToneReports,exportBackup,clearCheckpoint,dispose,
  });
 }

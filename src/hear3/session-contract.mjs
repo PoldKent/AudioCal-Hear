@@ -125,6 +125,28 @@ export function transitionSession(session, event) {
         invalidatedToneIds:[...session.invalidatedToneIds,...ids],
       };
     }
+    case 'REOPEN_FOR_REFINEMENT': {
+      // "Improve this result": chosen frequencies get MORE answers. Their
+      // current evidence is kept, except the listed tones (frequencies that
+      // were not heard at all, usually a connection problem), which are
+      // retired but stay in the immutable log. A route/volume check is
+      // required before any new sound.
+      ensure(['ready','completed'].includes(session.status)
+        && !session.currentTone && !session.routeCheckRequired,
+        'Refinement requires a stopped, verified audio route');
+      ensure(event.confirmed === true, 'Explicit refinement confirmation required');
+      const ids=event.toneIds??[];
+      ensure(Array.isArray(ids)&&ids.length<=200&&new Set(ids).size===ids.length&&
+        ids.every(id=>typeof id==='string'&&id.length>0),'Invalid refinement observations');
+      const retired=new Set(session.invalidatedToneIds);
+      const effective=new Set(session.observations.filter(o=>!retired.has(o.toneId)).map(o=>o.toneId));
+      ensure(ids.every(id=>effective.has(id)),'Refinement can only retire existing, non-retired responses');
+      return {
+        ...session,status:'paused',currentTone:null,
+        routeCheckRequired:true,interruption:'refinement',
+        invalidatedToneIds:[...session.invalidatedToneIds,...ids],
+      };
+    }
     case 'INTERRUPT':
     case 'ROUTE_CHANGED': {
       ensure(['playing', 'ready', 'paused'].includes(session.status), 'Cannot interrupt a completed session');

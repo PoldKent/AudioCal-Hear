@@ -597,8 +597,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    mode:draft.mode,warning:msg('copyCaution')});
   eq=Object.freeze({...draft,rows});
   eqHistory=createHear3EqEditHistory({initial:originalReview.rows.map(r=>r.gainDb),capDb:originalReview.capDb});
-  element('eq-edit-options').open=false;
-  createEqEditControls();
+  dragValues=null;selectedBand=null;graphKey='';
   syncEqEdits();
   renderResultLayout();
  }
@@ -649,91 +648,133 @@ export function mountHearFocus({doc=document,env=window}={}){
   return order.map(channel=>({channel,rows:rows.filter(r=>(r.channel??'joint')===channel)}));
  }
  const earCaption=channel=>channel==='left'?msg('earLeftLong'):channel==='right'?msg('earRightLong'):'';
- function renderEqGraph(){
+ // ---- Result graph: also the editor (drag a bar, or select it and use − / +) ----
+ let dragValues=null,selectedBand=null,graphKey='';
+ const editLimits=()=>({min:-(originalReview?.limits?.cutDb??originalReview?.capDb??8),
+  max:originalReview?.limits?.boostDb??originalReview?.capDb??12});
+ const clampGain=v=>{const {min,max}=editLimits();const r=Math.round(v*2)/2;return Math.max(min,Math.min(max,Object.is(r,-0)?0:r));};
+ const currentValues=()=>dragValues??(eqHistory?[...eqHistory.current()]:[]);
+ function buildEqGraph(){
   const graph=element('eq-graph');
-  const bandCell=row=>{
+  const indexed=review.rows.map((row,i)=>({row,i}));
+  const bandCell=({row,i})=>{
    const cell=doc.createElement('div');cell.className='eq-graph-band';
-   cell.dataset.direction=row.gainDb>0?'up':row.gainDb<0?'down':'neutral';
-   cell.dataset.channel=row.channel??'joint';
+   cell.dataset.index=String(i);cell.dataset.channel=row.channel??'joint';
+   cell.dataset.testid='focus-eq-band-'+i;
    const area=doc.createElement('div');area.className='eq-graph-area';
+   area.setAttribute('role','slider');area.tabIndex=0;
    const zero=doc.createElement('span');zero.className='eq-graph-zero';
    const bar=doc.createElement('span');bar.className='eq-graph-bar';
-   const height=Math.min(79,Math.abs(row.gainDb)/review.capDb*78);
-   bar.style.height=Math.max(2,height)+'px';
-   bar.style.top=row.gainDb>=0?(80-height)+'px':'80px';
    area.append(zero,bar);
-   const hz=doc.createElement('small');hz.className='eq-graph-frequency';
-   hz.textContent=compactHz(row.frequencyHz);
    const db=doc.createElement('small');db.className='eq-graph-gain';
-   db.textContent=formatHearFocusGain(row.gainDb);
+   const hz=doc.createElement('small');hz.className='eq-graph-frequency';
    cell.append(area,db,hz);
+   bindBandEditing(area,i);
    return cell;
   };
-  const groups=earGroups(review.rows);
-  graph.replaceChildren(...(groups.length===1?groups[0].rows.map(bandCell):groups.map(g=>{
+  const groups=earGroups(indexed.map(x=>({...x.row,__i:x.i})));
+  graph.replaceChildren(...(groups.length===1?groups[0].rows.map(r=>bandCell({row:r,i:r.__i})):groups.map(g=>{
    const wrap=doc.createElement('div');wrap.className='eq-graph-group';
    const caption=doc.createElement('span');caption.className='eq-graph-caption';caption.textContent=earCaption(g.channel);
    const bands=doc.createElement('div');bands.className='eq-graph-bands';
-   bands.append(...g.rows.map(bandCell));
+   bands.append(...g.rows.map(r=>bandCell({row:r,i:r.__i})));
    wrap.append(caption,bands);
    return wrap;
   })));
   // A horizontally scrollable chart must be reachable with the keyboard.
   const scroller=graph.closest('.eq-graph-scroll');
-  if(scroller)scroller.tabIndex=0;
+  if(scroller)scroller.tabIndex=-1;
+ }
+ function renderEqGraph(){
+  const key=review.rows.map(r=>(r.channel??'joint')+r.frequencyHz).join('|')+'|'+uiLang();
+  if(key!==graphKey||element('eq-graph').children.length===0){graphKey=key;buildEqGraph();}
+  const {min,max}=editLimits();
+  for(const cell of element('eq-graph').querySelectorAll('.eq-graph-band')){
+   const i=Number(cell.dataset.index),row=review.rows[i];
+   const [area,db,hz]=cell.children;const bar=area.children[1];
+   cell.dataset.direction=row.gainDb>0?'up':row.gainDb<0?'down':'neutral';
+   cell.dataset.edited=row.source==='manual-user-adjustment'?'true':'false';
+   cell.classList.toggle('is-selected',selectedBand===i);
+   const height=Math.min(79,Math.abs(row.gainDb)/review.capDb*78);
+   bar.style.height=Math.max(2,height)+'px';
+   bar.style.top=row.gainDb>=0?(80-height)+'px':'80px';
+   db.textContent=formatHearFocusGain(row.gainDb);
+   hz.textContent=compactHz(row.frequencyHz);
+   area.setAttribute('aria-label',editMsg('gainLabel',{band:labelFor(row)}));
+   area.setAttribute('aria-valuemin',String(min));area.setAttribute('aria-valuemax',String(max));
+   area.setAttribute('aria-valuenow',String(row.gainDb));area.setAttribute('aria-valuetext',formatHearFocusGain(row.gainDb));
+  }
   renderEqText();
  }
- const changedBands=()=>eqHistory?eqHistory.current().filter((v,i)=>v!==eqHistory.original()[i]).length:0;
- function createEqEditControls(){
-  const container=element('focus-edit-bands');
-  container.replaceChildren(...originalReview.rows.map((r,i)=>{
-   const row=doc.createElement('div');row.className='eq-edit-band';
-   const id='focus-edit-band-'+i;
-   const label=doc.createElement('label');label.htmlFor=id;label.textContent=labelFor(r);
-   const input=doc.createElement('input');input.type='range';input.id=id;
-   input.min=String(-(originalReview.limits?.cutDb??originalReview.capDb));
-   input.max=String(originalReview.limits?.boostDb??originalReview.capDb);input.step='0.5';
-   input.dataset.testid=id;input.value=String(r.gainDb);
-   const value=doc.createElement('span');value.className='eq-edit-value';
-   const reset=doc.createElement('button');reset.type='button';reset.className='small-action';
-   reset.dataset.testid='focus-edit-reset-'+i;
-   input.addEventListener('input',()=>{
-    if(!eqHistory)return;
-    const next=[...eqHistory.current()];next[i]=Number(input.value);
-    eqHistory.record(next);syncEqEdits();
-   });
-   reset.addEventListener('click',()=>{
-    if(eqHistory){eqHistory.resetBand(i);syncEqEdits();}
-   });
-   row.append(label,input,value,reset);
-   return row;
-  }));
+ function setBandValue(i,value,{record=true}={}){
+  if(!eqHistory)return;
+  const next=[...currentValues()];next[i]=clampGain(value);
+  if(record){dragValues=null;eqHistory.record(next);}else dragValues=next;
+  syncEqEdits();
  }
- function syncEqEditor(){
-  if(!eqHistory||!originalReview)return;
-  const values=eqHistory.current(),original=eqHistory.original();
-  const disabled=false;
-  [...element('focus-edit-bands').children].forEach((row,i)=>{
-   const [label,input,value,reset]=row.children;
-   const hz=labelFor(originalReview.rows[i],{exact:true}).replace(/ Hz$/,'');
-   label.textContent=labelFor(originalReview.rows[i]);
-   input.value=String(values[i]);input.disabled=disabled;
-   input.setAttribute('aria-label',editMsg('gainLabel',{hz}));
-   input.setAttribute('aria-valuetext',formatHearFocusGain(values[i]));
-   value.textContent=formatHearFocusGain(values[i]);
-   reset.textContent=editMsg('bandReset');reset.setAttribute('aria-label',editMsg('bandLabel',{hz}));
-   reset.disabled=disabled||values[i]===original[i];
+ function selectBand(i){
+  selectedBand=i;
+  syncAdjustPanel();renderEqGraph();
+ }
+ function bindBandEditing(area,i){
+  let drag=null;
+  area.addEventListener('pointerdown',event=>{
+   if(event.button!==undefined&&event.button!==0)return;
+   drag={id:event.pointerId,y:event.clientY,start:currentValues()[i],moved:false};
+   try{area.setPointerCapture?.(event.pointerId);}catch{}
   });
+  area.addEventListener('pointermove',event=>{
+   if(!drag||event.pointerId!==drag.id)return;
+   const dy=drag.y-event.clientY;
+   if(!drag.moved&&Math.abs(dy)<5)return;
+   if(!drag.moved){drag.moved=true;if(selectedBand!==i){selectedBand=i;syncAdjustPanel();}}
+   event.preventDefault();
+   const rect=area.getBoundingClientRect();
+   const pxPerDb=(rect.height/162)*78/(review.capDb||12);
+   setBandValue(i,drag.start+dy/pxPerDb,{record:false});
+  });
+  const finish=event=>{
+   if(!drag||event.pointerId!==drag.id)return;
+   const moved=drag.moved;drag=null;
+   if(moved&&dragValues){const values=dragValues;dragValues=null;eqHistory.record(values);syncEqEdits();}
+   else selectBand(i);
+  };
+  area.addEventListener('pointerup',finish);
+  area.addEventListener('pointercancel',event=>{
+   if(!drag||event.pointerId!==drag.id)return;
+   drag=null;dragValues=null;syncEqEdits();
+  });
+  area.addEventListener('focus',()=>{if(selectedBand!==i)selectBand(i);});
+  area.addEventListener('keydown',event=>{
+   const step={ArrowUp:0.5,ArrowRight:0.5,ArrowDown:-0.5,ArrowLeft:-0.5,PageUp:3,PageDown:-3}[event.key];
+   if(step===undefined)return;
+   event.preventDefault();
+   setBandValue(i,currentValues()[i]+step);
+  });
+ }
+ const changedBands=()=>eqHistory?eqHistory.current().filter((v,i)=>v!==eqHistory.original()[i]).length:0;
+ function syncAdjustPanel(){
+  if(!eqHistory||!originalReview)return;
+  const values=currentValues();
+  const row=selectedBand===null?null:originalReview.rows[selectedBand];
+  element('eq-adjust-band').hidden=!row;
+  if(row){
+   const {min,max}=editLimits();
+   output('eq-adjust-label',labelFor(row));
+   output('eq-adjust-value',formatHearFocusGain(values[selectedBand]));
+   element('eq-adjust-down').disabled=values[selectedBand]<=min;
+   element('eq-adjust-up').disabled=values[selectedBand]>=max;
+  }
   const count=changedBands();
-  element('focus-edit-undo').disabled=disabled||!eqHistory.canUndo();
-  element('focus-edit-redo').disabled=disabled||!eqHistory.canRedo();
-  element('focus-edit-restore').disabled=disabled||count===0;
-  output('focus-edit-status',disabled?editMsg('saved'):count?editMsg('changed',{n:count}):editMsg('original'));
+  element('focus-edit-undo').disabled=!eqHistory.canUndo();
+  element('focus-edit-restore').disabled=count===0;
+  output('focus-edit-status',count?editMsg('changed',{n:count}):editMsg('original'));
  }
  function syncEqEdits(){
   if(!eqHistory||!originalReview)return;
-  const values=eqHistory.current();
-  const edited=changedBands()>0;
+  const values=currentValues();
+  if(selectedBand!==null&&selectedBand>=values.length)selectedBand=null;
+  const edited=values.some((v,i)=>v!==originalReview.rows[i].gainDb);
   review=Object.freeze({...originalReview,
    warning:msg('copyCaution')+(edited?' '+msg('copyManual'):''),
    rows:Object.freeze(originalReview.rows.map((r,i)=>Object.freeze({
@@ -741,7 +782,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    }))),
   });
   renderEqGraph();
-  syncEqEditor();
+  syncAdjustPanel();
   if(preview&&preview.getState().state!=='empty'){
    try{preview.setEq(review.rows);}catch{}
    previewPlayingStatus();
@@ -1409,8 +1450,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   originalReview=Object.freeze({rows:Object.freeze(item.rows.map(r=>Object.freeze({...r,source:'saved'}))),
    capDb:eq.capDb,limits:item.limits,mode:item.mode,warning:msg('copyCaution')});
   eqHistory=createHear3EqEditHistory({initial:originalReview.rows.map(r=>r.gainDb),capDb:originalReview.capDb});
-  element('eq-edit-options').open=false;
-  createEqEditControls();syncEqEdits();renderSaveButton();
+  dragValues=null;selectedBand=null;graphKey='';
+  syncEqEdits();renderSaveButton();
   go('result');
  }
  // ---- Band-by-band guide ----
@@ -1559,7 +1600,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   renderTips();renderNoise();
   renderModeEstimate();if(measuredDraft&&originalReview)renderResultLayout();
   render();
-  if(view==='result'&&review){renderEqGraph();syncEqEditor();renderSaveButton();}
+  if(view==='result'&&review){renderEqGraph();syncAdjustPanel();renderSaveButton();}
   if(view==='guide')renderGuide();
   if(view==='saved')renderSavedList();
   renderWelcomeSaved();
@@ -1600,9 +1641,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('welcome-saved',showSaved);
  listen('saved-back',()=>go('welcome'));
  listen('clear-data',clearMyData);
- listen('focus-edit-undo',()=>{if(eqHistory){eqHistory.undo();syncEqEdits();}});
- listen('focus-edit-redo',()=>{if(eqHistory){eqHistory.redo();syncEqEdits();}});
- listen('focus-edit-restore',()=>{if(eqHistory){eqHistory.restoreAll();syncEqEdits();}});
+ listen('focus-edit-undo',()=>{if(eqHistory){dragValues=null;eqHistory.undo();syncEqEdits();}});
+ listen('focus-edit-restore',()=>{if(eqHistory){dragValues=null;eqHistory.restoreAll();syncEqEdits();}});
+ listen('eq-adjust-down',()=>{if(selectedBand!==null)setBandValue(selectedBand,currentValues()[selectedBand]-0.5);});
+ listen('eq-adjust-up',()=>{if(selectedBand!==null)setBandValue(selectedBand,currentValues()[selectedBand]+0.5);});
  element('category').addEventListener('change',syncEarPlan);
  for(const id of ['category','bands','test-mode'])element(id).addEventListener('change',renderModeEstimate);
  element('custom-bands').addEventListener('input',renderModeEstimate);
