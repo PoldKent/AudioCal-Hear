@@ -111,3 +111,38 @@ test('hold test: stop returns to the start and asks for the volume again',async(
  await expect(page.getByTestId('focus-ready')).toBeVisible();
  await expect(page.getByTestId('focus-volume')).not.toBeChecked();
 });
+
+test('continuous map: runs from the result, is saved and can be opened again',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await holdListener(page,TH,{speed:16});
+ await startHold(page);
+ for(let ear=0;ear<2;ear++){
+  await expect(page.getByTestId('focus-hold-start')).toBeVisible({timeout:120000});
+  await page.getByTestId('focus-hold-start').click();
+ }
+ await expect(page.getByTestId('focus-result')).toBeVisible({timeout:120000});
+ await expect(page.getByTestId('focus-map-open')).toBeHidden();
+ await page.getByTestId('focus-map-start').click();
+ await expect(page.getByTestId('focus-ready')).toBeVisible();
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ await expect(page.getByTestId('focus-hold-map-note')).toBeVisible();
+ for(let ear=0;ear<2;ear++){
+  await expect(page.getByTestId('focus-hold-start')).toBeVisible({timeout:120000});
+  await page.getByTestId('focus-hold-start').click();
+  await expect(page.getByTestId('focus-hold-count')).toContainText('Mapa continuo');
+ }
+ await expect(page.getByTestId('focus-map')).toBeVisible({timeout:180000});
+ await expect(page.locator('#map-chart path.ear')).toHaveCount(2);
+ await expect(page.getByTestId('focus-map-legend')).toContainText('izquierdo');
+ await expect(page.getByTestId('focus-map-dips')).not.toBeEmpty();
+ await page.getByTestId('focus-map-back').click();
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ await page.getByTestId('focus-map-open').click();
+ await expect(page.getByTestId('focus-map')).toBeVisible();
+ page.once('dialog',d=>d.accept());
+ await page.getByTestId('focus-map-clear').click();
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ await expect(page.getByTestId('focus-map-open')).toBeHidden();
+});
