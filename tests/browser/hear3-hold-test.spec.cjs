@@ -216,3 +216,43 @@ test('a tone result can be improved by holding',async({page})=>{
  await finishHold(page);
  await expect(page.getByTestId('focus-improve')).toBeVisible();
 });
+
+test('fine adjustment after each held frequency: hidden level, wheel/keys/buttons, then combined',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await holdListener(page,TH);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-test-type').selectOption('hold');
+ await expect(page.getByTestId('focus-hold-fine-toggle')).toBeVisible();
+ await page.getByTestId('focus-hold-fine-toggle').check();
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ for(let ear=0;ear<2;ear++){
+  await expect(page.getByTestId('focus-hold-start')).toBeVisible({timeout:120000});
+  await page.getByTestId('focus-hold-start').click();
+  for(let f=0;f<5;f++){
+   await expect.poll(async()=>(await page.getByTestId('focus-hold-fine').isVisible())||
+    (await page.getByTestId('focus-hold-start').isVisible())||(await page.getByTestId('focus-result').isVisible()),
+    {timeout:120000,intervals:[100]}).toBe(true);
+   if(!(await page.getByTestId('focus-hold-fine').isVisible()))break;
+   await expect(page.getByTestId('focus-hold-level')).toHaveText('Nivel oculto durante el ajuste');
+   await expect(page.locator('#hold-title')).toHaveText('Ajuste fino');
+   await expect(page.getByTestId('focus-hold-count')).toHaveText(`Frecuencia ${f+1} de 5`);
+   await expect(page.getByTestId('focus-hold-pad')).toBeHidden();
+   const before=await page.getByTestId('focus-hold-fine-pad').getAttribute('aria-valuenow');
+   await page.getByTestId('focus-hold-fine-down').click();
+   await page.getByTestId('focus-hold-fine-pad').focus();
+   await page.keyboard.press('ArrowDown');
+   await page.getByTestId('focus-hold-fine-pad').hover();
+   await page.mouse.wheel(0,100);
+   await expect(page.getByTestId('focus-hold-fine-pad')).toHaveAttribute('aria-valuenow',String(Number(before)-3));
+   await page.getByTestId(f===1?'focus-hold-fine-skip':'focus-hold-fine-ok').click();
+  }
+ }
+ await expect(page.getByTestId('focus-result')).toBeVisible({timeout:120000});
+ // Remembered for next time.
+ await page.reload();
+ await page.getByTestId('focus-begin').click();
+ await expect(page.getByTestId('focus-hold-fine-toggle')).toBeChecked();
+});

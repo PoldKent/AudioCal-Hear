@@ -364,3 +364,14 @@ details.more-info>p{margin:6px 0}
 }
 /* The step title already asks the question: the label is for screen readers only. */
 .ready-step[data-step="device"] label[for="category"]{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+/* Fine adjustment after each held frequency */
+.hold-fine[hidden]{display:none}
+.fine-pad{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;width:min(100%,420px);height:190px;margin:12px auto;padding:10px 14px;border-radius:28px;border:2px dashed var(--mint2);background:var(--surface);color:var(--muted);cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.fine-pad:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.fine-arrow{color:var(--mint2);font-size:1.1rem;line-height:1}
+.fine-track{position:absolute;left:50%;top:22px;bottom:22px;width:4px;margin-left:-2px;border-radius:4px;background:var(--line)}
+.fine-marker{position:absolute;left:50%;top:50%;width:34px;height:6px;margin:-3px 0 0 -17px;border-radius:6px;background:var(--mint2);transition:transform .08s}
+.fine-hint{position:absolute;bottom:34px;left:0;right:0;text-align:center;font-size:.85rem;pointer-events:none}
+.fine-buttons{display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 6px}
+.fine-buttons .step-button{min-width:52px;min-height:52px;font-size:1.4rem}
+#hold.is-fine>.lead.short,#hold.is-fine>details.more-info{display:none}

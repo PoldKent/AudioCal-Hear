@@ -176,3 +176,46 @@ export function hear3CurveFromTurns(turns,{frequencies,widthOctaves=1/3,warmup=2
   return Object.freeze({frequencyHz:f,thresholdDbfs:n>=2?Math.round(sum/w*10)/10:null,n});
  });
 }
+
+/**
+ * Fine adjustment after each frequency (method of adjustment): the tone
+ * keeps playing a few dB above the tracked threshold and the listener moves
+ * it (wheel, finger drag, arrow keys) to the point where it is just still
+ * heard, then confirms. The level number is hidden and the start point is
+ * random, so the position on screen cannot be memorised.
+ *
+ * The adjusted level is combined with the tracked estimate by precision;
+ * an adjustment is taken as ±2 dB (typical for the method of adjustment).
+ */
+export const HEAR3_FINE_ADJUST=Object.freeze({
+ stepDb:0.5,          // wheel notch, arrow key, − / + button
+ pxPerDb:14,          // finger or mouse drag
+ startAboveMinDb:4,   // random start, clearly audible
+ startAboveMaxDb:8,
+ maxAboveDb:12,       // never far above the tracked threshold
+ maxBelowDb:15,
+ sdDb:2,
+ maxSeconds:45,       // then the adjustment is skipped
+});
+const clampFine=(level,estimate,range,s)=>Math.min(Math.min(range.maxDbfs,estimate+s.maxAboveDb),
+ Math.max(Math.max(range.minDbfs,estimate-s.maxBelowDb),level));
+export function hear3FineAdjustStart(estimateDbfs,range,random=Math.random,s=HEAR3_FINE_ADJUST){
+ check(finite(estimateDbfs)&&range&&finite(range.minDbfs)&&finite(range.maxDbfs),'Ajuste fino inválido.');
+ const r=random();
+ check(finite(r)&&r>=0&&r<=1,'Número aleatorio inválido.');
+ const start=estimateDbfs+s.startAboveMinDb+(s.startAboveMaxDb-s.startAboveMinDb)*r;
+ return Math.round(clampFine(start,estimateDbfs,range,s)*10)/10;
+}
+export function hear3FineAdjustLevel(levelDbfs,deltaDb,estimateDbfs,range,s=HEAR3_FINE_ADJUST){
+ check(finite(levelDbfs)&&finite(deltaDb)&&finite(estimateDbfs),'Ajuste fino inválido.');
+ return Math.round(clampFine(levelDbfs+deltaDb,estimateDbfs,range,s)*10)/10;
+}
+/** A tracked result combined with its fine adjustment (null: unchanged). */
+export function hear3ApplyFineAdjustment(result,fineDbfs,{sdDb=HEAR3_FINE_ADJUST.sdDb}={}){
+ if(!result||result.kind!=='estimate'||!finite(fineDbfs)||!finite(result.thresholdDbfs))return result;
+ const trackedSd=Math.max(1.5,2*(finite(result.seDbfs)?result.seDbfs:1.5));
+ const wa=1/trackedSd**2,wb=1/sdDb**2;
+ const merged=(result.thresholdDbfs*wa+fineDbfs*wb)/(wa+wb);
+ return Object.freeze({...result,thresholdDbfs:Math.round(merged*10)/10,
+  seDbfs:Math.round(1/Math.sqrt(wa+wb)/2*10)/10,trackedDbfs:result.thresholdDbfs,fineDbfs:Math.round(fineDbfs*10)/10});
+}

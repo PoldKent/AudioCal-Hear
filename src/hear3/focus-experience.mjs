@@ -15,7 +15,8 @@ import {openHear3NoiseMeter,isHear3NoiseSpike} from './ambient-noise-meter.mjs';
 import {HEAR3_ICONS,HEAR3_FLAGS,HEAR3_CATEGORY_ICONS,addHear3Icon,enhanceHear3SelectAsPicker} from './ui-icons.mjs';
 import {listHear3Microphones,pickHear3Microphone,loadHear3MicrophoneChoice,saveHear3MicrophoneChoice}
  from './microphone-choice.mjs';
-import {createHear3HoldTracker} from './hold-tracker.mjs';
+import {createHear3HoldTracker,hear3FineAdjustStart,hear3FineAdjustLevel,hear3ApplyFineAdjustment,
+ HEAR3_FINE_ADJUST} from './hold-tracker.mjs';
 import {createHear3HoldAudio} from './hold-audio.mjs';
 import {buildHear3HearingMap,hear3MapSvg,loadHear3HearingMaps,saveHear3HearingMap,clearHear3HearingMaps,
  HEAR3_MAP_LIMITS} from './hearing-map.mjs';
@@ -444,7 +445,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    // Tones: +1 for the repeated 1 kHz check at the end of each ear.
    // Hold: about 17 s per frequency (simulation), no 1 kHz repeat.
    text=element('test-type').value==='hold'
-    ?modeMsg(ears===2?'estimateEars':'estimate',{n,m:Math.max(1,Math.round(n*ears*17/60))})
+    ?modeMsg(ears===2?'estimateEars':'estimate',{n,m:Math.max(1,Math.round(n*ears*(17+(element('hold-fine-toggle').checked?12:0))/60))})
     :modeMsg(ears===2?'estimateEars':'estimate',{n,m:estimateHear3TestMinutes({mode,frequencies:n+1,ears})});
   }catch{/* custom frequencies still being typed */}
   output('test-mode-estimate',text);
@@ -1190,9 +1191,16 @@ export function mountHearFocus({doc=document,env=window}={}){
  const holdMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
   translateHear3Ui('focus.hold.'+key,uiLang())??key);
  const testType=()=>element('test-type').value==='hold'?'hold':'tones';
+ // Fine adjustment after each held frequency (wheel, finger or arrow keys).
+ const fineKey='hear3:hold-fine:v1';
+ const fineEnabled=()=>element('hold-fine-toggle').checked;
+ const fineMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.fine.'+key,uiLang())??key);
  function holdSpeed(){const v=Number(env.__hearHoldSpeed);return Number.isFinite(v)&&v>=1&&v<=20?v:1;}
  function stopHoldAudio(){
   if(hold?.timer){env.clearInterval(hold.timer);hold.timer=null;}
+  if(hold)hold.fineState=null;
+  element('hold-fine').hidden=true;
   try{hold?.audio?.stop();}catch{}
   if(hold){hold.audio=null;hold.pressed=false;}
  }
@@ -1233,6 +1241,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   const first=tracker.snapshot();
   await audio.start({frequencyHz:first.frequencyHz,levelDbfs:first.levelDbfs});
   hold.tracker=tracker;hold.audio=audio;hold.pressed=false;hold.snap=first;
+  hold.resultsSeen=0;hold.fineState=null;hold.fine??={};hold.fine[ear]={};
   hold.last=env.performance?.now?.()??Date.now();
   hold.timer=env.setInterval(()=>void run(holdStep),50);
   element('hold-start').hidden=true;element('hold-pad').hidden=false;
@@ -1245,23 +1254,68 @@ export function mountHearFocus({doc=document,env=window}={}){
   const now=env.performance?.now?.()??Date.now();
   const dt=Math.min(0.2,Math.max(0,(now-hold.last)/1000))*holdSpeed();
   hold.last=now;
+  if(hold.fineState){
+   // Fine adjustment in progress: the tracker waits; give up after a while.
+   if(now-hold.fineState.startedAt>HEAR3_FINE_ADJUST.maxSeconds*1000)finishFine(null);
+   return;
+  }
   if(hold.pauseUntil&&now<hold.pauseUntil){renderHold();return;}
   hold.pauseUntil=0;
   const before=hold.snap?.index;
   const snap=hold.tracker.tick(Math.min(1,dt),hold.pressed);
   hold.snap=snap;
-  if(snap.done){finishHoldEar(snap);return;}
-  if(hold.mode==='fixed'&&before!==undefined&&snap.index!==before){
-   // Next frequency: a short silent pause with the change card.
-   const ear=hold.ears[hold.earIndex];
-   const ms=showFrequencySwitch('hold',snap.frequencyHz,holdMsg('count',{i:snap.index+1,n:hold.queue[ear].length}));
-   if(ms){
-    hold.pauseUntil=now+ms/holdSpeed();
-    hold.audio.update({frequencyHz:snap.frequencyHz,levelDbfs:snap.levelDbfs,silent:true});
-    renderHold();return;
-   }
+  if(hold.mode==='fixed'&&snap.results.length>hold.resultsSeen){
+   const finished=snap.results.at(-1);
+   hold.resultsSeen=snap.results.length;
+   if(fineEnabled()&&finished.kind==='estimate'){startFine(finished,snap,now);return;}
   }
+  if(snap.done){finishHoldEar(snap);return;}
+  if(hold.mode==='fixed'&&before!==undefined&&snap.index!==before&&nextFrequencyCard(snap,now))return;
   hold.audio.update({frequencyHz:snap.frequencyHz,levelDbfs:snap.levelDbfs,silent:snap.silent});
+  renderHold();
+ }
+ // Next frequency: a short silent pause with the change card.
+ function nextFrequencyCard(snap,now){
+  const ear=hold.ears[hold.earIndex];
+  const ms=showFrequencySwitch('hold',snap.frequencyHz,holdMsg('count',{i:snap.index+1,n:hold.queue[ear].length}));
+  if(!ms)return false;
+  hold.pauseUntil=now+ms/holdSpeed();
+  hold.audio.update({frequencyHz:snap.frequencyHz,levelDbfs:snap.levelDbfs,silent:true});
+  renderHold();return true;
+ }
+ function startFine(result,snap,now){
+  hold.pressed=false;
+  const level=hear3FineAdjustStart(result.thresholdDbfs,hold.range);
+  hold.fineState={frequencyHz:result.frequencyHz,estimate:result.thresholdDbfs,start:level,level,startedAt:now,after:snap,drag:null};
+  hold.audio.update({frequencyHz:result.frequencyHz,levelDbfs:level,silent:false});
+  element('hold-pad').hidden=true;element('hold-fine').hidden=false;
+  output('hold-status',fineMsg('status',{hz:compactHz(result.frequencyHz)}));
+  renderHold();
+  element('hold-fine-pad').focus({preventScroll:true});
+ }
+ function adjustFine(deltaDb){
+  const f=hold?.fineState;
+  if(!f||!Number.isFinite(deltaDb)||!deltaDb)return;
+  const next=hear3FineAdjustLevel(f.level,deltaDb,f.estimate,hold.range);
+  if(next===f.level)return;
+  f.level=next;
+  hold.audio.update({frequencyHz:f.frequencyHz,levelDbfs:next,silent:false});
+  renderHold();
+ }
+ function finishFine(value){
+  const f=hold?.fineState;
+  if(!f)return;
+  const ear=hold.ears[hold.earIndex];
+  if(Number.isFinite(value))hold.fine[ear][f.frequencyHz]=value;
+  hold.fineState=null;
+  element('hold-fine').hidden=true;element('hold-pad').hidden=false;
+  output('hold-status',holdMsg('running'));
+  const now=env.performance?.now?.()??Date.now();
+  hold.last=now;
+  const snap=f.after;
+  if(snap.done){finishHoldEar(snap);return;}
+  if(!nextFrequencyCard(snap,now))hold.audio.update({frequencyHz:snap.frequencyHz,levelDbfs:snap.levelDbfs,silent:snap.silent});
+  element('hold-pad').focus({preventScroll:true});
   renderHold();
  }
  const holdSd=r=>Math.max(1.5,2*(Number.isFinite(r?.seDbfs)?r.seDbfs:1.5));
@@ -1278,7 +1332,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   const ear=hold.ears[hold.earIndex];
   stopHoldAudio();
   if(hold.mode==='sweep')hold.turns[ear]=hold.tracker.allTurns();
-  hold.results[ear]=snap.results;
+  hold.results[ear]=snap.results.map(r=>hear3ApplyFineAdjustment(r,hold.fine?.[ear]?.[r.frequencyHz]));
   hold.silentChecks.total+=snap.silentChecks.total;hold.silentChecks.falseHolds+=snap.silentChecks.falseHolds;
   hold.earIndex++;
   if(hold.earIndex<hold.ears.length){prepareHoldEar();return;}
@@ -1336,9 +1390,21 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(ear!=='joint')output('hold-ear',msg(ear==='left'?'earLeftLong':'earRightLong'));
   output('hold-hz',snap?.frequencyHz?compactHz(Math.round(snap.frequencyHz)):'—');
   output('hold-count',hold.mode==='sweep'?mapMsg('count',{p:Math.round((snap?.progress??0)*100)})
+   // During the fine adjustment the tracker is already on the next one.
+   :hold.fineState?holdMsg('count',{i:Math.min(n,hold.resultsSeen),n})
    :snap&&!snap.done?holdMsg('count',{i:Math.min(n,snap.index+1),n}):holdMsg('count',{i:1,n}));
+  element('hold').classList.toggle('is-fine',Boolean(hold.fineState));
+  output('hold-title',hold.fineState?fineMsg('title'):holdMsg('title'));
   element('hold-progress').value=snap?snap.progress:0;
-  output('hold-level',tr('digitalLevel',{db:snap?Math.round(snap.levelDbfs):'—'}));
+  const f=hold.fineState;
+  // During the fine adjustment the level is hidden: only the ear decides.
+  output('hold-level',f?fineMsg('hidden'):tr('digitalLevel',{db:snap?Math.round(snap.levelDbfs):'—'}));
+  if(f){
+   output('hold-hz',compactHz(Math.round(f.frequencyHz)));
+   const steps=Math.round((f.level-f.start)/HEAR3_FINE_ADJUST.stepDb);
+   element('hold-fine-pad').setAttribute('aria-valuenow',String(steps));
+   element('hold-fine-marker').style.transform=`translateY(${Math.max(-56,Math.min(56,-(f.level-f.start)*4))}px)`;
+  }
   const pad=element('hold-pad');
   pad.setAttribute('aria-pressed',String(Boolean(hold.pressed)));
   pad.classList.toggle('is-held',Boolean(hold.pressed));
@@ -1456,6 +1522,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  function renderTestType(){
   const isHold=testType()==='hold';
+  element('hold-fine-row').hidden=!isHold;
   output('test-type-note',holdMsg(isHold?'noteHold':'noteTones')+
    (pendingHoldPlan||pendingToneRefine?' '+holdMsg('refineAnyType'):''));
  }
@@ -2220,6 +2287,38 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('improve-result',()=>resultSource==='hold'?startHoldRefinement('improve'):startRefinement('improve'));
  listen('retest-unheard',()=>resultSource==='hold'?startHoldRefinement('unheard'):startRefinement('unheard'));
  listen('hold-start',startHoldEar);
+ listen('hold-fine-up',()=>adjustFine(HEAR3_FINE_ADJUST.stepDb));
+ listen('hold-fine-down',()=>adjustFine(-HEAR3_FINE_ADJUST.stepDb));
+ listen('hold-fine-ok',()=>finishFine(hold?.fineState?.level));
+ listen('hold-fine-skip',()=>finishFine(null));
+ const finePad=element('hold-fine-pad');
+ finePad.addEventListener('pointerdown',event=>{
+  if(!hold?.fineState)return;
+  event.preventDefault();
+  try{finePad.setPointerCapture?.(event.pointerId);}catch{}
+  hold.fineState.drag=event.clientY;
+ });
+ finePad.addEventListener('pointermove',event=>{
+  const f=hold?.fineState;
+  if(!f||f.drag===null)return;
+  const delta=(f.drag-event.clientY)/HEAR3_FINE_ADJUST.pxPerDb;   // up = louder
+  if(Math.abs(delta)<0.1)return;
+  f.drag=event.clientY;
+  adjustFine(delta);
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])
+  finePad.addEventListener(type,()=>{if(hold?.fineState)hold.fineState.drag=null;});
+ finePad.addEventListener('contextmenu',event=>event.preventDefault());
+ // Mouse wheel anywhere on the test screen during the adjustment.
+ element('hold').addEventListener('wheel',event=>{
+  if(!hold?.fineState)return;
+  event.preventDefault();
+  adjustFine((event.deltaY<0?1:-1)*HEAR3_FINE_ADJUST.stepDb);
+ },{passive:false});
+ element('hold-fine-toggle').addEventListener('change',()=>{
+  try{env.localStorage?.setItem(fineKey,fineEnabled()?'on':'off');}catch{}
+  renderModeEstimate();
+ });
  listen('step-next',()=>moveStep(1));
  listen('step-back',()=>moveStep(-1));
  listen('map-start',requestMap);
@@ -2242,6 +2341,14 @@ export function mountHearFocus({doc=document,env=window}={}){
  pad.addEventListener('contextmenu',event=>event.preventDefault());
  // Keyboard: hold the space bar (or Enter) while the tone is heard.
  const holdKey=event=>{
+  if(view==='hold'&&hold?.fineState&&event.type==='keydown'){
+   const step=HEAR3_FINE_ADJUST.stepDb;
+   if(event.key==='ArrowUp'||event.key==='ArrowRight'){event.preventDefault();adjustFine(step);return;}
+   if(event.key==='ArrowDown'||event.key==='ArrowLeft'){event.preventDefault();adjustFine(-step);return;}
+   if(event.key==='Enter'&&event.target===element('hold-fine-pad')){event.preventDefault();finishFine(hold.fineState.level);return;}
+   return;
+  }
+  if(hold?.fineState)return;
   if(view!=='hold'||!hold?.timer||(event.key!==' '&&event.key!=='Enter'))return;
   event.preventDefault();
   if(event.type==='keydown'){if(!event.repeat)setHoldPressed(true);}else setHoldPressed(false);
@@ -2400,6 +2507,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  element('start-level').value=String(rememberedStartLevel());
  renderReference();
  try{const t=env.localStorage?.getItem(testTypeKey);if(t==='hold'||t==='tones')element('test-type').value=t;}catch{}
+ try{
+  const v=env.localStorage?.getItem(fineKey);
+  element('hold-fine-toggle').checked=v==='on'||v==='off'?v==='on':env.__hearHoldFineDefault!==false;
+ }catch{}
  renderTestType();
  renderModelPicker();
  renderTips();

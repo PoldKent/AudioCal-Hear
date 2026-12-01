@@ -70,3 +70,26 @@ test('in simulation, holding is quicker per frequency than yes/no tones and at l
  assert.ok(r.holdFixed.rmseDb<2.5,JSON.stringify(r));
  assert.ok(r.holdFixed.secondsPerFrequency<21,JSON.stringify(r));
 });
+
+test('fine adjustment: random audible start, limited range, combined by precision',async()=>{
+ const {hear3FineAdjustStart,hear3FineAdjustLevel,hear3ApplyFineAdjustment,HEAR3_FINE_ADJUST:S}=await import('../src/hear3/hold-tracker.mjs');
+ const R={minDbfs:-100,maxDbfs:-12};
+ assert.equal(hear3FineAdjustStart(-70,R,()=>0),-70+S.startAboveMinDb);
+ assert.equal(hear3FineAdjustStart(-70,R,()=>1),-70+S.startAboveMaxDb);
+ // Never above the authorized range, never far from the tracked threshold.
+ assert.equal(hear3FineAdjustStart(-15,R,()=>1),-12);
+ assert.equal(hear3FineAdjustLevel(-60,+30,-70,R),-70+S.maxAboveDb);
+ assert.equal(hear3FineAdjustLevel(-70,-40,-70,R),-70-S.maxBelowDb);
+ assert.equal(hear3FineAdjustLevel(-98,-5,-95,R),-100);
+ assert.equal(hear3FineAdjustLevel(-66,-0.5,-70,R),-66.5);
+ // Combined: between the two, closer to the more precise one; keeps both values.
+ const tracked={frequencyHz:1000,kind:'estimate',thresholdDbfs:-70,seDbfs:0.5,turns:6};
+ const c=hear3ApplyFineAdjustment(tracked,-72);
+ assert.ok(c.thresholdDbfs<-70&&c.thresholdDbfs>-72,JSON.stringify(c));
+ assert.ok(c.seDbfs<0.75);
+ assert.equal(c.trackedDbfs,-70);assert.equal(c.fineDbfs,-72);
+ // Nothing to combine: unchanged.
+ assert.equal(hear3ApplyFineAdjustment(tracked,null),tracked);
+ const ceiling={frequencyHz:8000,kind:'ceiling',thresholdDbfs:null};
+ assert.equal(hear3ApplyFineAdjustment(ceiling,-40),ceiling);
+});
