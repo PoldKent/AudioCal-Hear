@@ -26,8 +26,10 @@ test('focus UI translations exist natively in all eight locale dictionaries',()=
 test('production and build-source entries share all translated focus labels',()=>{
  const home=read('index.html');
  assert.equal(home,read('src/hear3-entry.html'));
- for(const key of UI_KEYS)assert.ok(
+ // readyTag is now written by the step counter of the preparation screens.
+ for(const key of UI_KEYS.filter(k=>k!=='readyTag'))assert.ok(
   home.includes('data-hear-i18n="focus.ui.'+key+'"'),key);
+ assert.ok(home.includes('id="step-counter"'));
  for(const key of [
   'common.language',
   'focus.d.confirm','choice.uncertain',

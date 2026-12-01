@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 const APP='/';
 
 test('official website opens the one AudioCal Hear app without any version choice',async({page})=>{

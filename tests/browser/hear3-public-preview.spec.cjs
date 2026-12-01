@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures.cjs');
 
 test('official root is one usable single-purpose test, not a version launcher',async({page})=>{
  await page.goto('/');

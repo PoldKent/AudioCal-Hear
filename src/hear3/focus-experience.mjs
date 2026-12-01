@@ -398,11 +398,14 @@ export function mountHearFocus({doc=document,env=window}={}){
  function go(next){
   if(!VIEWS.includes(next))throw Error('Pantalla desconocida');
   const changed=view!==next;
+  // Back from a test (stopped, interrupted): straight to the last step.
+  if(next==='ready'&&changed)readyStep=['sweep','tones','hold'].includes(view)?'start':null;
   view=next;
   if(next!=='result')stopPreview();
   if(next==='tones')void noiseWatch.start();else noiseWatch.stop();
   if(next!=='ready')stopAcousticTwo();
   if(next!=='hold'&&hold?.audio?.isRunning())stopHoldAudio();
+  if(changed){hideFrequencySwitch('tones');hideFrequencySwitch('hold');lastToneBand=null;}
   for(const id of VIEWS)element(id).hidden=id!==next;
   const step=next==='welcome'||next==='ready'||next==='saved'?1:next==='result'||next==='guide'||next==='map'?3:2;
   if(next==='welcome')renderWelcomeSaved();
@@ -412,7 +415,10 @@ export function mountHearFocus({doc=document,env=window}={}){
   // Stage transitions must not strand keyboard focus on a hidden button.
   // Focusing headings never schedules audio playback.
   if(changed&&view===next){
-   const heading=element(next).querySelector('h1');
+   // Preparation: the heading of the step on screen (render() picked it).
+   const heading=next==='ready'
+    ?element('ready').querySelector('.ready-step:not([hidden]) h1')
+    :element(next).querySelector('h1');
    heading?.setAttribute('tabindex','-1');
    heading?.focus({preventScroll:true});
   }
@@ -1239,9 +1245,22 @@ export function mountHearFocus({doc=document,env=window}={}){
   const now=env.performance?.now?.()??Date.now();
   const dt=Math.min(0.2,Math.max(0,(now-hold.last)/1000))*holdSpeed();
   hold.last=now;
+  if(hold.pauseUntil&&now<hold.pauseUntil){renderHold();return;}
+  hold.pauseUntil=0;
+  const before=hold.snap?.index;
   const snap=hold.tracker.tick(Math.min(1,dt),hold.pressed);
   hold.snap=snap;
   if(snap.done){finishHoldEar(snap);return;}
+  if(hold.mode==='fixed'&&before!==undefined&&snap.index!==before){
+   // Next frequency: a short silent pause with the change card.
+   const ear=hold.ears[hold.earIndex];
+   const ms=showFrequencySwitch('hold',snap.frequencyHz,holdMsg('count',{i:snap.index+1,n:hold.queue[ear].length}));
+   if(ms){
+    hold.pauseUntil=now+ms/holdSpeed();
+    hold.audio.update({frequencyHz:snap.frequencyHz,levelDbfs:snap.levelDbfs,silent:true});
+    renderHold();return;
+   }
+  }
   hold.audio.update({frequencyHz:snap.frequencyHz,levelDbfs:snap.levelDbfs,silent:snap.silent});
   renderHold();
  }
@@ -1374,6 +1393,66 @@ export function mountHearFocus({doc=document,env=window}={}){
   try{date=new Date(map.createdAt).toLocaleString(uiLang(),{dateStyle:'medium',timeStyle:'short'});}catch{}
   output('map-meta',mapMsg(map.corrected?'metaCorrected':'meta',{date,device:map.deviceLabel||'—'}));
   output('map-back',mapMsg(measuredDraft?'backResult':'back'));
+ }
+ // ---- A short card between frequencies, so a change is obvious ----
+ const switchMs=()=>{const v=Number(env.__hearFreqSwitchMs);return Number.isFinite(v)&&v>=0&&v<=5000?v:1300;};
+ const switchTimers={};
+ let lastToneBand=null;
+ function showFrequencySwitch(scope,hz,countText){
+  const ms=switchMs();
+  if(!ms)return 0;
+  const box=element(scope+'-switch');
+  box.querySelector('.freq-switch-hz').textContent=compactHz(Math.round(hz));
+  box.querySelector('.freq-switch-count').textContent=countText;
+  box.style.setProperty('--switch-ms',ms+'ms');
+  box.hidden=false;box.classList.remove('run');void box.offsetWidth;box.classList.add('run');
+  env.clearTimeout(switchTimers[scope]);
+  switchTimers[scope]=env.setTimeout(()=>hideFrequencySwitch(scope),ms);
+  return ms;
+ }
+ function hideFrequencySwitch(scope){
+  env.clearTimeout(switchTimers[scope]);
+  const box=element(scope+'-switch');
+  box.hidden=true;box.classList.remove('run');
+ }
+ // ---- Preparation: one short screen per step ----
+ const READY_STEPS=['device','eq','model','test','place','start'];
+ let readyStep=null;
+ const stepMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.step.'+key,uiLang())??key);
+ // Test-only: every step on one page (older browser tests fill the form directly).
+ const allStepsAtOnce=()=>env.__hearAllSteps===true;
+ function readySteps(){
+  if(pendingRecovery||pendingMap)return ['start'];
+  if(pendingHoldPlan||pendingToneRefine)return ['test','start'];
+  return READY_STEPS.filter(step=>step!=='model'||element('category').value==='headphones');
+ }
+ function renderReadySteps(){
+  const steps=readySteps(),all=allStepsAtOnce();
+  if(!steps.includes(readyStep))readyStep=steps[0];
+  for(const node of element('ready').querySelectorAll('.ready-step')){
+   node.hidden=all?node.dataset.step==='model'&&!steps.includes('model'):node.dataset.step!==readyStep;
+  }
+  const i=steps.indexOf(readyStep);
+  element('step-nav').hidden=all;
+  element('step-back').hidden=i<=0;
+  element('step-next').hidden=i>=steps.length-1;
+  output('step-counter',all||steps.length<2?translateHear3Ui('focus.ui.readyTag',uiLang()):stepMsg('counter',{i:i+1,n:steps.length}));
+  const dots=element('step-dots');
+  dots.hidden=all||steps.length<2;
+  if(dots.children.length!==steps.length)dots.replaceChildren(...steps.map(()=>doc.createElement('span')));
+  [...dots.children].forEach((d,k)=>d.classList.toggle('done',k<=i));
+ }
+ function moveStep(delta){
+  const steps=readySteps();
+  const i=Math.max(0,steps.indexOf(readyStep));
+  const nextStep=steps[Math.min(steps.length-1,Math.max(0,i+delta))];
+  if(nextStep===readyStep)return;
+  readyStep=nextStep;
+  renderReadySteps();
+  const heading=element('ready').querySelector(`.ready-step[data-step="${nextStep}"] h1`);
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+  env.scrollTo?.({top:0,behavior:'smooth'});
  }
  function renderTestType(){
   const isHold=testType()==='hold';
@@ -2033,7 +2112,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    const resumeText=translateHear3Ui('console.recover',lang)||'Continuar mi prueba';
    output('begin',(checkpoint?resumeText:beginText)+' →');
   }
-  if(view==='ready'){renderReference();renderTestType();}
+  if(view==='ready'){renderReference();renderTestType();renderReadySteps();}
   if(view==='map')renderMap();
   if(view==='hold')renderHold();
   if(view==='result')element('map-open').hidden=!storedMaps().length;
@@ -2067,9 +2146,14 @@ export function mountHearFocus({doc=document,env=window}={}){
    const index=currentIndex>=0?currentIndex+1:state.totalBands;
    const current=state.bands.find(b=>b.id===state.currentBandId);
    output('tone-hz',current?current.frequencyHz+' Hz':'—');
-   output('band-count',isHear3RetestBand(current)
+   const countText=isHear3RetestBand(current)
     ?translateHear3Ui('focus.ui.retestBand',doc.documentElement.lang?.split('-')[0]||'es')
-    :tr('bandCount',{i:index,n:state.totalBands-(state.bands.some(isHear3RetestBand)?1:0)}));
+    :tr('bandCount',{i:index,n:state.totalBands-(state.bands.some(isHear3RetestBand)?1:0)});
+   output('band-count',countText);
+   // Moved on to another frequency of the same ear: show the change card.
+   if(current&&lastToneBand&&lastToneBand.ear===currentEar&&lastToneBand.id!==current.id&&
+    lastToneBand.hz!==current.frequencyHz)showFrequencySwitch('tones',current.frequencyHz,countText);
+   lastToneBand=current?{ear:currentEar,id:current.id,hz:current.frequencyHz}:lastToneBand;
    element('band-progress').max=state.totalBands;
    element('band-progress').value=state.completedBands;
    const playing=state.status==='playing';
@@ -2136,6 +2220,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('improve-result',()=>resultSource==='hold'?startHoldRefinement('improve'):startRefinement('improve'));
  listen('retest-unheard',()=>resultSource==='hold'?startHoldRefinement('unheard'):startRefinement('unheard'));
  listen('hold-start',startHoldEar);
+ listen('step-next',()=>moveStep(1));
+ listen('step-back',()=>moveStep(-1));
  listen('map-start',requestMap);
  listen('map-open',()=>{shownMap=storedMaps()[0]??null;if(shownMap)go('map');});
  listen('map-back',()=>go(measuredDraft?'result':'welcome'));
