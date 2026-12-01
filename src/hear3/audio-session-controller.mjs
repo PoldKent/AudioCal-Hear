@@ -127,6 +127,18 @@ export function createHear3AudioSession({
     return getSession();
   }
 
+  function reopenForRefinement({toneIds=[],userConfirmed=false}={}) {
+    assertLive();
+    const reopened=transitionSession(session,{
+      type:'REOPEN_FOR_REFINEMENT',toneIds,confirmed:userConfirmed===true,
+    });
+    epoch++;
+    audibleToneId=null;
+    adapter.stop();
+    session=reopened;
+    return getSession();
+  }
+
   function reviseVerifiedBand({toneIds,userConfirmed=false}={}) {
     assertLive();
     // Compute/validate the entire replacement before changing any state.
@@ -183,5 +195,5 @@ export function createHear3AudioSession({
   }
 
   return Object.freeze({ getSession, startTone, answer, invalidateReviewedTones,
-    reviseVerifiedBand, interrupt, routeChanged, confirmRoute, resume, finish, dispose });
+    reviseVerifiedBand, reopenForRefinement, interrupt, routeChanged, confirmRoute, resume, finish, dispose });
 }

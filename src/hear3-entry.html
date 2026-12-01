@@ -195,6 +195,20 @@
    <div class="eq-graph-scroll" role="group" aria-label="Gráfico de ecualización por frecuencia" data-hear-i18n-aria-label="focus.ui.ariaEqGraph">
     <div id="eq-graph" class="eq-graph" data-testid="focus-eq-graph"></div>
    </div>
+   <div id="eq-adjust" class="eq-adjust" data-testid="focus-eq-adjust">
+    <p class="tiny" data-hear-i18n="focus.edit.hint">Toca una barra para ajustarla con − y +, o arrástrala hacia arriba o abajo.</p>
+    <div id="eq-adjust-band" class="eq-adjust-band" hidden>
+     <span id="eq-adjust-label" class="eq-adjust-label" data-testid="focus-eq-label"></span>
+     <button id="eq-adjust-down" class="step-button" type="button" aria-label="Bajar 0,5 dB" data-hear-i18n-aria-label="focus.edit.down" data-testid="focus-eq-down">−</button>
+     <output id="eq-adjust-value" class="eq-adjust-value" data-testid="focus-eq-value"></output>
+     <button id="eq-adjust-up" class="step-button" type="button" aria-label="Subir 0,5 dB" data-hear-i18n-aria-label="focus.edit.up" data-testid="focus-eq-up">+</button>
+    </div>
+    <div class="eq-edit-actions">
+     <button id="focus-edit-undo" type="button" class="small-action" data-hear-i18n="focus.edit.undo" data-testid="focus-eq-undo" disabled>Deshacer</button>
+     <button id="focus-edit-restore" type="button" class="small-action" data-hear-i18n="focus.edit.restore" data-testid="focus-eq-reset" disabled>Restablecer al resultado original</button>
+    </div>
+    <p id="focus-edit-status" class="tiny" role="status" data-testid="focus-eq-status"></p>
+   </div>
    <p id="eq-quality" class="tiny eq-quality"></p>
    <div id="result-layout" class="result-layout" hidden data-testid="focus-result-layout">
     <label for="result-bands" data-hear-i18n="focus.ui.bands">Bandas de tu ecualizador</label>
@@ -224,17 +238,6 @@
     </form>
     <p id="save-status" class="inline-hint" role="status" data-testid="focus-save-status"></p>
    </div>
-   <details class="quiet-options eq-edit-panel" id="eq-edit-options">
-    <summary data-hear-i18n="focus.edit.title">Ajustar mi EQ a mano</summary>
-    <p class="tiny" data-hear-i18n="focus.edit.hint">Edición manual opcional en pasos de 0,5 dB. No cambia tus respuestas ni aplica sonido al equipo.</p>
-    <div id="focus-edit-bands" class="eq-edit-bands"></div>
-    <div class="eq-edit-actions">
-     <button id="focus-edit-undo" type="button" class="small-action" data-hear-i18n="focus.edit.undo" disabled>Deshacer</button>
-     <button id="focus-edit-redo" type="button" class="small-action" data-hear-i18n="focus.edit.redo" disabled>Rehacer</button>
-     <button id="focus-edit-restore" type="button" class="small-action" data-hear-i18n="focus.edit.restore" disabled>Restaurar curva original</button>
-    </div>
-    <p id="focus-edit-status" class="tiny" role="status"></p>
-   </details>
    <details class="quiet-options eq-preview-panel" id="eq-preview" data-testid="focus-preview">
     <summary data-hear-i18n="focus.preview.title">Escuchar mi EQ con una canción</summary>
     <p class="tiny" data-hear-i18n="focus.preview.hint">Elige una canción de tu dispositivo. El archivo no se sube ni se guarda. Mantén el volumen bajo: la vista previa empieza solo cuando pulsas Reproducir.</p>

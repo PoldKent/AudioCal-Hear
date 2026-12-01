@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## Hear 3 — ajustar el EQ directamente en el gráfico · 2026-11-30
+
+- El gráfico del resultado ahora es el editor. Toca una barra y ajústala con **− / +** (0,5 dB), **arrástrala** hacia arriba o abajo, o usa las flechas del teclado.
+- **«Restablecer al resultado original»** vuelve a los valores medidos; «Deshacer» revierte el último cambio. Las bandas cambiadas a mano se marcan en el gráfico.
+- Se quitó la sección aparte «Ajustar mi EQ a mano». La guía paso a paso, «Mis EQ» y la canción de prueba usan los valores que ves.
+
 ## Hear 3 — medir el auto con dos dispositivos · 2026-11-30
 
 - En «Automóvil» y «Altavoces», la medición con micrófono ofrece **«¿Audio por Bluetooth? Mide con dos dispositivos»**.

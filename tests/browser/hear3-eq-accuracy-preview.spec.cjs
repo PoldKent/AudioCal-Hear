@@ -177,9 +177,10 @@ test('the EQ can be heard with a local song only after Play, and A/B keeps the s
  expect(await page.evaluate(()=>window.__previewFilters.map(f=>f.gain.value))).toEqual(withEq.map(()=>0));
  // Editing the EQ updates the preview immediately.
  await page.getByTestId('focus-preview-bypass').uncheck();
- await page.locator('#eq-edit-options > summary').click();
- await page.locator('#focus-edit-band-0').fill('-2');
- await expect.poll(()=>page.evaluate(()=>window.__previewFilters[0].gain.value)).toBe(-2);
+ const before0=await page.evaluate(()=>window.__previewFilters[0].gain.value);
+ await page.getByTestId('focus-eq-band-0').locator('.eq-graph-area').click();
+ await page.getByTestId('focus-eq-down').click();
+ await expect.poll(()=>page.evaluate(()=>window.__previewFilters[0].gain.value)).toBe(before0-0.5);
  await page.getByTestId('focus-preview-stop').click();
  await expect(page.getByTestId('focus-preview-status')).toContainText('Detenida');
 });

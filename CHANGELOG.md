@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — adjust the EQ right on the graph · 2026-11-30
+
+- The result graph is now the editor. Tap a bar and adjust it with **− / +** (0.5 dB), **drag** it up or down, or use the arrow keys.
+- **“Reset to the original result”** returns to the measured values; “Undo” reverts the last change. Bands changed by hand are marked on the graph.
+- The separate “Adjust my EQ by hand” section is gone. The step-by-step guide, “My EQs” and the test song use the values you see.
+
 ## Hear 3 — measuring the car with two devices · 2026-11-30
 
 - For “Car” and “Speakers”, the microphone measurement offers **“Audio over Bluetooth? Measure with two devices”**.
