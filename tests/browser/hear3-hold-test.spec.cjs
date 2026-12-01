@@ -146,3 +146,73 @@ test('continuous map: runs from the result, is saved and can be opened again',as
  await expect(page.getByTestId('focus-result')).toBeVisible();
  await expect(page.getByTestId('focus-map-open')).toBeHidden();
 });
+
+// Answers yes/no tones like a listener with known thresholds (dBFS).
+async function answerTones(page,threshold){
+ await expect(page.getByTestId('focus-tones')).toBeVisible();
+ for(let i=0;i<300;i++){
+  if(await page.getByTestId('focus-result').isVisible())return;
+  if(await page.locator('#tone-uncertain').isVisible()){await page.locator('#tone-repeat').click();continue;}
+  await page.getByTestId('focus-tone-play').click();
+  await expect(page.getByTestId('focus-tone-no')).toBeVisible();
+  const hz=num(await page.locator('#tone-hz').innerText());
+  const level=num(await page.getByTestId('focus-tone-level').innerText());
+  const audible=await page.evaluate(()=>window.__lastToneAudible);
+  await page.getByTestId(audible&&level>=threshold[hz]?'focus-tone-yes':'focus-tone-no').click();
+ }
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+}
+async function finishHold(page){
+ for(let ear=0;ear<2;ear++){
+  await expect(page.getByTestId('focus-hold-start')).toBeVisible({timeout:120000});
+  await page.getByTestId('focus-hold-start').click();
+ }
+ await expect(page.getByTestId('focus-result')).toBeVisible({timeout:120000});
+}
+
+test('a hold result can be improved with yes/no tones (the type chosen on the ready screen)',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await holdListener(page,TH);
+ await startHold(page);
+ await finishHold(page);
+ page.once('dialog',d=>d.accept());
+ await page.getByTestId('focus-improve').click();
+ await expect(page.getByTestId('focus-ready')).toBeVisible();
+ await expect(page.getByTestId('focus-test-type-note')).toContainText('cualquiera de las dos pruebas');
+ await page.getByTestId('focus-test-type').selectOption('tones');
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ // Tones, not holding: only the chosen frequencies, ear by ear.
+ await expect(page.getByTestId('focus-hold')).toBeHidden();
+ await answerTones(page,TH);   // both ears
+ await expect(page.getByTestId('focus-result')).toBeVisible();
+ // Still improvable, and a new test starts cleanly (no leftover tone test).
+ await expect(page.getByTestId('focus-improve')).toBeVisible();
+ // The temporary tone test was removed from storage.
+ await expect.poll(()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('hear3:adaptive-progress')).length)).toBe(0);
+ await page.getByTestId('focus-new-test').click();
+ await expect(page.getByTestId('focus-ready')).toBeVisible();
+ await expect(page.getByTestId('focus-confirm')).not.toContainText('Continuar');
+});
+
+test('a tone result can be improved by holding',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await holdListener(page,TH);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ // The simulated sweep ends on its own; tones follow.
+ await answerTones(page,TH);   // both ears
+ page.once('dialog',d=>d.accept());
+ await page.getByTestId('focus-improve').click();
+ await expect(page.getByTestId('focus-ready')).toBeVisible();
+ await page.getByTestId('focus-test-type').selectOption('hold');
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ await expect(page.getByTestId('focus-hold')).toBeVisible();
+ await finishHold(page);
+ await expect(page.getByTestId('focus-improve')).toBeVisible();
+});

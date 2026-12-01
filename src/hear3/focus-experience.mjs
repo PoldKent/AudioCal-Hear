@@ -7,7 +7,7 @@
 import {createSweepPlan,planSweepConfirmations,frequencyAtSweepTime} from './sweep-planner.mjs';
 import {createSweepAudioRunner} from './sweep-audio-runner.mjs';
 import {createHear3EqPreviewPlayer} from './eq-preview-player.mjs';
-import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage} from './reference-hearing-eq.mjs';
+import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage,hear3ToneEarMeasurements} from './reference-hearing-eq.mjs';
 import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
@@ -279,6 +279,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  let hold=null,holdSession=null,pendingHoldPlan=null,pendingHoldPlanReplace=false,resultSource='tones';
  // Continuous hearing map (sweep mode of the hold test): pending start and the map shown.
  let pendingMap=false,shownMap=null;
+ // Improving a result with the OTHER test type (chosen on the ready screen):
+ // pendingToneRefine waits for that choice for a tone result; crossRefine
+ // marks a tone exam that improves a hold result (measured-bands result).
+ let pendingToneRefine=null,crossRefine=null;
  let testMode='quick',measuredDraft=null,resultCorrection=null;
  let guideSteps=[],guideIndex=0;
  const preflight=inspectHear3AudioCapabilities(env);
@@ -622,6 +626,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    loudToneReports:verifiedLoudReports(session)};
   if(earMode==='binaural'&&!completedEars.left)throw Error('Falta la prueba del oído izquierdo.');
   const ears=earMode==='binaural'?[completedEars.left,current]:[current];
+  if(crossRefine){finishToneCrossRefine(ears);return true;}
   const draft=presentResultDraft(ears);
   const floorHeard=ears.flatMap(e=>summarizeHear3DigitalRangeCoverage(e).floorHeard);
   const ceilingBoosts=draft.rows.filter(r=>r.source==='ceiling-bound'&&r.gainDb>0);
@@ -939,6 +944,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   completedEars={};earMode='joint';setEar('joint');
   pendingMap=false;pendingHoldPlan=null;holdSession=null;resultSource='tones';
+  pendingToneRefine=null;crossRefine=null;
   pendingRecovery=false;eq=null;review=null;eqHistory=null;originalReview=null;levelCoverage=null;
   stopPreview();
   resetReference();referenceBlocked=false;initialLevel=-60;element('start-level').value=String(rememberedStartLevel());element('start-level-options').hidden=false;
@@ -971,7 +977,18 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(pendingHoldPlan){
    if(!checkElevatedReference())return;
    const plan=pendingHoldPlan;pendingHoldPlan=null;
+   if(testType()==='tones'){startToneCrossRefine(plan,pendingHoldPlanReplace);return;}
    startHoldSession({plan,replace:pendingHoldPlanReplace});return;
+  }
+  if(pendingToneRefine){
+   if(!checkElevatedReference())return;
+   const r=pendingToneRefine;pendingToneRefine=null;
+   if(testType()==='hold'){
+    await toneResultToHoldSession(r);
+    startHoldSession({plan:r.hzPlan,replace:r.kind==='unheard'});return;
+   }
+   await reopenToneRefinement(r);
+   pendingRecovery=true;
   }
   if(pendingRecovery){
    if(!exam){
@@ -1260,7 +1277,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  function buildHoldResult(){
   const order=earMode==='binaural'?['left','right']:['joint'];
-  const ears=order.map(channel=>({channel,holdResults:holdSession.ears[channel],range:holdSession.range}));
+  const ears=order.map(channel=>({channel,holdResults:holdSession.ears[channel],range:holdSession.range,
+   loudFrequencies:holdSession.loud?.[channel]??[]}));
   const draft=presentResultDraft(ears);
   resultSource='hold';
   const all=order.flatMap(e=>holdSession.ears[e]);
@@ -1272,6 +1290,10 @@ export function mountHearFocus({doc=document,env=window}={}){
    advice:floorHeard.length>=2&&draft.reliableBands<draft.rows.length/2?'volume-too-high':
     ceilingBoosts.length>=2?'not-heard-at-ceiling':null,
    falseHold:sc.falseHolds>=2||(sc.total>=3&&sc.falseHolds/sc.total>0.3)?{...sc}:null,
+   falseYes:(()=>{
+    const t=holdSession.catchSummary;
+    return t&&(t.falseYes>=2||(t.catchTrials>=3&&t.falseYes/t.catchTrials>0.3))?{...t}:null;
+   })(),
    retest:null,minDbfs:holdSession.range.minDbfs});
   applyEqLayout();
   go('result');
@@ -1355,7 +1377,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  function renderTestType(){
   const isHold=testType()==='hold';
-  output('test-type-note',holdMsg(isHold?'noteHold':'noteTones'));
+  output('test-type-note',holdMsg(isHold?'noteHold':'noteTones')+
+   (pendingHoldPlan||pendingToneRefine?' '+holdMsg('refineAnyType'):''));
  }
  // ---- Improve this result / test unheard frequencies again ----
  const refineMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
@@ -1398,6 +1421,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!env.confirm(refineMsg(kind==='unheard'?'confirmUnheard':'confirm',{list})+(changedBands()&&!savedEqId?' '+editMsg('discard'):'')))return;
   pendingHoldPlan={...plan};
   pendingHoldPlanReplace=kind==='unheard';
+  pendingToneRefine=null;pendingMap=false;
   closeResult();
   element('volume-ok').checked=false;
   go('ready');
@@ -1419,6 +1443,29 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!total){notice(refineMsg('nothing'));return;}
   const text=refineMsg(kind==='unheard'?'confirmUnheard':'confirm',{list:describeTargets(plan)});
   if(!env.confirm(text+(changedBands()&&!savedEqId?' '+editMsg('discard'):'')))return;
+  // Nothing changes yet: the test type chosen on the ready screen decides
+  // whether these frequencies are repeated with tones or by holding.
+  const hzPlan=Object.fromEntries(Object.entries(plan).map(([ear,t])=>{
+   const snap=snaps[ear];
+   const hz=[...new Set([...t.bandIds,...t.replaceBandIds].map(id=>snap.bands.find(b=>b.id===id)?.frequencyHz).filter(Number.isFinite))];
+   return [ear,hz.sort((a,b)=>a-b)];
+  }));
+  pendingToneRefine={kind,plan,hzPlan,ears:toneEars()};
+  pendingHoldPlan=null;pendingMap=false;
+  closeResult();
+  element('volume-ok').checked=false;
+  go('ready');
+  notice(refineMsg('notice',{n:total}));
+ }
+ // The finished tone result of every ear, as buildEq reads it.
+ function toneEars(){
+  const session=exam.getSession();
+  const current={channel:currentEar,examSnapshot:exam.snapshot(),sessionSnapshot:session,
+   loudToneReports:verifiedLoudReports(session)};
+  return earMode==='binaural'?[completedEars.left,current]:[current];
+ }
+ // Tones chosen: reopen the chosen frequencies of the saved tone test.
+ async function reopenToneRefinement({plan}){
   const has=t=>t&&(t.bandIds.length+t.replaceBandIds.length)>0;
   if(earMode==='binaural'){
    // The right exam is live: reopen its frequencies (saved), then the left.
@@ -1433,12 +1480,70 @@ export function mountHearFocus({doc=document,env=window}={}){
     completedEars={};
    }
   }else exam.refineBands({...plan[currentEar],userConfirmed:true});
-  closeResult();
-  pendingRecovery=true;
-  element('volume-ok').checked=false;
-  output('confirm',tr('recover')+' →');
-  go('ready');
-  notice(refineMsg('notice',{n:total}));
+ }
+ // Removes a finished (or improving) tone test from this page and its storage.
+ async function discardToneExam(){
+  const old=exam;exam=null;examPlan=null;completedEars={};
+  if(old){try{await old.dispose();}catch{}}
+  for(const s of [mainStore,rightStore]){
+   if(s.load().checkpoint&&!s.clear({confirmed:true}).cleared)throw Error('No pudimos verificar que el progreso anterior se haya eliminado.');
+  }
+  clearLoud();
+  setEar(earMode==='binaural'?'left':'joint');
+ }
+ const sumCatch=(a,list)=>list.filter(Boolean).reduce((t,c)=>({catchTrials:t.catchTrials+c.catchTrials,falseYes:t.falseYes+c.falseYes}),
+  a??{catchTrials:0,falseYes:0});
+ // Hold chosen to improve a tone result: the tone result becomes
+ // per-frequency measurements and the held ones are combined into it.
+ async function toneResultToHoldSession({ears}){
+  const read=ears.map(e=>hear3ToneEarMeasurements(e));
+  const range=ears.at(-1).sessionSnapshot.authorizedDigitalRangeDbfs;
+  holdSession={range:{minDbfs:range.minDbfs,maxDbfs:range.maxDbfs},freqs:null,mode:testMode,
+   ears:Object.fromEntries(read.map(r=>[r.channel,[...r.results]])),
+   loud:Object.fromEntries(read.map(r=>[r.channel,[...r.loudFrequencies]])),
+   catchSummary:sumCatch(null,ears.map(e=>e.examSnapshot.catchSummary)),
+   silentChecks:{total:0,falseHolds:0}};
+  resultSource='hold';
+  await discardToneExam();
+ }
+ // Tones chosen to improve a hold result: a short tone test of those
+ // frequencies (both ears get the same list; extra data only helps).
+ function startToneCrossRefine(plan,replace){
+  if(readCheckpoint())throw Error('Hay una prueba anterior. Continúala para no borrar tus respuestas.');
+  const freqs=[...new Set(Object.values(plan).flat())].sort((a,b)=>a-b);
+  if(freqs.length<2){
+   // The tone test needs two frequencies: add the next least certain one.
+   const extra=Object.values(holdSession.ears).flat().filter(r=>!freqs.includes(r.frequencyHz))
+    .sort((a,b)=>(b.kind==='estimate'?holdSd(b):99)-(a.kind==='estimate'?holdSd(a):99))[0];
+   if(extra)freqs.push(extra.frequencyHz);
+   freqs.sort((a,b)=>a-b);
+  }
+  if(freqs.length<2)throw Error(refineMsg('nothing'));
+  crossRefine={replace,targets:plan};
+  earMode=holdSession.ears.left?'binaural':'joint';
+  completedEars={};clearLoud();
+  testMode=selectedMode();
+  setEar(earMode==='binaural'?'left':'joint');
+  const crossBands=freqs.map(f=>({id:'test-'+f,frequencyHz:f}));
+  createExam(planSweepConfirmations(createSweepPlan({minHz:freqs[0],maxHz:freqs.at(-1),durationSeconds:20}),[],crossBands));
+  go('tones');
+ }
+ function finishToneCrossRefine(ears){
+  const cr=crossRefine;crossRefine=null;
+  for(const ear of ears){
+   const r=hear3ToneEarMeasurements(ear);
+   const targets=cr.targets[r.channel]??[];
+   const byHz=new Map((holdSession.ears[r.channel]??[]).map(x=>[x.frequencyHz,x]));
+   for(const x of r.results)byHz.set(x.frequencyHz,mergeHoldResult(byHz.get(x.frequencyHz),x,cr.replace&&targets.includes(x.frequencyHz)));
+   holdSession.ears[r.channel]=[...byHz.values()].sort((a,b)=>a.frequencyHz-b.frequencyHz);
+   holdSession.loud={...holdSession.loud,[r.channel]:[...new Set([...(holdSession.loud?.[r.channel]??[]),...r.loudFrequencies])]};
+  }
+  holdSession.catchSummary=sumCatch(holdSession.catchSummary,ears.map(e=>e.examSnapshot.catchSummary));
+  resultSource='hold';
+  buildHoldResult();
+  // Not through run(): this already runs inside the answer's run(), which
+  // would skip a nested task and leave the finished tone test stored.
+  discardToneExam().catch(e=>error(e)).finally(()=>render());
  }
  function correctSelectedBand(scope){
   if(!exam)throw Error('La prueba no está preparada.');
@@ -1928,7 +2033,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    const resumeText=translateHear3Ui('console.recover',lang)||'Continuar mi prueba';
    output('begin',(checkpoint?resumeText:beginText)+' →');
   }
-  if(view==='ready')renderReference();
+  if(view==='ready'){renderReference();renderTestType();}
   if(view==='map')renderMap();
   if(view==='hold')renderHold();
   if(view==='result')element('map-open').hidden=!storedMaps().length;

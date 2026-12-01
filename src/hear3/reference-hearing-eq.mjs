@@ -137,8 +137,23 @@ function readEar(ear,deviceCorrectionDb=null){
  * standard error), because real listeners drift more than the model.
  */
 export const HEAR3_HOLD_MIN_SD_DB=1.5;
+/**
+ * A finished tone-test ear as per-frequency measurements, in the same shape
+ * as hold results ({frequencyHz, kind, thresholdDbfs, seDbfs}), so results
+ * of both tests can be combined (improving one test with the other).
+ * No device correction: that is applied when the EQ is calculated.
+ */
+export function hear3ToneEarMeasurements(ear){
+ const read=readEar(ear,null);
+ return Object.freeze({channel:read.channel,
+  results:Object.freeze(read.bands.map(b=>Object.freeze({frequencyHz:b.frequencyHz,
+   kind:b.kind==='bracket'?'estimate':b.kind,
+   thresholdDbfs:b.kind==='inconclusive'?null:b.thresholdDbfs,
+   seDbfs:finite(b.sdDbfs)?Math.round(b.sdDbfs/2*10)/10:null,turns:0,source:'tones'}))),
+  loudFrequencies:Object.freeze([...read.loudFrequencies])});
+}
 function readHoldEar(ear,deviceCorrectionDb=null){
- const {channel,holdResults,range}=ear??{};
+ const {channel,holdResults,range,loudFrequencies=[]}=ear??{};
  check(['left','right','joint'].includes(channel),'Canal inválido.');
  check(Array.isArray(holdResults)&&holdResults.length>=2&&holdResults.length<=31,'Cada oído necesita una prueba terminada.');
  check(range&&finite(range.minDbfs)&&finite(range.maxDbfs)&&range.minDbfs<range.maxDbfs,'Falta el rango digital autorizado.');
@@ -159,7 +174,8 @@ function readHoldEar(ear,deviceCorrectionDb=null){
   return {bandId:'hold-'+i,frequencyHz:r.frequencyHz,kind,thresholdDbfs,width,sdDbfs:sd,
    reference:hear3NormalThresholdDb(r.frequencyHz),observations:r.kind==='estimate'?Math.max(4,r.turns??4):1};
  });
- return {channel,bands,loudFrequencies:new Set()};
+ // "Too loud" marks carried over from a tone test that was combined in.
+ return {channel,bands,loudFrequencies:new Set(Array.isArray(loudFrequencies)?loudFrequencies.filter(finite):[])};
 }
 /**
  * ears: [{channel:'left'|'right'|'joint', examSnapshot, sessionSnapshot,
