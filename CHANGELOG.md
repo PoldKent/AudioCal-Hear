@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-01 — Mejorar el resultado con cualquiera de las dos pruebas
+
+- «Mejorar este resultado» y «Probar de nuevo esas frecuencias» ahora usan el tipo de prueba elegido en la pantalla de confirmación: tonos (sí/no) o mantener apretado, sin importar con cuál se hizo la prueba original. Antes, un resultado de «mantener apretado» siempre se mejoraba manteniendo apretado.
+- Las mediciones nuevas se combinan con las anteriores según su precisión; las marcas de «muy fuerte» y los controles silenciosos se conservan.
+- La prueba de tonos temporal se borra al terminar, para que «Prueba nueva» empiece limpia.
+
 ## 2026-12-01 — Mapa continuo de la audición (prueba complementaria)
 
 - Nuevo botón en el resultado: «Mapa continuo de mi audición». Usa «mantener apretado» mientras la frecuencia sube poco a poco de 200 Hz a 10 kHz (unos 2 minutos por oído).
