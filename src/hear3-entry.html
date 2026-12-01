@@ -56,6 +56,9 @@
      </div>
      <p id="model-help" class="tiny model-credit"><a href="https://github.com/opra-project/OPRA" target="_blank" rel="noopener"><img src="./assets/opra-logo.png" alt="OPRA" width="48" height="19"></a> <span><span data-hear-i18n="focus.model.credit">Si tu modelo está en la lista, la app separa el sonido de fábrica de tu audición. Datos de OPRA, directorio abierto de perfiles de auriculares (CC BY-SA 4.0).</span> <span data-hear-i18n="focus.model.creditLicensed">Algunos modelos que OPRA no tiene (como el Logitech H390 o el Roccat Khan AIMO) usan mediciones de SoundGuys o igor'sLAB, con su permiso.</span></span></p>
     </div>
+    <label for="test-type" data-hear-i18n="focus.hold.typeLabel">Tipo de prueba</label>
+    <select id="test-type" data-testid="focus-test-type"><option value="tones" selected data-hear-i18n="focus.hold.typeTones">Tonos: respondo sí o no</option><option value="hold" data-hear-i18n="focus.hold.typeHold">Mantener apretado mientras escucho</option></select>
+    <p id="test-type-note" class="tiny" data-testid="focus-test-type-note"></p>
     <label for="test-mode" data-hear-i18n="focus.mode.label">Precisión de la prueba</label>
     <select id="test-mode" data-testid="focus-test-mode"><option value="quick" selected data-hear-i18n="focus.mode.quick">Rápida</option><option value="precise" data-hear-i18n="focus.mode.precise">Precisa (más frecuencias y tonos)</option></select>
     <p id="test-mode-estimate" class="tiny mode-estimate" aria-live="polite" data-testid="focus-mode-estimate"></p>
@@ -187,6 +190,21 @@
     <button id="tone-correction-action" class="small-action" type="button" data-testid="focus-review-tone" data-hear-i18n="focus.review.action">Repetir solo esa frecuencia</button>
     <p class="tiny" data-hear-i18n="focus.review.hint">Las demás bandas conservarán sus respuestas. La corrección no reproducirá sonido hasta que pulses Escuchar tono.</p>
    </details>
+  </section>
+
+  <section id="hold" class="stage" hidden data-testid="focus-hold">
+   <span class="eyebrow" data-hear-i18n="focus.ui.tonesTag">TU PRUEBA DE SONIDO</span>
+   <p id="hold-ear" class="ear-badge" role="status" data-testid="focus-hold-ear" hidden></p>
+   <h1 id="hold-title" data-hear-i18n="focus.hold.title">Mantén apretado mientras escuches</h1>
+   <p class="lead" data-hear-i18n="focus.hold.lead">Mientras mantienes apretado, el tono baja; cuando sueltas, sube. Suelta en cuanto dejes de oírlo y vuelve a apretar cuando lo oigas otra vez. A veces el tono se calla un momento: suelta también.</p>
+   <div class="tone-orb hold-orb" aria-hidden="true"><span id="hold-hz">—</span><span class="tone-unit" data-hear-i18n="focus.ui.toneUnit">FRECUENCIA</span></div>
+   <p class="counter" id="hold-count" data-testid="focus-hold-count"></p>
+   <progress id="hold-progress" max="1" value="0" aria-label="Avance de la prueba" data-hear-i18n-aria-label="focus.hold.ariaProgress"></progress>
+   <div class="playback-details"><span id="hold-level" data-testid="focus-hold-level">Nivel digital: — dBFS</span></div>
+   <button id="hold-start" class="primary main-cta" type="button" data-testid="focus-hold-start"><span id="hold-start-text" data-hear-i18n="focus.hold.start">Empezar</span></button>
+   <button id="hold-pad" class="hold-pad" type="button" hidden aria-pressed="false" data-testid="focus-hold-pad"><span class="hold-pad-text" data-hear-i18n="focus.hold.pad">Mantén apretado aquí mientras lo escuches</span><small data-hear-i18n="focus.hold.padKeys">o la barra espaciadora</small></button>
+   <p id="hold-status" class="inline-hint" role="status" aria-live="polite" data-testid="focus-hold-status"></p>
+   <button id="hold-stop" class="quiet-link" type="button" data-hear-i18n="focus.tones.stop" data-testid="focus-hold-stop">Detener sonido</button>
   </section>
 
   <section id="result" class="stage" hidden data-testid="focus-result">
