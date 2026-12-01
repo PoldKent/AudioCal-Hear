@@ -2,6 +2,14 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-01 — Prueba «mantener apretado» junto a la de tonos
+
+- Nuevo tipo de prueba en la pantalla de inicio: «Tonos: respondo sí o no» (la de siempre, sigue por defecto) o «Mantener apretado mientras escucho» (seguimiento tipo Békésy): mientras se mantiene apretado el tono baja y al soltar sube; el umbral es el promedio de los giros. Se recuerda la elección.
+- Incluye silencios de control: si se sigue apretando cuando el tono se calla, el resultado lo advierte.
+- Funciona por oído (izquierdo y luego derecho) con auriculares, con pantalla táctil, ratón o barra espaciadora. Se detiene si la página pierde el foco.
+- «Mejorar este resultado» y «Probar de nuevo las no escuchadas» también funcionan con esta prueba: repiten solo las frecuencias necesarias y combinan por precisión.
+- Simulación (tools/simulate-hold-tracking.mjs): error medio ≈0,8 dB frente a 2–2,7 dB con tonos, y menos tiempo por frecuencia. Falta validarlo con personas reales antes de cambiar la prueba inicial.
+
 ## Hear 3 — wider range and the phone’s own microphone · 2026-12-01
 
 - The quietest test level goes from −80 to **−100 dBFS**, so frequencies heard even at −80 (common in the treble) get a real estimate instead of “heard at the minimum”. A test left unfinished with the old range restarts with a notice.

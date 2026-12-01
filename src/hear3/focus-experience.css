@@ -300,3 +300,13 @@ summary.has-icon .ui-icon{vertical-align:-.2em;margin-right:.35em}
 .mic-row[hidden],.mic-warning[hidden]{display:none}
 .mic-row select{flex:1 1 200px;min-width:0;background:var(--surface);border:1px solid var(--outline);color:var(--text);padding:8px 10px;border-radius:10px;font:inherit}
 .mic-warning{color:var(--alert)}
+/* Hold while you hear it */
+.type-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.type-picker .icon-pick{min-height:56px}
+.hold-pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:min(100%,420px);min-height:170px;margin:18px auto 10px;border-radius:28px;border:2px solid var(--mint2);background:var(--surface);color:var(--text);font:inherit;font-size:1.1rem;font-weight:750;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .08s,transform .08s}
+.hold-pad[hidden]{display:none}
+.hold-pad small{font-weight:500;color:var(--muted);font-size:.85rem}
+.hold-pad.is-held{background:var(--mint2);color:#06231c;transform:scale(.985)}
+.hold-pad.is-held small{color:#06231c}
+.hold-pad:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+#hold-start[hidden]{display:none}

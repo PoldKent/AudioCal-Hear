@@ -132,13 +132,44 @@ function readEar(ear,deviceCorrectionDb=null){
  return {channel,bands,loudFrequencies:loudIds};
 }
 /**
+ * One ear measured with "hold while you hear it" (hold-tracker results).
+ * The uncertainty of a held estimate is taken as at least 1.5 dB (twice its
+ * standard error), because real listeners drift more than the model.
+ */
+export const HEAR3_HOLD_MIN_SD_DB=1.5;
+function readHoldEar(ear,deviceCorrectionDb=null){
+ const {channel,holdResults,range}=ear??{};
+ check(['left','right','joint'].includes(channel),'Canal inválido.');
+ check(Array.isArray(holdResults)&&holdResults.length>=2&&holdResults.length<=31,'Cada oído necesita una prueba terminada.');
+ check(range&&finite(range.minDbfs)&&finite(range.maxDbfs)&&range.minDbfs<range.maxDbfs,'Falta el rango digital autorizado.');
+ let previous=0;
+ const bands=holdResults.map((r,i)=>{
+  check(finite(r?.frequencyHz)&&r.frequencyHz>previous&&r.frequencyHz>=20&&r.frequencyHz<=20000,'Bandas inválidas o desordenadas.');
+  check(['estimate','floor','ceiling','inconclusive'].includes(r.kind),'Resultado inválido.');
+  previous=r.frequencyHz;
+  const device=typeof deviceCorrectionDb==='function'?deviceCorrectionDb(r.frequencyHz):0;
+  check(finite(device),'Corrección del auricular inválida.');
+  let kind='inconclusive',thresholdDbfs=null,width=null,sd=null;
+  if(r.kind==='estimate'){
+   check(finite(r.thresholdDbfs)&&r.thresholdDbfs>=range.minDbfs-1&&r.thresholdDbfs<=range.maxDbfs+1,'Umbral fuera de rango.');
+   sd=Math.max(HEAR3_HOLD_MIN_SD_DB,2*(finite(r.seDbfs)?r.seDbfs:HEAR3_HOLD_MIN_SD_DB));
+   kind='bracket';thresholdDbfs=r.thresholdDbfs-device;width=2*sd;
+  }else if(r.kind==='floor'){kind='floor';thresholdDbfs=range.minDbfs;}
+  else if(r.kind==='ceiling'){kind='ceiling';thresholdDbfs=range.maxDbfs;}
+  return {bandId:'hold-'+i,frequencyHz:r.frequencyHz,kind,thresholdDbfs,width,sdDbfs:sd,
+   reference:hear3NormalThresholdDb(r.frequencyHz),observations:r.kind==='estimate'?Math.max(4,r.turns??4):1};
+ });
+ return {channel,bands,loudFrequencies:new Set()};
+}
+/**
  * ears: [{channel:'left'|'right'|'joint', examSnapshot, sessionSnapshot,
  * loudToneReports}] — one joint exam, or left + right with the SAME bands.
+ * An ear measured by holding gives {channel, holdResults, range} instead.
  */
 export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',deviceCorrectionDb=null}={}){
  check(Object.hasOwn(HEAR3_REFERENCE_EQ_LIMITS,deviceCategory),'Tipo de equipo desconocido.');
  check(Array.isArray(ears)&&(ears.length===1||ears.length===2),'Se necesita uno o dos oídos.');
- const read=ears.map(ear=>readEar(ear,deviceCorrectionDb));
+ const read=ears.map(ear=>ear?.holdResults?readHoldEar(ear,deviceCorrectionDb):readEar(ear,deviceCorrectionDb));
  if(read.length===2){
   check(read[0].channel==='left'&&read[1].channel==='right','El orden debe ser izquierdo y derecho.');
   check(read[0].bands.length===read[1].bands.length&&
