@@ -192,6 +192,7 @@
    <h1 data-hear-i18n="focus.result.title">Tu ecualizador</h1>
    <p class="lead" data-hear-i18n="focus.result.lead">Comparamos tu audición con la de un oído normal: subimos lo que oyes peor y dejamos igual lo que oyes bien. Es una guía, no un examen médico.</p>
    <p id="eq-level-advice" class="inline-hint level-advice" role="status" data-testid="focus-level-advice" hidden></p>
+   <button id="retest-unheard" class="small-action retest-unheard" type="button" hidden data-testid="focus-retest-unheard" data-hear-i18n="focus.refine.retestUnheard">Probar de nuevo esas frecuencias</button>
    <div class="eq-graph-scroll" role="group" aria-label="Gráfico de ecualización por frecuencia" data-hear-i18n-aria-label="focus.ui.ariaEqGraph">
     <div id="eq-graph" class="eq-graph" data-testid="focus-eq-graph"></div>
    </div>
@@ -228,8 +229,9 @@
    <div class="result-actions">
     <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
     <div class="result-secondary">
+     <button id="improve-result" class="small-action" type="button" hidden data-hear-i18n="focus.refine.improve" data-testid="focus-improve">Mejorar este resultado</button>
      <button id="save-open" class="small-action" type="button" data-testid="focus-save-open" data-hear-i18n="focus.saved.saveOpen">Guardar en Mis EQ</button>
-     <button id="new-test" class="small-action" type="button" data-hear-i18n="focus.result.new" data-testid="focus-new-test">Hacer otra prueba</button>
+     <button id="new-test" class="small-action" type="button" data-hear-i18n="focus.result.new" data-testid="focus-new-test">Prueba nueva</button>
     </div>
     <form id="save-panel" class="save-panel" hidden data-testid="focus-save-panel">
      <label for="save-name" data-hear-i18n="focus.saved.nameLabel">Nombre para este EQ</label>

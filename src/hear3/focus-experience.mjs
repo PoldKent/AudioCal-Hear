@@ -88,6 +88,9 @@ export function mountHearFocus({doc=document,env=window}={}){
  const checkpointChannel=cp=>cp?.progress?.options?.channel??'joint';
  function locateResume(){
   const right=rightStore.load().checkpoint,main=mainStore.load().checkpoint;
+  // "Improve this result" re-opens the left ear while the right one waits.
+  if(right&&main&&checkpointChannel(main)==='left'&&main.progress?.phase!=='completed')
+   return {mode:'binaural',ear:'left',checkpoint:main};
   if(right&&main&&checkpointChannel(main)==='left')
    return {mode:'binaural',ear:'right',checkpoint:right,leftCheckpoint:main};
   if(main&&checkpointChannel(main)==='left')
@@ -241,7 +244,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  let lastAnnouncedToneId=null;
  let activeToneStartedAt=null;
- let savedEqId=null,eqHistory=null,originalReview=null,resultCategory='headphones';
+ let savedEqId=null,eqHistory=null,originalReview=null,resultCategory='headphones',resultFromSaved=false;
  let testMode='quick',measuredDraft=null,resultCorrection=null;
  let guideSteps=[],guideIndex=0;
  const preflight=inspectHear3AudioCapabilities(env);
@@ -431,7 +434,22 @@ export function mountHearFocus({doc=document,env=window}={}){
     // Tone IDs restart per ear: never mix discomfort marks between ears.
     clearLoud();
     setEar('right');
-    createExam(plan);
+    const savedRight=rightStore.load().checkpoint;
+    if(savedRight){
+     // Improving a finished result: the right ear continues from its own
+     // verified checkpoint (its chosen frequencies are already reopened).
+     createExam(savedRight.plan);
+     await exam.recover({userInitiated:true});
+     const session=exam.getSession();
+     if(session.status==='paused'){
+      if(session.routeCheckRequired)exam.confirmRoute({userConfirmed:true});
+      exam.resume({userInitiated:true});
+     }
+     if(exam.snapshot().status==='completed'){
+      if(exam.getSession().status==='ready')exam.finish();
+      return buildEq();
+     }
+    }else createExam(plan);
     go('tones');
    }finally{earSwitching=false;}
    render();
@@ -480,6 +498,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    :msg('ceilingAdvice',{n:c.ceilingMissed.length,total:c.total}));
   // Silent control trials answered "heard": the result is less reliable.
   if(c?.falseYes)parts.push(msg('falseYesAdvice',{n:c.falseYes.falseYes,m:c.falseYes.catchTrials}));
+  element('retest-unheard').hidden=!(c?.advice==='not-heard-at-ceiling'&&canRefine());
+  element('improve-result').hidden=!canRefine();
   if(c?.retest&&!c.retest.ok)parts.push(msg('retestWarn',
    {d:c.retest.diffDb.toLocaleString(doc.documentElement.lang||undefined),max:c.retest.maxDb}));
   if(!parts.length){node.hidden=true;output('eq-level-advice','');return;}
@@ -555,7 +575,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(earMode==='binaural'&&!completedEars.left)throw Error('Falta la prueba del oído izquierdo.');
   const ears=earMode==='binaural'?[completedEars.left,current]:[current];
   const category=earMode==='binaural'?'headphones':element('category').value;
-  resultCategory=category;savedEqId=null;
+  resultCategory=category;savedEqId=null;resultFromSaved=false;
   // HearID-style: deviation from a normal-hearing reference, per ear.
   const model=category==='headphones'?chosenModel:null;
   resultCorrection=model?createHear3ModelCorrection(model):null;
@@ -850,7 +870,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!exam){const resume=locateResume();if(resume)setEar(resume.ear==='right'&&!resume.checkpoint?'left':resume.ear);}
   const wasResult=view==='result';
   if(!env.confirm(wasResult
-   ?'¿Hacer otra prueba? Se descartará la sesión actual y el EQ no guardado. Los resultados que ya guardaste permanecerán intactos.'
+   ?'¿Empezar una prueba nueva? Se descartará la prueba actual y el EQ no guardado. Si solo quieres afinar este resultado, usa «Mejorar este resultado». Lo que ya guardaste en Mis EQ no cambia.'
    :'¿Eliminar solamente la prueba incompleta y comenzar otra? Los perfiles y resultados ya guardados no se borrarán.'))return;
   let outcome;
   if(exam){
@@ -1072,6 +1092,65 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   details.hidden=choices.length===0;
   if(details.hidden)details.open=false;
+ }
+ // ---- Improve this result / test unheard frequencies again ----
+ const refineMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.refine.'+key,uiLang())??key);
+ // Chosen per ear: the bands whose estimate is least certain (inconclusive
+ // first, then the widest margin), at most 3; "unheard" = not heard even at
+ // the loudest level (they start over instead of adding answers).
+ function refineTargets(snapshot,kind){
+  const done=(snapshot?.bands??[]).filter(b=>b.status!=='pending');
+  if(kind==='unheard')return {bandIds:[],replaceBandIds:done.filter(b=>b.estimate?.kind==='ceiling').map(b=>b.id)};
+  const target=HEAR3_TEST_MODES[testMode]?.targetSdDb??3;
+  const scored=done.filter(b=>!isHear3RetestBand(b)&&b.estimate?.kind!=='ceiling'&&b.estimate?.kind!=='floor')
+   .map(b=>({id:b.id,sd:b.estimate?.kind==='estimate'?b.estimate.sdDbfs:99}))
+   .sort((a,b)=>b.sd-a.sd);
+  const weak=scored.filter(x=>x.sd>target);
+  return {bandIds:(weak.length?weak:scored.slice(0,2)).slice(0,3).map(x=>x.id),replaceBandIds:[]};
+ }
+ function earSnapshots(){
+  if(!exam)return null;
+  if(earMode==='binaural')return completedEars.left?{left:completedEars.left.examSnapshot,right:exam.snapshot()}:null;
+  return {[currentEar]:exam.snapshot()};
+ }
+ const canRefine=()=>Boolean(exam&&!resultFromSaved&&exam.snapshot().status==='completed'&&earSnapshots());
+ function describeTargets(plan){
+  return Object.entries(plan).filter(([,t])=>t.bandIds.length+t.replaceBandIds.length).map(([ear,t])=>{
+   const snap=earSnapshots()[ear];
+   const hz=[...new Set([...t.bandIds,...t.replaceBandIds].map(id=>snap.bands.find(b=>b.id===id)?.frequencyHz))]
+    .sort((a,b)=>a-b).map(compactHz).join(', ');
+   return (ear==='left'?msg('earShortLeft')+': ':ear==='right'?msg('earShortRight')+': ':'')+hz;
+  }).join(' · ');
+ }
+ async function startRefinement(kind){
+  if(!canRefine())throw Error(refineMsg('nothing'));
+  const snaps=earSnapshots();
+  const plan=Object.fromEntries(Object.entries(snaps).map(([ear,snap])=>[ear,refineTargets(snap,kind)]));
+  const total=Object.values(plan).reduce((n,t)=>n+t.bandIds.length+t.replaceBandIds.length,0);
+  if(!total){notice(refineMsg('nothing'));return;}
+  const text=refineMsg(kind==='unheard'?'confirmUnheard':'confirm',{list:describeTargets(plan)});
+  if(!env.confirm(text+(changedBands()&&!savedEqId?' '+editMsg('discard'):'')))return;
+  const has=t=>t&&(t.bandIds.length+t.replaceBandIds.length)>0;
+  if(earMode==='binaural'){
+   // The right exam is live: reopen its frequencies (saved), then the left.
+   if(has(plan.right))exam.refineBands({...plan.right,userConfirmed:true});
+   if(has(plan.left)){
+    const left=mainStore.load().checkpoint;
+    await exam.dispose();exam=null;
+    setEar('left');
+    createExam(left.plan);
+    await exam.recover({userInitiated:true});
+    exam.refineBands({...plan.left,userConfirmed:true});
+    completedEars={};
+   }
+  }else exam.refineBands({...plan[currentEar],userConfirmed:true});
+  closeResult();
+  pendingRecovery=true;
+  element('volume-ok').checked=false;
+  output('confirm',tr('recover')+' →');
+  go('ready');
+  notice(refineMsg('notice',{n:total}));
  }
  function correctSelectedBand(scope){
   if(!exam)throw Error('La prueba no está preparada.');
@@ -1445,7 +1524,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   const item=myEqs.get(id);
   if(!item)throw Error(savedMsg('missing'));
   closeResult();
-  savedEqId=item.id;resultCategory=item.category;
+  savedEqId=item.id;resultCategory=item.category;resultFromSaved=true;
   eq=Object.freeze({limits:item.limits,capDb:Math.max(item.limits.boostDb,item.limits.cutDb),mode:item.mode,rows:item.rows});
   originalReview=Object.freeze({rows:Object.freeze(item.rows.map(r=>Object.freeze({...r,source:'saved'}))),
    capDb:eq.capDb,limits:item.limits,mode:item.mode,warning:msg('copyCaution')});
@@ -1616,6 +1695,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('sweep-stop',interrupt);
  listen('reset-progress',resetProgress);
  listen('new-test',resetProgress);
+ listen('improve-result',()=>startRefinement('improve'));
+ listen('retest-unheard',()=>startRefinement('unheard'));
  listen('tone-play',toneAction);
  listen('tone-yes',()=>answer('heard'));
  listen('tone-no',()=>answer('not-heard'));
