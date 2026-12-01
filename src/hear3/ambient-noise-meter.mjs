@@ -7,6 +7,7 @@
  * verdict is an orientation (quiet / acceptable / too noisy), not a sound
  * level in dB SPL.
  */
+import {hear3MicrophoneConstraints} from './microphone-choice.mjs';
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 
@@ -75,12 +76,12 @@ function rmsDbfs(analyser,buffer){
  * analysis. `onLevel` (optional) gets each level for a live meter.
  * With `keepOpen`, returns a monitor instead: {analysis, sample(), close()}.
  */
-export async function openHear3NoiseMeter({env=globalThis,durationMs=5000,intervalMs=100,onLevel=null,keepOpen=false}={}){
+export async function openHear3NoiseMeter({env=globalThis,durationMs=5000,intervalMs=100,onLevel=null,keepOpen=false,deviceId=null}={}){
  const media=env.navigator?.mediaDevices;
  check(typeof media?.getUserMedia==='function','Este navegador no permite usar el micrófono.');
  const AC=env.AudioContext??env.webkitAudioContext;
  check(typeof AC==='function','Este navegador no permite analizar el micrófono.');
- const stream=await media.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+ const stream=await media.getUserMedia(hear3MicrophoneConstraints(deviceId));
  const track=stream.getAudioTracks?.()[0];
  const settings=track?.getSettings?.()??{};
  // If the browser keeps automatic gain on, levels are only an orientation.

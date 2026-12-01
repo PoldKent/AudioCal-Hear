@@ -25,7 +25,7 @@ test('idle repaint is throttled without slowing tone updates or changing audio l
  assert.ok(source.includes('},250);'));
  assert.ok(source.includes('renderEqText();'));
  assert.ok(source.includes('onLanguageChange'));
- assert.ok(source.includes('minDbfs:-80,maxDbfs:-42'));
+ assert.ok(source.includes('HEAR_FOCUS_FLOOR_DBFS=-100')&&source.includes('minDbfs:HEAR_FOCUS_FLOOR_DBFS,maxDbfs:-42'));
 });
 
 test('elevated level remains explicit and the sweep reports its actual digital level',async()=>{

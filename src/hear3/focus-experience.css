@@ -296,3 +296,7 @@ summary.has-icon .ui-icon{vertical-align:-.2em;margin-right:.35em}
 .language-picker .icon-pick-graphic{width:24px;height:16px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(127,127,127,.45)}
 .language-picker .icon-pick-graphic svg{width:24px;height:16px}
 .picker-label{display:block}
+.mic-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.mic-row[hidden],.mic-warning[hidden]{display:none}
+.mic-row select{flex:1 1 200px;min-width:0;background:var(--surface);border:1px solid var(--outline);color:var(--text);padding:8px 10px;border-radius:10px;font:inherit}
+.mic-warning{color:var(--alert)}

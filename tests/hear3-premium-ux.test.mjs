@@ -53,7 +53,7 @@ test('new focus layout uses a strictly limited number of test choices',()=>{
  assert.equal(buildHearFocusLayout({preset:'5'}).length,5);
  assert.equal(buildHearFocusLayout({preset:'31'}).length,31);
  assert.throws(()=>buildHearFocusLayout({preset:'custom',custom:'125, 125'}),/únicas/);
- assert.equal(HEAR_FOCUS_LIMITS.minDbfs,-80);
+ assert.equal(HEAR_FOCUS_LIMITS.minDbfs,-100);   // high frequencies are often still heard at -80
  assert.equal(HEAR_FOCUS_LIMITS.maxDbfs,-42);
  assert.equal(formatHearFocusGain(1.5),'+1.5 dB');
  assert.equal(formatHearFocusGain(-1),'-1 dB');

@@ -2,6 +2,14 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Hear 3 — wider range and the phone’s own microphone · 2026-12-01
+
+- The quietest test level goes from −80 to **−100 dBFS**, so frequencies heard even at −80 (common in the treble) get a real estimate instead of “heard at the minimum”. A test left unfinished with the old range restarts with a notice.
+- The EQ calculation uses the same neighbouring-frequency guide as the test, so a frequency the test settled no longer shows as “no result” in the EQ.
+- The app **remembers the starting level** you chose (e.g. −12). The elevated level still asks for its comfort check.
+- **Microphone**: to measure speakers or the car, the app picks the phone’s or computer’s own microphone instead of a Bluetooth one (car, headset), so audio does not switch to “hands-free”. With several microphones a “Microphone” choice appears, with a warning for Bluetooth ones; the choice is remembered.
+- Measuring with two devices stays as a fallback, only if the sound cuts out with one phone.
+
 ## Hear 3 — flags and icons · 2026-11-30
 
 - **Languages with flags**: Spain, USA, France, Brazil, Italy, Germany, China and Japan, drawn as images so they also show on Windows (where flag emoji do not appear).

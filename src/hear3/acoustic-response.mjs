@@ -8,6 +8,7 @@
  * not calibrated, so only the SHAPE between 63 Hz and 5 kHz is used, and
  * mainly to reduce peaks (room or cabin resonances).
  */
+import {hear3MicrophoneConstraints} from './microphone-choice.mjs';
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 
@@ -68,12 +69,12 @@ export function playHear3MeasurementSignal({env=globalThis,levelDbfs=HEAR3_ACOUS
  * Listens with the microphone and keeps, for every measurement frequency,
  * the loudest third-octave level heard, plus the quietest (background).
  */
-export async function listenHear3MeasurementSignal({env=globalThis,frequencies=HEAR3_ACOUSTIC_FREQUENCIES}={}){
+export async function listenHear3MeasurementSignal({env=globalThis,frequencies=HEAR3_ACOUSTIC_FREQUENCIES,deviceId=null}={}){
  const media=env.navigator?.mediaDevices;
  check(typeof media?.getUserMedia==='function','Este navegador no permite usar el micrófono.');
  const AC=env.AudioContext??env.webkitAudioContext;
  check(typeof AC==='function','Este navegador no permite analizar el micrófono.');
- const stream=await media.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+ const stream=await media.getUserMedia(hear3MicrophoneConstraints(deviceId));
  const settings=stream.getAudioTracks?.()[0]?.getSettings?.()??{};
  const reliable=settings.autoGainControl!==true&&settings.noiseSuppression!==true&&settings.echoCancellation!==true;
  const ctx=new AC();

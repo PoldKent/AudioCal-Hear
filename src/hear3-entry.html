@@ -73,13 +73,15 @@
    <fieldset id="acoustic-check" class="quiet-options noise-check" hidden data-testid="focus-acoustic">
     <legend data-hear-i18n="focus.acoustic.title">Medir tus parlantes con el micrófono (opcional)</legend>
     <p class="tiny" data-hear-i18n="focus.acoustic.lead">Deja el dispositivo donde escuchas, con un volumen moderado. Sonarán tonos unos 12 segundos. No se graba ni se envía nada.</p>
-    <p class="tiny" data-hear-i18n="focus.acoustic.bluetooth">Si el audio va por Bluetooth (por ejemplo, al auto), el micrófono puede cambiarlo a «manos libres»: conecta por cable o usa los parlantes del propio dispositivo.</p>
+    <p class="tiny" data-hear-i18n="focus.acoustic.bluetooth">Con el audio por Bluetooth (por ejemplo, el auto), la app usa el micrófono del propio celular, no el del auto, para que el sonido no pase a «manos libres». Puedes cambiarlo en «Micrófono».</p>
+    <p id="mic-row" class="mic-row" hidden><label for="mic-choice" data-hear-i18n="focus.mic.label">Micrófono</label> <select id="mic-choice" data-testid="focus-mic-choice"></select></p>
+    <p id="mic-warning" class="tiny mic-warning" hidden data-hear-i18n="focus.mic.bluetoothWarning">Este micrófono parece Bluetooth: al abrirlo, el audio puede pasar a «manos libres». Elige el micrófono del propio celular o computadora.</p>
     <button id="acoustic-measure" class="small-action" type="button" data-testid="focus-acoustic-measure" data-hear-i18n="focus.acoustic.measure">Medir ahora</button>
     <progress id="acoustic-progress" max="1" value="0" hidden aria-hidden="true"></progress>
     <p id="acoustic-result" class="inline-hint" role="status" aria-live="polite" data-testid="focus-acoustic-result"></p>
     <button id="acoustic-clear" type="button" class="quiet-link" hidden data-hear-i18n="focus.acoustic.clear">No usar esta medición</button>
     <details id="acoustic-two" class="quiet-options acoustic-two" data-testid="focus-acoustic-two">
-     <summary data-hear-i18n="focus.acoustic.twoTitle">¿Audio por Bluetooth (auto)? Mide con dos dispositivos</summary>
+     <summary data-hear-i18n="focus.acoustic.twoTitle">¿El sonido se corta o pasa a «manos libres»? Mide con dos dispositivos</summary>
      <p class="tiny" data-hear-i18n="focus.acoustic.twoLead">En el dispositivo conectado al auto o a los parlantes pulsa «Solo reproducir los tonos». En otro celular o computadora, donde escuchas, abre esta app, elige «Automóvil» o «Altavoces» y pulsa «Solo escuchar». Así el micrófono no corta el Bluetooth. El que escucha te da un código para escribir aquí; no se envía nada.</p>
      <div class="own-save-row">
       <button id="acoustic-play-only" class="small-action" type="button" data-testid="focus-acoustic-play-only" data-hear-i18n="focus.acoustic.playOnly">Solo reproducir los tonos</button>
