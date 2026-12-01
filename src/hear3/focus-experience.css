@@ -310,3 +310,18 @@ summary.has-icon .ui-icon{vertical-align:-.2em;margin-right:.35em}
 .hold-pad.is-held small{color:#06231c}
 .hold-pad:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 #hold-start[hidden]{display:none}
+/* Continuous hearing map */
+.map-chart-wrap{margin:18px 0 6px;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.map-chart{display:block;width:100%;height:auto}
+.map-chart .grid{stroke:var(--line);stroke-width:1}
+.map-chart .axis{fill:var(--muted);font-size:12px;font-family:inherit}
+.map-chart .axis.note{font-size:11px}
+.map-chart .ear{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.map-chart .ear-left{stroke:#2f6fd6}.map-chart .ear-right{stroke:#d64545}.map-chart .ear-joint{stroke:var(--mint2)}
+.map-chart circle.dip{fill:none;stroke-width:2.5}
+.map-legend{font-size:.9rem;color:var(--muted);text-align:center}
+.map-legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.map-key{display:inline-flex;align-items:center;gap:6px}
+.map-dot{width:12px;height:12px;border-radius:50%;background:var(--mint2)}
+.key-left .map-dot{background:#2f6fd6}.key-right .map-dot{background:#d64545}
+#map .result-secondary{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:14px}

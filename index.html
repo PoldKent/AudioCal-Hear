@@ -197,6 +197,7 @@
    <p id="hold-ear" class="ear-badge" role="status" data-testid="focus-hold-ear" hidden></p>
    <h1 id="hold-title" data-hear-i18n="focus.hold.title">Mantén apretado mientras escuches</h1>
    <p class="lead" data-hear-i18n="focus.hold.lead">Mientras mantienes apretado, el tono baja; cuando sueltas, sube. Suelta en cuanto dejes de oírlo y vuelve a apretar cuando lo oigas otra vez. A veces el tono se calla un momento: suelta también.</p>
+   <p id="hold-map-note" class="inline-hint" hidden data-hear-i18n="focus.map.runNote" data-testid="focus-hold-map-note">Mapa continuo: la frecuencia sube poco a poco de 200 Hz a 10 kHz, unos 2 minutos por oído. Sigue igual: aprieta mientras lo oigas.</p>
    <div class="tone-orb hold-orb" aria-hidden="true"><span id="hold-hz">—</span><span class="tone-unit" data-hear-i18n="focus.ui.toneUnit">FRECUENCIA</span></div>
    <p class="counter" id="hold-count" data-testid="focus-hold-count"></p>
    <progress id="hold-progress" max="1" value="0" aria-label="Avance de la prueba" data-hear-i18n-aria-label="focus.hold.ariaProgress"></progress>
@@ -205,6 +206,21 @@
    <button id="hold-pad" class="hold-pad" type="button" hidden aria-pressed="false" data-testid="focus-hold-pad"><span class="hold-pad-text" data-hear-i18n="focus.hold.pad">Mantén apretado aquí mientras lo escuches</span><small data-hear-i18n="focus.hold.padKeys">o la barra espaciadora</small></button>
    <p id="hold-status" class="inline-hint" role="status" aria-live="polite" data-testid="focus-hold-status"></p>
    <button id="hold-stop" class="quiet-link" type="button" data-hear-i18n="focus.tones.stop" data-testid="focus-hold-stop">Detener sonido</button>
+  </section>
+
+  <section id="map" class="stage" hidden data-testid="focus-map">
+   <span class="eyebrow" data-hear-i18n="focus.map.eyebrow">PRUEBA COMPLEMENTARIA</span>
+   <h1 data-hear-i18n="focus.map.title">Mapa continuo de tu audición</h1>
+   <p class="lead" data-hear-i18n="focus.map.lead">Cuánto nivel necesita cada zona comparada con tus zonas mejor oídas (0 dB). Muestra detalles entre las frecuencias de la prueba, como una zona estrecha menos sensible. Es un registro tuyo: no cambia el ecualizador y no es un diagnóstico.</p>
+   <div id="map-chart" class="map-chart-wrap" data-testid="focus-map-chart"></div>
+   <p id="map-legend" class="map-legend" data-testid="focus-map-legend"></p>
+   <p id="map-dips" class="inline-hint" role="status" data-testid="focus-map-dips"></p>
+   <p id="map-silent" class="inline-hint warn" hidden data-testid="focus-map-silent"></p>
+   <p id="map-meta" class="tiny" data-testid="focus-map-meta"></p>
+   <div class="result-secondary">
+    <button id="map-back" class="primary" type="button" data-testid="focus-map-back" data-hear-i18n="focus.map.back">Volver</button>
+    <button id="map-clear" class="quiet-link" type="button" data-testid="focus-map-clear" data-hear-i18n="focus.map.clear">Borrar mapas guardados</button>
+   </div>
   </section>
 
   <section id="result" class="stage" hidden data-testid="focus-result">
@@ -250,6 +266,8 @@
     <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
     <div class="result-secondary">
      <button id="improve-result" class="small-action" type="button" hidden data-hear-i18n="focus.refine.improve" data-testid="focus-improve">Mejorar este resultado</button>
+     <button id="map-start" class="small-action" type="button" data-testid="focus-map-start" data-hear-i18n="focus.map.start">Mapa continuo de mi audición</button>
+     <button id="map-open" class="small-action" type="button" hidden data-testid="focus-map-open" data-hear-i18n="focus.map.open">Ver mi último mapa</button>
      <button id="save-open" class="small-action" type="button" data-testid="focus-save-open" data-hear-i18n="focus.saved.saveOpen">Guardar en Mis EQ</button>
      <button id="new-test" class="small-action" type="button" data-hear-i18n="focus.result.new" data-testid="focus-new-test">Prueba nueva</button>
     </div>

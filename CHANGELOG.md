@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-01 — Mapa continuo de la audición (prueba complementaria)
+
+- Nuevo botón en el resultado: «Mapa continuo de mi audición». Usa «mantener apretado» mientras la frecuencia sube poco a poco de 200 Hz a 10 kHz (unos 2 minutos por oído).
+- El gráfico compara cada zona con las mejor oídas del mismo oído (forma normal ISO 226; también descuenta el auricular si se conoce) y marca zonas estrechas menos sensibles entre las frecuencias de la prueba.
+- Es un registro: no cambia el ecualizador y no es un diagnóstico. Se guardan los últimos 5 mapas solo en este navegador («Ver mi último mapa», «Borrar mapas guardados»).
+
 ## 2026-12-01 — Prueba «mantener apretado» junto a la de tonos
 
 - Nuevo tipo de prueba en la pantalla de inicio: «Tonos: respondo sí o no» (la de siempre, sigue por defecto) o «Mantener apretado mientras escucho» (seguimiento tipo Békésy): mientras se mantiene apretado el tono baja y al soltar sube; el umbral es el promedio de los giros. Se recuerda la elección.
