@@ -6,7 +6,7 @@
  */
 import {createSweepPlan,planSweepConfirmations,frequencyAtSweepTime} from './sweep-planner.mjs';
 import {createSweepAudioRunner} from './sweep-audio-runner.mjs';
-import {createHear3EqPreviewPlayer} from './eq-preview-player.mjs';
+import {createHear3EqPreviewPlayer,planHear3PreviewFilters} from './eq-preview-player.mjs';
 import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage,hear3ToneEarMeasurements} from './reference-hearing-eq.mjs';
 import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
@@ -281,6 +281,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  // Continuous hearing map (sweep mode of the hold test): pending start and the map shown.
  // The map is the last stage of the main test (hold gesture, both test types).
  let shownMap=null,toneRefining=false,mapEffect=null;
+ let hearingOnlyRows=null,deviceOnlyRows=null;
  // Improving a result with the OTHER test type (chosen on the ready screen):
  // pendingToneRefine waits for that choice for a tone result; crossRefine
  // marks a tone exam that improves a hold result (measured-bands result).
@@ -402,8 +403,6 @@ export function mountHearFocus({doc=document,env=window}={}){
   const changed=view!==next;
   // Back from a test (stopped, interrupted): straight to the last step.
   if(next==='ready'&&changed)readyStep=['sweep','tones','hold'].includes(view)?'start':null;
-  // Back from the step-by-step guide: stay on «Aplícalo».
-  if(next==='result'&&changed)resultStep=view==='guide'?'apply':null;
   view=next;
   if(next!=='result')stopPreview();
   if(next==='tones')void noiseWatch.start();else noiseWatch.stop();
@@ -580,10 +579,29 @@ export function mountHearFocus({doc=document,env=window}={}){
   const playing=state==='playing';
   element('eq-preview-play').disabled=state==='empty';
   element('eq-preview-stop').disabled=!(playing||state==='paused');
-  element('eq-preview-bypass').disabled=state==='empty';
+  element('eq-preview-modes').disabled=state==='empty';
+  // «Solo el auricular» / «Solo tu audición» exist only with a headphone correction.
+  const parts=Boolean(deviceOnlyRows);
+  element('preview-mode-device').hidden=!parts;element('preview-mode-hearing').hidden=!parts;
+  if(!parts&&['device','hearing'].includes(previewMode()))doc.querySelector('input[name="preview-mode"][value="full"]').checked=true;
   output('eq-preview-play-label',previewMsg(playing?'pause':'play'));
   addHear3Icon(element('eq-preview-play'),playing?'pause':'play',{doc});
   output('eq-preview-status',previewMsg(previewStatus.key,previewStatus.values));
+ }
+ const previewMode=()=>doc.querySelector('input[name="preview-mode"]:checked')?.value??'full';
+ const plainRows=rows=>rows.map(r=>({channel:r.channel??'joint',frequencyHz:r.frequencyHz,gainDb:r.gainDb}));
+ // Every option plays at the SAME digital level (the lowest pre-gain of all),
+ // so switching compares sound, not loudness.
+ function applyPreviewMode(player){
+  if(!review)return;
+  const sets={full:review.rows,hearing:hearingOnlyRows??review.rows,device:deviceOnlyRows??review.rows};
+  let pre=0;
+  for(const rows of Object.values(sets)){
+   try{pre=Math.min(pre,planHear3PreviewFilters(plainRows(rows)).preGainDb);}catch{}
+  }
+  const mode=previewMode();
+  player.setEq(plainRows(mode==='off'?review.rows:sets[mode]),{preGainDb:pre});
+  player.setBypass(mode==='off');
  }
  function ensurePreview(){
   if(!preview){
@@ -608,8 +626,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   try{
    const player=ensurePreview();
    player.loadFile(file);
-   if(review)player.setEq(review.rows);
-   player.setBypass(element('eq-preview-bypass').checked);
+   applyPreviewMode(player);
    setPreviewStatus('ready',{name:file.name.slice(0,80)});
   }catch{
    element('eq-preview-file').value='';
@@ -619,7 +636,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  async function togglePreview(){
   const player=ensurePreview();
   if(player.getState().state==='playing'){player.pause();setPreviewStatus('paused');return;}
-  if(review)player.setEq(review.rows);
+  applyPreviewMode(player);
   try{await player.play({userInitiated:true});}
   catch{player.stop();setPreviewStatus('unsupported');return;}
   previewPlayingStatus();
@@ -627,7 +644,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  function previewPlayingStatus(){
   const st=preview?.getState();
   if(st?.state!=='playing')return;
+  const mode=previewMode();
   if(st.bypass)setPreviewStatus('playingFlat');
+  else if(mode==='device')setPreviewStatus('playingDevice');
+  else if(mode==='hearing')setPreviewStatus('playingHearing');
   else setPreviewStatus('playingEq',{pre:String(st.preGainDb).replace('-','−')});
  }
  function buildEq(){
@@ -692,8 +712,14 @@ export function mountHearFocus({doc=document,env=window}={}){
    rows=addHear3MapDetail({rows,limits:draft.limits,measured,
     curves:Object.fromEntries(Object.entries(shownMap.ears).map(([c,e])=>[c,e.curve]))});
   }
-  if(resultCorrection&&element('factory-toggle').checked)
+  // Parts of the EQ, to compare while listening: your hearing only, and
+  // the headphone's known factory sound only.
+  hearingOnlyRows=rows;
+  deviceOnlyRows=null;
+  if(resultCorrection&&element('factory-toggle').checked){
+   deviceOnlyRows=addHear3FactoryCorrection({rows:rows.map(r=>({...r,gainDb:0})),correction:resultCorrection,limits:draft.limits});
    rows=addHear3FactoryCorrection({rows,correction:resultCorrection,limits:draft.limits});
+  }
   originalReview=Object.freeze({rows,capDb:draft.capDb,limits:draft.limits,
    mode:draft.mode,warning:msg('copyCaution')});
   eq=Object.freeze({...draft,rows});
@@ -755,56 +781,114 @@ export function mountHearFocus({doc=document,env=window}={}){
   max:originalReview?.limits?.boostDb??originalReview?.capDb??12});
  const clampGain=v=>{const {min,max}=editLimits();const r=Math.round(v*2)/2;return Math.max(min,Math.min(max,Object.is(r,-0)?0:r));};
  const currentValues=()=>dragValues??(eqHistory?[...eqHistory.current()]:[]);
+ // ---- EQ chart: one line per ear, both ears overlaid ----
+ // Plot: 156 px for ±cap (6.5 px per dB at ±12 dB), 14 px margin above and below.
+ const CHART={height:184,pad:14,plot:156,xPad:6,earShift:0.9};
+ const SVG_NS='http://www.w3.org/2000/svg';
+ function chartX(f,freqs){
+  const lo=Math.log2(freqs[0]),hi=Math.log2(freqs.at(-1));
+  return hi>lo?CHART.xPad+(Math.log2(f)-lo)/(hi-lo)*(100-2*CHART.xPad):50;
+ }
+ const chartY=(gain,cap)=>CHART.pad+(cap-Math.max(-cap,Math.min(cap,gain)))/(2*cap)*CHART.plot;
+ const earShift=channel=>channel==='left'?-CHART.earShift:channel==='right'?CHART.earShift:0;
+ let editEar='left';
  function buildEqGraph(){
   const graph=element('eq-graph');
-  const indexed=review.rows.map((row,i)=>({row,i}));
-  const bandCell=({row,i})=>{
+  graph.classList.add('is-lines');
+  const channels=[...new Set(review.rows.map(r=>r.channel??'joint'))];
+  const legend=doc.createElement('div');legend.className='eq-line-legend';
+  // Both ears overlap: the legend chooses which ear's points take the taps.
+  if(channels.length>1)for(const c of channels){
+   const key=doc.createElement('button');key.type='button';key.className='eq-graph-caption key-'+c;
+   key.textContent=earCaption(c);key.dataset.channel=c;key.dataset.testid='focus-eq-ear-'+c;
+   key.addEventListener('click',()=>{
+    editEar=c;
+    if(selectedBand!==null&&(review.rows[selectedBand]?.channel??'joint')!==c)selectedBand=null;
+    syncAdjustPanel();renderEqGraph();
+   });
+   legend.append(key);
+  }
+  if(deviceOnlyRows){
+   const key=doc.createElement('span');key.className='eq-line-key-device';key.textContent=editMsg('deviceLine');
+   legend.append(key);
+  }
+  const chart=doc.createElement('div');chart.className='eq-line-chart';
+  const svg=doc.createElementNS(SVG_NS,'svg');
+  svg.setAttribute('class','eq-line-svg');svg.setAttribute('viewBox',`0 0 1000 ${CHART.height}`);
+  svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+  chart.append(svg);
+  review.rows.forEach((row,i)=>{
    const cell=doc.createElement('div');cell.className='eq-graph-band';
    cell.dataset.index=String(i);cell.dataset.channel=row.channel??'joint';
    cell.dataset.testid='focus-eq-band-'+i;
    const area=doc.createElement('div');area.className='eq-graph-area';
    area.setAttribute('role','slider');area.tabIndex=0;
-   const zero=doc.createElement('span');zero.className='eq-graph-zero';
-   const bar=doc.createElement('span');bar.className='eq-graph-bar';
-   area.append(zero,bar);
    const db=doc.createElement('small');db.className='eq-graph-gain';
    const hz=doc.createElement('small');hz.className='eq-graph-frequency';
    cell.append(area,db,hz);
    bindBandEditing(area,i);
-   return cell;
-  };
-  const groups=earGroups(indexed.map(x=>({...x.row,__i:x.i})));
-  graph.replaceChildren(...(groups.length===1?groups[0].rows.map(r=>bandCell({row:r,i:r.__i})):groups.map(g=>{
-   const wrap=doc.createElement('div');wrap.className='eq-graph-group';
-   const caption=doc.createElement('span');caption.className='eq-graph-caption';caption.textContent=earCaption(g.channel);
-   const bands=doc.createElement('div');bands.className='eq-graph-bands';
-   bands.append(...g.rows.map(r=>bandCell({row:r,i:r.__i})));
-   wrap.append(caption,bands);
-   return wrap;
-  })));
-  // A horizontally scrollable chart must be reachable with the keyboard.
+   chart.append(cell);
+  });
+  const axis=doc.createElement('div');axis.className='eq-line-axis';axis.setAttribute('aria-hidden','true');
+  graph.replaceChildren(...(legend.children.length?[legend]:[]),chart,axis);
   const scroller=graph.closest('.eq-graph-scroll');
   if(scroller)scroller.tabIndex=-1;
  }
  function renderEqGraph(){
-  const key=review.rows.map(r=>(r.channel??'joint')+r.frequencyHz).join('|')+'|'+uiLang();
+  const key=review.rows.map(r=>(r.channel??'joint')+r.frequencyHz).join('|')+'|'+uiLang()+'|'+Boolean(deviceOnlyRows);
   if(key!==graphKey||element('eq-graph').children.length===0){graphKey=key;buildEqGraph();}
   const {min,max}=editLimits();
-  for(const cell of element('eq-graph').querySelectorAll('.eq-graph-band')){
+  const cap=review.capDb||12;
+  const freqs=[...new Set(review.rows.map(r=>r.frequencyHz))].sort((a,b)=>a-b);
+  const graph=element('eq-graph');
+  const pos=row=>({x:chartX(row.frequencyHz,freqs)+earShift(row.channel??'joint'),y:chartY(row.gainDb,cap)});
+  const binaural=review.rows.some(r=>r.channel==='left')&&review.rows.some(r=>r.channel==='right');
+  if(binaural&&!['left','right'].includes(editEar))editEar='left';
+  for(const key of graph.querySelectorAll('.eq-graph-caption'))key.setAttribute('aria-pressed',String(key.dataset.channel===editEar));
+  for(const cell of graph.querySelectorAll('.eq-graph-band')){
    const i=Number(cell.dataset.index),row=review.rows[i];
-   const [area,db,hz]=cell.children;const bar=area.children[1];
+   const [area,db,hz]=cell.children;
+   const {x,y}=pos(row);
+   cell.style.left=x+'%';cell.style.top=y+'px';
    cell.dataset.direction=row.gainDb>0?'up':row.gainDb<0?'down':'neutral';
    cell.dataset.edited=row.source==='manual-user-adjustment'?'true':'false';
    cell.classList.toggle('is-selected',selectedBand===i);
-   const height=Math.min(79,Math.abs(row.gainDb)/review.capDb*78);
-   bar.style.height=Math.max(2,height)+'px';
-   bar.style.top=row.gainDb>=0?(80-height)+'px':'80px';
+   const passive=binaural&&(row.channel??'joint')!==editEar;
+   cell.classList.toggle('is-passive',passive);
+   area.tabIndex=passive?-1:0;
    db.textContent=formatHearFocusGain(row.gainDb);
    hz.textContent=compactHz(row.frequencyHz);
    area.setAttribute('aria-label',editMsg('gainLabel',{band:labelFor(row)}));
    area.setAttribute('aria-valuemin',String(min));area.setAttribute('aria-valuemax',String(max));
    area.setAttribute('aria-valuenow',String(row.gainDb));area.setAttribute('aria-valuetext',formatHearFocusGain(row.gainDb));
   }
+  // Lines: grid, 0 dB, one line per ear, and the headphone part dashed.
+  const svg=graph.querySelector('.eq-line-svg');
+  const line=(cls,points)=>{
+   const el=doc.createElementNS(SVG_NS,'polyline');el.setAttribute('class',cls);
+   el.setAttribute('points',points.map(p=>`${(p.x*10).toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+   return el;
+  };
+  const parts=[];
+  for(const g of [-cap/2,0,cap/2]){
+   parts.push(line(g===0?'eq-line-zero':'eq-line-grid',[{x:0,y:chartY(g,cap)},{x:100,y:chartY(g,cap)}]));
+  }
+  if(deviceOnlyRows){
+   const first=deviceOnlyRows.filter(r=>(r.channel??'joint')===(deviceOnlyRows[0].channel??'joint'))
+    .sort((a,b)=>a.frequencyHz-b.frequencyHz);
+   parts.push(line('eq-line-device',first.map(r=>({x:chartX(r.frequencyHz,freqs),y:chartY(r.gainDb,cap)}))));
+  }
+  for(const c of [...new Set(review.rows.map(r=>r.channel??'joint'))]){
+   const pts=review.rows.filter(r=>(r.channel??'joint')===c).sort((a,b)=>a.frequencyHz-b.frequencyHz).map(pos);
+   parts.push(line('eq-line ear-'+c,pts));
+  }
+  svg.replaceChildren(...parts);
+  // Frequency labels (thinned out on 15 and 31 bands).
+  const step=Math.ceil(freqs.length/10);
+  const axis=graph.querySelector('.eq-line-axis');
+  axis.replaceChildren(...freqs.filter((_,k)=>k%step===0||k===freqs.length-1&&freqs.length<=10).map(f=>{
+   const label=doc.createElement('span');label.textContent=compactHz(f);label.style.left=chartX(f,freqs)+'%';return label;
+  }));
   renderEqText();
  }
  function setBandValue(i,value,{record=true}={}){
@@ -830,8 +914,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    if(!drag.moved&&Math.abs(dy)<5)return;
    if(!drag.moved){drag.moved=true;if(selectedBand!==i){selectedBand=i;syncAdjustPanel();}}
    event.preventDefault();
-   const rect=area.getBoundingClientRect();
-   const pxPerDb=(rect.height/162)*78/(review.capDb||12);
+   const pxPerDb=CHART.plot/(2*(review.capDb||12));
    setBandValue(i,drag.start+dy/pxPerDb,{record:false});
   });
   const finish=event=>{
@@ -885,7 +968,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   renderEqGraph();
   syncAdjustPanel();
   if(preview&&preview.getState().state!=='empty'){
-   try{preview.setEq(review.rows);}catch{}
+   try{applyPreviewMode(preview);}catch{}
    previewPlayingStatus();
   }
  }
@@ -1528,37 +1611,11 @@ export function mountHearFocus({doc=document,env=window}={}){
   const box=element(scope+'-switch');
   box.hidden=true;box.classList.remove('run');
  }
- // ---- Result: one short screen per stage ----
- let resultStep=null;
- function resultSteps(){return ['eq',...(shownMap&&!resultFromSaved?['map']:[]),'listen','apply','save'];}
+ // ---- Result: one screen with sections (the map section only with a map) ----
  function renderResultSteps(){
-  const steps=resultSteps(),all=allStepsAtOnce();
-  if(!steps.includes(resultStep))resultStep=steps[0];
   for(const node of element('result').querySelectorAll('.result-step')){
-   node.hidden=all?!steps.includes(node.dataset.step):node.dataset.step!==resultStep;
+   node.hidden=node.dataset.step==='map'&&!(shownMap&&!resultFromSaved);
   }
-  const i=steps.indexOf(resultStep);
-  element('result-nav').hidden=all;
-  element('result-back').hidden=i<=0;
-  element('result-next').hidden=i>=steps.length-1;
-  output('result-counter',all?translateHear3Ui('focus.result.guidedTitle',uiLang())
-   :translateHear3Ui('focus.result.guidedTitle',uiLang())+' · '+(i+1)+'/'+steps.length);
-  const dots=element('result-dots');
-  dots.hidden=all;
-  if(dots.children.length!==steps.length)dots.replaceChildren(...steps.map(()=>doc.createElement('span')));
-  [...dots.children].forEach((d,k)=>d.classList.toggle('done',k<=i));
- }
- function moveResultStep(delta){
-  const steps=resultSteps();
-  const i=Math.max(0,steps.indexOf(resultStep));
-  const next=steps[Math.min(steps.length-1,Math.max(0,i+delta))];
-  if(next===resultStep)return;
-  resultStep=next;
-  renderResultSteps();
-  if(next==='map'&&shownMap)renderMap();
-  const heading=element('result').querySelector(`.result-step[data-step="${next}"] h1`);
-  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
-  env.scrollTo?.({top:0,behavior:'smooth'});
  }
  // ---- Preparation: one short screen per step ----
  const READY_STEPS=['device','eq','model','test','place','start'];
@@ -2378,8 +2435,6 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('retest-unheard',()=>resultSource==='hold'?startHoldRefinement('unheard'):startRefinement('unheard'));
  listen('hold-start',startHoldEar);
  listen('hold-map-skip',()=>abortHold('skipped'));
- listen('result-next',()=>moveResultStep(1));
- listen('result-back',()=>moveResultStep(-1));
  element('map-include-toggle').addEventListener('change',()=>{
   try{env.localStorage?.setItem(mapKey,mapIncluded()?'on':'off');}catch{}
   renderModeEstimate();
@@ -2492,8 +2547,9 @@ export function mountHearFocus({doc=document,env=window}={}){
  element('eq-preview-file').addEventListener('change',previewFile);
  element('eq-preview-play').addEventListener('click',()=>void togglePreview());
  element('eq-preview-stop').addEventListener('click',stopPreview);
- element('eq-preview-bypass').addEventListener('change',()=>{
-  preview?.setBypass(element('eq-preview-bypass').checked);previewPlayingStatus();
+ element('eq-preview-modes').addEventListener('change',()=>{
+  if(preview)applyPreviewMode(preview);
+  renderEqGraph();previewPlayingStatus();
  });
  element('start-level').addEventListener('change',()=>{resetReference();referenceBlocked=false;element('volume-ok').checked=false;renderReference();});
  element('volume-ok').addEventListener('change',()=>{if(element('volume-ok').checked)notice('');else resetReference();renderReference();});

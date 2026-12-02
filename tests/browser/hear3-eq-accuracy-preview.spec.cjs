@@ -173,11 +173,11 @@ test('the EQ can be heard with a local song only after Play, and A/B keeps the s
  expect(await page.evaluate(()=>window.__previewPlays)).toBe(1);
  const withEq=await page.evaluate(()=>window.__previewFilters.map(f=>f.gain.value));
  expect(withEq.some(v=>v!==0)).toBe(true);
- await page.getByTestId('focus-preview-bypass').check();
+ await page.getByTestId('focus-preview-mode-off').check();
  await expect(page.getByTestId('focus-preview-status')).toContainText('sin EQ');
  expect(await page.evaluate(()=>window.__previewFilters.map(f=>f.gain.value))).toEqual(withEq.map(()=>0));
  // Editing the EQ updates the preview immediately.
- await page.getByTestId('focus-preview-bypass').uncheck();
+ await page.getByTestId('focus-preview-mode-full').check();
  const before0=await page.evaluate(()=>window.__previewFilters[0].gain.value);
  await page.getByTestId('focus-eq-band-0').locator('.eq-graph-area').click();
  await page.getByTestId('focus-eq-down').click();

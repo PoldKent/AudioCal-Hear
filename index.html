@@ -295,8 +295,7 @@
   </section>
 
   <section id="result" class="stage" hidden data-testid="focus-result">
-   <span class="eyebrow" id="result-counter" data-testid="focus-result-counter">TU RESULTADO</span>
-   <div class="step-dots" id="result-dots" aria-hidden="true"></div>
+   <span class="eyebrow" data-hear-i18n="focus.result.guidedTitle">TU RESULTADO</span>
    <div class="result-step" data-step="eq" data-testid="focus-rstep-eq">
     <h1 data-hear-i18n="focus.result.title">Tu ecualizador</h1>
     <p class="lead short" data-hear-i18n="focus.short.resultLead">Sube lo que oyes peor y deja igual lo que oyes bien.</p>
@@ -306,7 +305,7 @@
       <div id="eq-graph" class="eq-graph" data-testid="focus-eq-graph"></div>
      </div>
      <div id="eq-adjust" class="eq-adjust" data-testid="focus-eq-adjust">
-      <p class="tiny" data-hear-i18n="focus.edit.hint">Toca una barra para ajustarla con − y +, o arrástrala hacia arriba o abajo.</p>
+      <p class="tiny" data-hear-i18n="focus.edit.hint">Toca un punto para ajustarlo con − y +, o arrástralo hacia arriba o abajo. Elige arriba qué oído editas.</p>
       <div id="eq-adjust-band" class="eq-adjust-band" hidden>
        <span id="eq-adjust-label" class="eq-adjust-label" data-testid="focus-eq-label"></span>
        <button id="eq-adjust-down" class="step-button" type="button" aria-label="Bajar 0,5 dB" data-hear-i18n-aria-label="focus.edit.down" data-testid="focus-eq-down">−</button>
@@ -319,6 +318,36 @@
       </div>
       <p id="focus-edit-status" class="tiny" role="status" data-testid="focus-eq-status"></p>
      </div>
+    <section class="result-sub" id="result-listen" data-testid="focus-rstep-listen">
+      <h2 data-hear-i18n="focus.rstep.listenTitle">Escúchalo y compara</h2>
+      <p class="tiny" data-hear-i18n="focus.rstep.listenLead">Elige una canción y cambia entre las opciones mientras suena.</p>
+      <div id="eq-preview" class="preview-card" data-testid="focus-preview">
+       <label for="eq-preview-file" class="file-pick" data-testid="focus-preview-pick"><span data-hear-i18n="focus.preview.pickButton">Elegir una canción</span></label>
+       <input id="eq-preview-file" class="file-input" type="file" accept="audio/*" data-testid="focus-preview-file">
+       <p id="eq-preview-status" class="inline-hint" role="status" data-testid="focus-preview-status"></p>
+       <div class="eq-preview-actions">
+        <button id="eq-preview-play" type="button" class="primary" data-testid="focus-preview-play" data-hear-i18n="focus.preview.play" disabled>Reproducir</button>
+        <button id="eq-preview-stop" type="button" class="small-action" data-testid="focus-preview-stop" data-hear-i18n="focus.preview.stop" disabled>Detener</button>
+       </div>
+       <fieldset class="compare-modes" id="eq-preview-modes" data-testid="focus-preview-modes" disabled>
+        <legend class="sr-only" data-hear-i18n="focus.preview.compare">Comparar</legend>
+        <label><input type="radio" name="preview-mode" value="off" data-testid="focus-preview-mode-off"><span data-hear-i18n="focus.preview.modeOff">Sin EQ</span></label>
+        <label id="preview-mode-device"><input type="radio" name="preview-mode" value="device" data-testid="focus-preview-mode-device"><span data-hear-i18n="focus.preview.modeDevice">Solo el auricular</span></label>
+        <label id="preview-mode-hearing"><input type="radio" name="preview-mode" value="hearing" data-testid="focus-preview-mode-hearing"><span data-hear-i18n="focus.preview.modeHearing">Solo tu audición</span></label>
+        <label><input type="radio" name="preview-mode" value="full" checked data-testid="focus-preview-mode-full"><span data-hear-i18n="focus.preview.modeFull">Tu EQ completo</span></label>
+       </fieldset>
+      </div>
+      <details class="more-info">
+       <summary data-hear-i18n="focus.preview.whereTitle">¿No tienes una canción a mano?</summary>
+       <p class="tiny" data-hear-i18n="focus.preview.where">Usa una que ya tengas en tu dispositivo, o descarga música gratis y legal:</p>
+       <ul class="tiny source-links">
+        <li><a href="https://www.jamendo.com/" target="_blank" rel="noopener" data-testid="focus-preview-link-jamendo">Jamendo</a> <span data-hear-i18n="focus.preview.jamendo">— música independiente, también en FLAC</span></li>
+        <li><a href="https://archive.org/details/etree" target="_blank" rel="noopener">Live Music Archive</a> <span data-hear-i18n="focus.preview.lma">— conciertos, muchos en FLAC</span></li>
+        <li><a href="https://freemusicarchive.org/" target="_blank" rel="noopener">Free Music Archive</a> <span data-hear-i18n="focus.preview.fma">— MP3 con licencia Creative Commons</span></li>
+       </ul>
+       <p class="tiny" data-hear-i18n="focus.preview.hint">Elige una canción de tu dispositivo. El archivo no se sube ni se guarda. Mantén el volumen bajo: la vista previa empieza solo cuando pulsas Reproducir.</p>
+      </details>
+    </section>
         <details class="more-info">
       <summary data-hear-i18n="focus.short.details">Detalles</summary>
       <p class="tiny" data-hear-i18n="focus.result.lead">Comparamos tu audición con la de un oído normal: subimos lo que oyes peor y dejamos igual lo que oyes bien. Es una guía, no un examen médico.</p>
@@ -327,8 +356,8 @@
      </details>
    </div>
    <div class="result-step" data-step="map" data-testid="focus-rstep-map">
-    <h1 data-hear-i18n="focus.map.resultTitle">Tu mapa de audición</h1>
-    <p class="lead short" data-hear-i18n="focus.short.mapLead">0 dB = tus zonas mejor oídas. Más abajo = necesita más nivel.</p>
+    <h2 data-hear-i18n="focus.map.resultTitle">Tu mapa de audición</h2>
+    <p class="tiny" data-hear-i18n="focus.short.mapLead">0 dB = tus zonas mejor oídas. Más abajo = necesita más nivel.</p>
     <div id="map-chart" class="map-chart-wrap" data-testid="focus-map-chart"></div>
     <p id="map-legend" class="map-legend" data-testid="focus-map-legend"></p>
     <p id="map-dips" class="inline-hint" role="status" data-testid="focus-map-dips"></p>
@@ -340,33 +369,9 @@
      <p id="map-meta" class="tiny" data-testid="focus-map-meta"></p>
     </details>
    </div>
-   <div class="result-step" data-step="listen" data-testid="focus-rstep-listen">
-    <h1 data-hear-i18n="focus.rstep.listenTitle">Escúchalo</h1>
-    <p class="lead short" data-hear-i18n="focus.rstep.listenLead">Elige una canción y compara con EQ y sin EQ.</p>
-    <div id="eq-preview" class="preview-card" data-testid="focus-preview">
-     <label for="eq-preview-file" class="file-pick" data-testid="focus-preview-pick"><span data-hear-i18n="focus.preview.pickButton">Elegir una canción</span></label>
-     <input id="eq-preview-file" class="file-input" type="file" accept="audio/*" data-testid="focus-preview-file">
-     <p id="eq-preview-status" class="inline-hint" role="status" data-testid="focus-preview-status"></p>
-     <div class="eq-preview-actions">
-      <button id="eq-preview-play" type="button" class="primary" data-testid="focus-preview-play" data-hear-i18n="focus.preview.play" disabled>Reproducir</button>
-      <button id="eq-preview-stop" type="button" class="small-action" data-testid="focus-preview-stop" data-hear-i18n="focus.preview.stop" disabled>Detener</button>
-     </div>
-     <label class="compare-switch"><input id="eq-preview-bypass" type="checkbox" data-testid="focus-preview-bypass" disabled> <span data-hear-i18n="focus.preview.bypass">Escuchar sin EQ (comparar)</span></label>
-    </div>
-    <details class="more-info">
-     <summary data-hear-i18n="focus.preview.whereTitle">¿No tienes una canción a mano?</summary>
-     <p class="tiny" data-hear-i18n="focus.preview.where">Usa una que ya tengas en tu dispositivo, o descarga música gratis y legal:</p>
-     <ul class="tiny source-links">
-      <li><a href="https://www.jamendo.com/" target="_blank" rel="noopener" data-testid="focus-preview-link-jamendo">Jamendo</a> <span data-hear-i18n="focus.preview.jamendo">— música independiente, también en FLAC</span></li>
-      <li><a href="https://archive.org/details/etree" target="_blank" rel="noopener">Live Music Archive</a> <span data-hear-i18n="focus.preview.lma">— conciertos, muchos en FLAC</span></li>
-      <li><a href="https://freemusicarchive.org/" target="_blank" rel="noopener">Free Music Archive</a> <span data-hear-i18n="focus.preview.fma">— MP3 con licencia Creative Commons</span></li>
-     </ul>
-     <p class="tiny" data-hear-i18n="focus.preview.hint">Elige una canción de tu dispositivo. El archivo no se sube ni se guarda. Mantén el volumen bajo: la vista previa empieza solo cuando pulsas Reproducir.</p>
-    </details>
-   </div>
    <div class="result-step" data-step="apply" data-testid="focus-rstep-apply">
-    <h1 data-hear-i18n="focus.rstep.applyTitle">Aplícalo</h1>
-    <p class="lead short" data-hear-i18n="focus.rstep.applyLead">Copia los valores en tu ecualizador, banda por banda.</p>
+    <h2 data-hear-i18n="focus.rstep.applyTitle">Aplícalo</h2>
+    <p class="tiny" data-hear-i18n="focus.rstep.applyLead">Copia los valores en tu ecualizador, banda por banda.</p>
     <div class="result-actions">
       <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
     </div>
@@ -387,8 +392,8 @@
      </div>
    </div>
    <div class="result-step" data-step="save" data-testid="focus-rstep-save">
-    <h1 data-hear-i18n="focus.rstep.saveTitle">Guárdalo o mejóralo</h1>
-    <p class="lead short" data-hear-i18n="focus.rstep.saveLead">Guárdalo en Mis EQ para usarlo después.</p>
+    <h2 data-hear-i18n="focus.rstep.saveTitle">Guárdalo o mejóralo</h2>
+    <p class="tiny" data-hear-i18n="focus.rstep.saveLead">Guárdalo en Mis EQ para usarlo después.</p>
     <div class="result-actions">
       <div class="result-secondary">
        <button id="improve-result" class="small-action" type="button" hidden data-hear-i18n="focus.refine.improve" data-testid="focus-improve">Mejorar este resultado</button>
@@ -409,10 +414,6 @@
       <button id="result-correction-action" class="small-action" type="button" data-testid="focus-review-result" data-hear-i18n="focus.review.action">Repetir solo esa frecuencia</button>
       <p class="tiny" data-hear-i18n="focus.review.hint">Las demás bandas conservarán sus respuestas. La corrección no reproducirá sonido hasta que pulses Escuchar tono.</p>
      </details>
-   </div>
-   <div class="step-nav" id="result-nav">
-    <button id="result-back" class="quiet-link" type="button" data-testid="focus-result-back"><span data-hear-i18n="focus.step.back">Atrás</span></button>
-    <button id="result-next" class="primary main-cta" type="button" data-testid="focus-result-next"><span data-hear-i18n="focus.step.next">Siguiente</span> <span aria-hidden="true">→</span></button>
    </div>
   </section>
   <section id="guide" class="stage" hidden data-testid="focus-guide">

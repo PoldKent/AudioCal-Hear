@@ -392,3 +392,48 @@ details.more-info>p{margin:6px 0}
 .compare-switch input{width:20px;height:20px;accent-color:var(--mint2)}
 .source-links{margin:6px 0 8px;padding-left:18px}
 .source-links li{margin:3px 0}
+/* EQ chart: one line per ear, both ears overlaid */
+.eq-graph.is-lines{display:block;width:100%;max-width:640px;padding:0 4px}
+.eq-graph-scroll:has(.is-lines){overflow:visible}
+.eq-line-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-bottom:6px}
+.eq-line-legend .eq-graph-caption,.eq-line-key-device{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:800;letter-spacing:.04em;text-transform:none;color:var(--text)}
+.eq-line-legend .eq-graph-caption::before{content:"";width:18px;height:3px;border-radius:3px;background:var(--mint2)}
+.eq-line-legend .key-left::before{background:#2f6fd6}
+.eq-line-legend .key-right::before{background:#d64545}
+.eq-line-key-device{color:var(--muted)}
+.eq-line-key-device::before{content:"";width:18px;border-top:2px dashed var(--muted)}
+.eq-line-chart{position:relative;height:184px;border:1px solid var(--outline);border-radius:14px;background:var(--surface);overflow:visible}
+.eq-line-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.eq-line-svg polyline{fill:none;vector-effect:non-scaling-stroke}
+.eq-line-grid{stroke:var(--line);stroke-width:1}
+.eq-line-zero{stroke:var(--muted);stroke-width:1;opacity:.7}
+.eq-line{stroke:var(--mint2);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.eq-line.ear-left{stroke:#2f6fd6}.eq-line.ear-right{stroke:#d64545}
+.eq-line-device{stroke:var(--muted);stroke-width:2;stroke-dasharray:6 5}
+.eq-graph.is-lines .eq-graph-band{position:absolute;width:auto;flex:none;display:block;transform:translate(-50%,-50%);gap:0;z-index:1}
+.eq-graph.is-lines .eq-graph-area{width:26px;height:26px;border-radius:50%;background:transparent;border:0;overflow:visible;touch-action:none;cursor:ns-resize}
+.eq-graph.is-lines .eq-graph-area::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--surface);border:3px solid var(--mint2);box-sizing:border-box}
+.eq-graph.is-lines .eq-graph-band[data-channel=left] .eq-graph-area::after{border-color:#2f6fd6}
+.eq-graph.is-lines .eq-graph-band[data-channel=right] .eq-graph-area::after{border-color:#d64545}
+.eq-graph.is-lines .eq-graph-band[data-edited=true] .eq-graph-area::after{background:currentColor;color:var(--mint)}
+.eq-graph.is-lines .eq-graph-band.is-selected{z-index:3}
+.eq-graph.is-lines .eq-graph-band.is-selected .eq-graph-area::after{width:18px;height:18px;margin:-9px 0 0 -9px;box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 35%,transparent)}
+.eq-graph.is-lines .eq-graph-band.is-selected .eq-graph-area{box-shadow:none;border:0}
+/* Values: read by screen readers; the selected one is shown above its point. */
+.eq-graph.is-lines .eq-graph-gain,.eq-graph.is-lines .eq-graph-frequency{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.eq-graph.is-lines .eq-graph-band.is-selected .eq-graph-gain{width:auto;height:auto;clip:auto;overflow:visible;left:50%;bottom:22px;transform:translateX(-50%);padding:2px 7px;border-radius:8px;background:var(--text);color:var(--surface);font-size:.74rem;text-decoration:none}
+.eq-line-axis{position:relative;height:20px;margin-top:4px}
+.eq-line-axis span{position:absolute;transform:translateX(-50%);font-size:.7rem;color:var(--muted);white-space:nowrap}
+/* Listening and comparing right below the chart */
+.result-sub{margin:18px auto 4px;max-width:560px}
+.result-sub h2,.result-step>h2{font-size:1.25rem;margin:4px 0 6px}
+.result-step+.result-step{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.compare-modes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 0;padding:0;border:0}
+.compare-modes[disabled]{opacity:.55}
+.compare-modes label{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--outline);font-weight:650;font-size:.9rem;cursor:pointer}
+.compare-modes label[hidden]{display:none}
+.compare-modes input{accent-color:var(--mint2)}
+.compare-modes label:has(input:checked){border-color:var(--mint2);background:color-mix(in srgb,var(--mint2) 14%,transparent)}
+.eq-line-legend button.eq-graph-caption{padding:5px 10px;border-radius:999px;border:1px solid var(--outline);background:transparent;cursor:pointer;font:inherit;font-size:.74rem;font-weight:800}
+.eq-line-legend button.eq-graph-caption[aria-pressed=true]{border-color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
+.eq-graph.is-lines .eq-graph-band.is-passive{pointer-events:none;opacity:.45;z-index:0}
