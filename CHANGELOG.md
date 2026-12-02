@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-02 — «Escúchalo»: escuchar el EQ con una canción, en su propia etapa
+
+- «Escuchar mi EQ con una canción» estaba plegado y casi no se veía. Ahora es una etapa propia del resultado («Escúchalo», 3 de 5) con botones grandes: «Elegir una canción», «Reproducir» y «Escuchar sin EQ (comparar)».
+- Medido en el navegador con ruido blanco: el EQ sí se aplica (ej.: −8 dB a 60 Hz, +8–11 dB a 910 Hz y 3,6 kHz).
+- En «¿No tienes una canción a mano?» se sugieren fuentes gratuitas y legales: Jamendo, Live Music Archive y Free Music Archive.
+
 ## 2026-12-02 — Mapa dentro de la prueba y resultado en etapas
 
 - El mapa continuo ya no tiene botón aparte: es la última etapa de la prueba principal (con tonos o con «mantener apretado»), con el mismo gesto de mantener apretado. Se puede omitir en esa pantalla y desactivar en el paso «Elige la prueba» («Incluir el mapa continuo al final»).

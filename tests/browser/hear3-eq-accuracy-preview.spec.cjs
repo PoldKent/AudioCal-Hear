@@ -164,7 +164,6 @@ test('the EQ can be heard with a local song only after Play, and A/B keeps the s
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
  await runListener(page,{63:normal(63),250:normal(250)+14,1000:normal(1000),4000:normal(4000),12000:normal(12000)});
- await page.locator('#eq-preview > summary').click();
  await expect(page.getByTestId('focus-preview-play')).toBeDisabled();
  await page.getByTestId('focus-preview-file').setInputFiles({name:'cancion.mp3',mimeType:'audio/mpeg',buffer:Buffer.alloc(2048)});
  await expect(page.getByTestId('focus-preview-status')).toContainText('cancion.mp3');
@@ -193,7 +192,6 @@ test('preview rejects non-audio files',async({page})=>{
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
  await runListener(page,{63:-66,250:-66,1000:-66,4000:-66,12000:-66});
- await page.locator('#eq-preview > summary').click();
  await page.getByTestId('focus-preview-file').setInputFiles({name:'notas.txt',mimeType:'text/plain',buffer:Buffer.from('hola')});
  await expect(page.getByTestId('focus-preview-status')).toContainText('archivo de audio');
  await expect(page.getByTestId('focus-preview-play')).toBeDisabled();

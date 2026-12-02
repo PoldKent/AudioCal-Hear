@@ -129,7 +129,7 @@ test('stopping a test returns straight to the last preparation step',async({page
  await expect(page.getByTestId('focus-volume')).not.toBeChecked();
 });
 
-test('one test: tones, then the map stage, then the result in four short stages',async({page})=>{
+test('one test: tones, then the map stage, then the result in five short stages',async({page})=>{
  test.setTimeout(240000);
  await fakeAudio(page);
  await page.addInitScript(()=>{
@@ -168,7 +168,7 @@ test('one test: tones, then the map stage, then the result in four short stages'
  }
  await expect(page.getByTestId('focus-result')).toBeVisible({timeout:180000});
  // Stage 1: the equalizer only.
- await expect(page.getByTestId('focus-result-counter')).toHaveText('TU RESULTADO · 1/4');
+ await expect(page.getByTestId('focus-result-counter')).toHaveText('TU RESULTADO · 1/5');
  await expect(page.getByTestId('focus-rstep-eq')).toBeVisible();
  await expect(page.getByTestId('focus-guide-start')).toBeHidden();
  await expect(page.getByTestId('focus-result-back')).toBeHidden();
@@ -178,7 +178,13 @@ test('one test: tones, then the map stage, then the result in four short stages'
  await expect(page.locator('#map-chart path.ear')).toHaveCount(2);
  await expect(page.getByTestId('focus-map-effect')).not.toBeEmpty();
  await expect(page.locator('[data-testid="focus-rstep-map"] details.more-info p').first()).toBeHidden();
- // Stage 3: apply it.  Stage 4: save or improve.
+ // Stage 3: listen with a song, easy to find, with free legal sources.
+ await page.getByTestId('focus-result-next').click();
+ await expect(page.getByTestId('focus-rstep-listen')).toBeVisible();
+ await expect(page.getByTestId('focus-preview-pick')).toBeVisible();
+ await expect(page.getByTestId('focus-preview-bypass')).toBeVisible();
+ await expect(page.getByTestId('focus-preview-link-jamendo')).toHaveAttribute('href','https://www.jamendo.com/');
+ // Stage 4: apply it.  Stage 5: save or improve.
  await page.getByTestId('focus-result-next').click();
  await expect(page.getByTestId('focus-guide-start')).toBeVisible();
  await page.getByTestId('focus-result-next').click();
