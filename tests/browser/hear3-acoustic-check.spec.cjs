@@ -78,7 +78,7 @@ test('two devices: one listens and gives a code, the one connected to the car pl
  test.setTimeout(240000);
  // Listening device (at the seat).
  const listenerCtx=await browser.newContext();const seat=await listenerCtx.newPage();
- await seat.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;window.__hearHoldFineDefault=false;});
+ await seat.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;window.__hearHoldFineDefault=false;window.__hearMapDefault=false;});
  await fakeRoom(seat);
  await seat.goto('/');
  await seat.getByTestId('focus-begin').click();
@@ -101,7 +101,7 @@ test('two devices: one listens and gives a code, the one connected to the car pl
  await listenerCtx.close();
  // Playing device (connected to the car): plays without opening the microphone, then types the code.
  const page=await browser.newPage();
- await page.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;window.__hearHoldFineDefault=false;});
+ await page.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;window.__hearHoldFineDefault=false;window.__hearMapDefault=false;});
  await fakeRoom(page);
  await page.goto('/');
  await page.getByTestId('focus-begin').click();

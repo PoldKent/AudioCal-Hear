@@ -216,7 +216,7 @@ test('correcting a non-adjacent frequency preserves later bands and never autopl
   await page.getByTestId('focus-tone-no').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible();
- await expect(page.locator('#result h1')).toBeFocused();
+ await expect(page.locator('#result .result-step:not([hidden]) h1').first()).toBeFocused();
  const before=await page.evaluate(async()=>{
   const {createHear3AdaptiveProgressStore}=await import('/src/hear3/adaptive-progress-store.mjs');
   const d=createHear3AdaptiveProgressStore({profileId:'hear3-integrated-pilot'}).load();
