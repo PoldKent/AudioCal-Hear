@@ -129,7 +129,7 @@ test('stopping a test returns straight to the last preparation step',async({page
  await expect(page.getByTestId('focus-volume')).not.toBeChecked();
 });
 
-test('one test: tones, then the map stage, then the result in five short stages',async({page})=>{
+test('one test: tones, then the map stage, then the result on one screen with sections',async({page})=>{
  test.setTimeout(240000);
  await fakeAudio(page);
  await page.addInitScript(()=>{
@@ -167,30 +167,40 @@ test('one test: tones, then the map stage, then the result in five short stages'
   await page.getByTestId('focus-hold-start').click();
  }
  await expect(page.getByTestId('focus-result')).toBeVisible({timeout:180000});
- // Stage 1: the equalizer only.
- await expect(page.getByTestId('focus-result-counter')).toHaveText('TU RESULTADO · 1/5');
+ // One result screen with sections: EQ (with listening right below), map, apply, save.
  await expect(page.getByTestId('focus-rstep-eq')).toBeVisible();
- await expect(page.getByTestId('focus-guide-start')).toBeHidden();
- await expect(page.getByTestId('focus-result-back')).toBeHidden();
- // Stage 2: the map and how it changed the result.
- await page.getByTestId('focus-result-next').click();
+ await expect(page.getByTestId('focus-rstep-listen')).toBeVisible();
+ await expect(page.getByTestId('focus-preview-pick')).toBeVisible();
+ await expect(page.getByTestId('focus-preview-mode-off')).toBeVisible();
+ await expect(page.getByTestId('focus-preview-link-jamendo')).toHaveAttribute('href','https://www.jamendo.com/');
  await expect(page.getByTestId('focus-rstep-map')).toBeVisible();
  await expect(page.locator('#map-chart path.ear')).toHaveCount(2);
  await expect(page.getByTestId('focus-map-effect')).not.toBeEmpty();
  await expect(page.locator('[data-testid="focus-rstep-map"] details.more-info p').first()).toBeHidden();
- // Stage 3: listen with a song, easy to find, with free legal sources.
- await page.getByTestId('focus-result-next').click();
- await expect(page.getByTestId('focus-rstep-listen')).toBeVisible();
- await expect(page.getByTestId('focus-preview-pick')).toBeVisible();
- await expect(page.getByTestId('focus-preview-bypass')).toBeVisible();
- await expect(page.getByTestId('focus-preview-link-jamendo')).toHaveAttribute('href','https://www.jamendo.com/');
- // Stage 4: apply it.  Stage 5: save or improve.
- await page.getByTestId('focus-result-next').click();
  await expect(page.getByTestId('focus-guide-start')).toBeVisible();
- await page.getByTestId('focus-result-next').click();
  await expect(page.getByTestId('focus-save-open')).toBeVisible();
  await expect(page.getByTestId('focus-improve')).toBeVisible();
- await expect(page.getByTestId('focus-result-next')).toBeHidden();
- await page.getByTestId('focus-result-back').click();
- await expect(page.getByTestId('focus-rstep-apply')).toBeVisible();
+ // The EQ: one chart, both ears overlaid as lines, every point inside the chart.
+ await expect(page.locator('#eq-graph .eq-line.ear-left')).toHaveCount(1);
+ await expect(page.locator('#eq-graph .eq-line.ear-right')).toHaveCount(1);
+ await expect(page.locator('#eq-graph .eq-graph-caption')).toHaveText(['Oído izquierdo','Oído derecho']);
+ const inside=await page.evaluate(()=>{
+  const chart=document.querySelector('#eq-graph .eq-line-chart').getBoundingClientRect();
+  return [...document.querySelectorAll('#eq-graph .eq-graph-area')].every(a=>{
+   const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+   return x>=chart.left&&x<=chart.right&&y>=chart.top&&y<=chart.bottom;});
+ });
+ expect(inside).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+ // The legend chooses which ear's points take the taps (they overlap).
+ await expect(page.getByTestId('focus-eq-ear-left')).toHaveAttribute('aria-pressed','true');
+ await page.getByTestId('focus-eq-ear-right').click();
+ await expect(page.getByTestId('focus-eq-ear-right')).toHaveAttribute('aria-pressed','true');
+ const rightBand=page.locator('#eq-graph .eq-graph-band[data-channel="right"] .eq-graph-area').first();
+ await rightBand.click();
+ await expect(page.locator('#eq-graph .eq-graph-band.is-selected')).toHaveAttribute('data-channel','right');
+ // Without a headphone model there is no factory part: only «Sin EQ» and «Tu EQ completo».
+ await expect(page.getByTestId('focus-preview-mode-device')).toBeHidden();
+ await expect(page.getByTestId('focus-preview-mode-hearing')).toBeHidden();
+ await expect(page.getByTestId('focus-preview-mode-full')).toBeVisible();
 });

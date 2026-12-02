@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-02 — Resultado en una pantalla, comparar al escuchar y EQ en líneas
+
+- El resultado vuelve a una sola pantalla, con secciones: Tu ecualizador → Tu mapa de audición → Aplícalo → Guárdalo o mejóralo. Las explicaciones siguen en «Más información» / «Detalles».
+- «Escúchalo y compara» está justo debajo del ecualizador. Mientras suena la canción se puede cambiar entre «Sin EQ», «Solo el auricular» (corrección de fábrica), «Solo tu audición» y «Tu EQ completo», todas al mismo nivel digital. Sin modelo de auricular solo aparecen «Sin EQ» y «Tu EQ completo».
+- El ecualizador es un gráfico de líneas con los dos oídos superpuestos (izquierdo azul, derecho rojo) y la corrección de fábrica del auricular punteada. Los puntos se ajustan como antes (tocar y − / +, arrastrar, flechas); la leyenda elige qué oído se edita.
+
 ## 2026-12-02 — «Escúchalo»: escuchar el EQ con una canción, en su propia etapa
 
 - «Escuchar mi EQ con una canción» estaba plegado y casi no se veía. Ahora es una etapa propia del resultado («Escúchalo», 3 de 5) con botones grandes: «Elegir una canción», «Reproducir» y «Escuchar sin EQ (comparar)».

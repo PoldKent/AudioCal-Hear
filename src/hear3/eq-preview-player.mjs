@@ -99,7 +99,8 @@ export function isHear3PreviewAudioFile(file){
  */
 export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
  check(audio&&typeof audio.play==='function','Falta el reproductor de audio.');
- let url=null,ctx=null,pre=null,filters=[],plan=null,rows=null,bypass=false,state='empty',disposed=false;
+ let url=null,ctx=null,pre=null,filters=[],plan=null,rows=null,bypass=false,state='empty',disposed=false,sharedPre=null;
+ const withSharedPre=p=>finite(sharedPre)&&sharedPre<p.preGainDb?Object.freeze({...p,preGainDb:sharedPre}):p;
  const dbToGain=db=>10**(db/20);
  function applyGains(){
   if(!ctx||!plan)return;
@@ -119,7 +120,7 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   check(typeof next.createMediaElementSource==='function'&&typeof next.createBiquadFilter==='function',
    'Este navegador no permite escuchar la vista previa.');
   ctx=next;
-  plan=planHear3PreviewFilters(rows,{sampleRateHz:finite(ctx.sampleRate)?ctx.sampleRate:HEAR3_PREVIEW_REFERENCE_RATE});
+  plan=withSharedPre(planHear3PreviewFilters(rows,{sampleRateHz:finite(ctx.sampleRate)?ctx.sampleRate:HEAR3_PREVIEW_REFERENCE_RATE}));
   const source=ctx.createMediaElementSource(audio);
   pre=ctx.createGain();
   source.connect(pre);
@@ -159,10 +160,13 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
    audio.src=url;audio.preload='metadata';
    state='ready';
   },
-  setEq(nextRows){
+  // preGainDb (optional): a lower shared pre-gain, so several curves can be
+  // compared at the same digital level. Never raises the planned pre-gain.
+  setEq(nextRows,{preGainDb}={}){
    check(Array.isArray(nextRows),'Curva inválida.');
    const candidate=nextRows.map(r=>({channel:r.channel??'joint',frequencyHz:r.frequencyHz,gainDb:r.gainDb}));
-   const nextPlan=planHear3PreviewFilters(candidate,{sampleRateHz:ctx&&finite(ctx.sampleRate)?ctx.sampleRate:HEAR3_PREVIEW_REFERENCE_RATE});
+   sharedPre=finite(preGainDb)?preGainDb:null;
+   const nextPlan=withSharedPre(planHear3PreviewFilters(candidate,{sampleRateHz:ctx&&finite(ctx.sampleRate)?ctx.sampleRate:HEAR3_PREVIEW_REFERENCE_RATE}));
    if(ctx&&signature(nextPlan)!==layout){
     // Different band layout: rebuild on the next explicit play.
     audio.pause();state=url?'ready':'empty';
