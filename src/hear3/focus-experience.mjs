@@ -83,7 +83,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   'own-save-button':'save','tone-yes':'check','tone-no':'x','tone-loud':'loud','tone-unsure':'help',
   'sweep-yes':'check','sweep-no':'x','sweep-loud':'loud'};
  for(const [id,icon] of Object.entries(BUTTON_ICONS))addHear3Icon(element(id),icon,{doc});
- addHear3Icon(doc.querySelector('#eq-preview > summary'),'music',{doc});
+ addHear3Icon(doc.querySelector('#eq-preview .file-pick'),'music',{doc});
  const pickers=[enhanceHear3SelectAsPicker(element('category'),
   {graphic:v=>HEAR3_ICONS[HEAR3_CATEGORY_ICONS[v]],testidPrefix:'focus-category',className:'category-picker'})];
  const themeSelect=element('hear3-theme-choice');
@@ -1530,7 +1530,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  // ---- Result: one short screen per stage ----
  let resultStep=null;
- function resultSteps(){return ['eq',...(shownMap&&!resultFromSaved?['map']:[]),'apply','save'];}
+ function resultSteps(){return ['eq',...(shownMap&&!resultFromSaved?['map']:[]),'listen','apply','save'];}
  function renderResultSteps(){
   const steps=resultSteps(),all=allStepsAtOnce();
   if(!steps.includes(resultStep))resultStep=steps[0];
