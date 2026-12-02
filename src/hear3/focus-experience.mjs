@@ -18,7 +18,7 @@ import {listHear3Microphones,pickHear3Microphone,loadHear3MicrophoneChoice,saveH
 import {createHear3HoldTracker,hear3FineAdjustStart,hear3FineAdjustLevel,hear3ApplyFineAdjustment,
  HEAR3_FINE_ADJUST} from './hold-tracker.mjs';
 import {createHear3HoldAudio} from './hold-audio.mjs';
-import {buildHear3HearingMap,hear3MapSvg,loadHear3HearingMaps,saveHear3HearingMap,clearHear3HearingMaps,
+import {buildHear3HearingMap,hear3MapSvg,hear3MapThresholdsAt,hear3CombineWithMap,addHear3MapDetail,hear3MapDisagreements,
  HEAR3_MAP_LIMITS} from './hearing-map.mjs';
 import {addHear3RetestBand,summarizeHear3Retest,isHear3RetestBand} from './retest-control.mjs';
 import {loadHear3OwnModels,saveHear3OwnModel,removeHear3OwnModel,hear3OwnModelForSearch,
@@ -58,7 +58,7 @@ export function hearFocusLimitsForLevel(level){
  return level===-12?Object.freeze({minDbfs:HEAR_FOCUS_FLOOR_DBFS,maxDbfs:-12}):HEAR_FOCUS_LIMITS;
 }
 const $=id=>document.getElementById(id);
-const VIEWS=['welcome','ready','sweep','tones','hold','map','result','guide','saved'];
+const VIEWS=['welcome','ready','sweep','tones','hold','result','guide','saved'];
 const text=(id,value)=>{const node=$(id),next=String(value);if(node.textContent!==next)node.textContent=next;};
 const safeError=e=>typeof e?.message==='string'&&e.message.length<280
  ?e.message:'No pudimos completar esa acción. El sonido permanece detenido.';
@@ -81,7 +81,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   'improve-result':'improve','save-open':'save','new-test':'plus','guide-start':'sliders','focus-edit-undo':'undo',
   'focus-edit-restore':'reset','open-saved':'list','clear-data':'trash','retest-unheard':'reset','baseline-save':'save',
   'own-save-button':'save','tone-yes':'check','tone-no':'x','tone-loud':'loud','tone-unsure':'help',
-  'sweep-yes':'check','sweep-no':'x','sweep-loud':'loud','map-start':'map','map-open':'map','map-clear':'trash'};
+  'sweep-yes':'check','sweep-no':'x','sweep-loud':'loud'};
  for(const [id,icon] of Object.entries(BUTTON_ICONS))addHear3Icon(element(id),icon,{doc});
  addHear3Icon(doc.querySelector('#eq-preview > summary'),'music',{doc});
  const pickers=[enhanceHear3SelectAsPicker(element('category'),
@@ -279,7 +279,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  // "Hold while you hear it" test (hold-tracker): live run and finished data.
  let hold=null,holdSession=null,pendingHoldPlan=null,pendingHoldPlanReplace=false,resultSource='tones';
  // Continuous hearing map (sweep mode of the hold test): pending start and the map shown.
- let pendingMap=false,shownMap=null;
+ // The map is the last stage of the main test (hold gesture, both test types).
+ let shownMap=null,toneRefining=false,mapEffect=null;
  // Improving a result with the OTHER test type (chosen on the ready screen):
  // pendingToneRefine waits for that choice for a tone result; crossRefine
  // marks a tone exam that improves a hold result (measured-bands result).
@@ -401,6 +402,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   const changed=view!==next;
   // Back from a test (stopped, interrupted): straight to the last step.
   if(next==='ready'&&changed)readyStep=['sweep','tones','hold'].includes(view)?'start':null;
+  // Back from the step-by-step guide: stay on «Aplícalo».
+  if(next==='result'&&changed)resultStep=view==='guide'?'apply':null;
   view=next;
   if(next!=='result')stopPreview();
   if(next==='tones')void noiseWatch.start();else noiseWatch.stop();
@@ -408,7 +411,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(next!=='hold'&&hold?.audio?.isRunning())stopHoldAudio();
   if(changed){hideFrequencySwitch('tones');hideFrequencySwitch('hold');lastToneBand=null;}
   for(const id of VIEWS)element(id).hidden=id!==next;
-  const step=next==='welcome'||next==='ready'||next==='saved'?1:next==='result'||next==='guide'||next==='map'?3:2;
+  const step=next==='welcome'||next==='ready'||next==='saved'?1:next==='result'||next==='guide'?3:2;
   if(next==='welcome')renderWelcomeSaved();
   if(next==='result')renderSaveButton();
   for(let i=1;i<=3;i++)element('p-'+i).classList.toggle('filled',i<=step);
@@ -417,8 +420,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   // Focusing headings never schedules audio playback.
   if(changed&&view===next){
    // Preparation: the heading of the step on screen (render() picked it).
-   const heading=next==='ready'
-    ?element('ready').querySelector('.ready-step:not([hidden]) h1')
+   const heading=next==='ready'||next==='result'
+    ?element(next).querySelector('.ready-step:not([hidden]) h1,.result-step:not([hidden]) h1')
     :element(next).querySelector('h1');
    heading?.setAttribute('tabindex','-1');
    heading?.focus({preventScroll:true});
@@ -436,6 +439,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  function chooseBands(){
   return planHear3TestFrequencies({mode:testMode,eqFrequencies:eqLayout().map(b=>b.frequencyHz)});
  }
+ // The map: ≈135 s per ear plus starting it.
+ const mapMinutes=ears=>element('map-include-toggle').checked?ears*2.4:0;
  function renderModeEstimate(){
   let text='';
   try{
@@ -445,8 +450,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    // Tones: +1 for the repeated 1 kHz check at the end of each ear.
    // Hold: about 17 s per frequency (simulation), no 1 kHz repeat.
    text=element('test-type').value==='hold'
-    ?modeMsg(ears===2?'estimateEars':'estimate',{n,m:Math.max(1,Math.round(n*ears*(17+(element('hold-fine-toggle').checked?12:0))/60))})
-    :modeMsg(ears===2?'estimateEars':'estimate',{n,m:estimateHear3TestMinutes({mode,frequencies:n+1,ears})});
+    ?modeMsg(ears===2?'estimateEars':'estimate',{n,m:Math.max(1,Math.round(n*ears*(17+(element('hold-fine-toggle').checked?12:0))/60+mapMinutes(ears)))})
+    :modeMsg(ears===2?'estimateEars':'estimate',{n,m:estimateHear3TestMinutes({mode,frequencies:n+1,ears})+Math.round(mapMinutes(ears))});
   }catch{/* custom frequencies still being typed */}
   output('test-mode-estimate',text);
  }
@@ -634,6 +639,9 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(earMode==='binaural'&&!completedEars.left)throw Error('Falta la prueba del oído izquierdo.');
   const ears=earMode==='binaural'?[completedEars.left,current]:[current];
   if(crossRefine){finishToneCrossRefine(ears);return true;}
+  const refining=toneRefining;toneRefining=false;
+  if(mapIncluded()&&!refining){startTestMap(ears);return true;}
+  shownMap=null;
   const draft=presentResultDraft(ears);
   const floorHeard=ears.flatMap(e=>summarizeHear3DigitalRangeCoverage(e).floorHeard);
   const ceilingBoosts=draft.rows.filter(r=>r.source==='ceiling-bound'&&r.gainDb>0);
@@ -677,6 +685,13 @@ export function mountHearFocus({doc=document,env=window}={}){
  function applyEqLayout(){
   const draft=measuredDraft;
   let rows=mapHear3EqToBands({rows:draft.rows,eqFrequencies:eqLayout().map(b=>b.frequencyHz),limits:draft.limits});
+  // Bands between test frequencies get the map detail the test cannot see.
+  if(shownMap&&!resultFromSaved){
+   const measured={};
+   for(const r of draft.rows)(measured[r.channel??'joint']??=[]).push(r.frequencyHz);
+   rows=addHear3MapDetail({rows,limits:draft.limits,measured,
+    curves:Object.fromEntries(Object.entries(shownMap.ears).map(([c,e])=>[c,e.curve]))});
+  }
   if(resultCorrection&&element('factory-toggle').checked)
    rows=addHear3FactoryCorrection({rows,correction:resultCorrection,limits:draft.limits});
   originalReview=Object.freeze({rows,capDb:draft.capDb,limits:draft.limits,
@@ -950,7 +965,7 @@ export function mountHearFocus({doc=document,env=window}={}){
     throw Error('No pudimos verificar que el progreso anterior se haya eliminado.');
   }
   completedEars={};earMode='joint';setEar('joint');
-  pendingMap=false;pendingHoldPlan=null;holdSession=null;resultSource='tones';
+  pendingHoldPlan=null;holdSession=null;resultSource='tones';shownMap=null;toneRefining=false;
   pendingToneRefine=null;crossRefine=null;
   pendingRecovery=false;eq=null;review=null;eqHistory=null;originalReview=null;levelCoverage=null;
   stopPreview();
@@ -974,12 +989,6 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   if(!preflight.canAttemptJointTone){
    throw Error('Este navegador no permite reproducir los tonos necesarios. Prueba un navegador compatible.');
-  }
-  if(pendingMap){
-   if(!checkElevatedReference())return;
-   pendingMap=false;
-   earMode=element('category').value==='headphones'&&preflight.canAttemptIndependentDigitalChannels?'binaural':'joint';
-   startHoldSession({map:true});return;
   }
   if(pendingHoldPlan){
    if(!checkElevatedReference())return;
@@ -1193,6 +1202,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  const testType=()=>element('test-type').value==='hold'?'hold':'tones';
  // Fine adjustment after each held frequency (wheel, finger or arrow keys).
  const fineKey='hear3:hold-fine:v1';
+ const mapKey='hear3:map-include:v1';
+ const mapIncluded=()=>element('map-include-toggle').checked;
  const fineEnabled=()=>element('hold-fine-toggle').checked;
  const fineMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
   translateHear3Ui('focus.fine.'+key,uiLang())??key);
@@ -1206,13 +1217,13 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  // plan: {ear:[frequencies]} to repeat only some frequencies (improve);
  // replace: frequencies whose earlier result is discarded (not heard at all).
- function startHoldSession({plan=null,replace=false,map=false}={}){
+ function startHoldSession({plan=null,replace=false,map=false,inTest=false}={}){
   const range=hearFocusLimitsForLevel(initialLevel);
   const freqs=plan||map?null:chooseBands().map(b=>b.frequencyHz);
   const ears=earMode==='binaural'?['left','right']:['joint'];
   const queue=map?Object.fromEntries(ears.map(e=>[e,[]])):plan??Object.fromEntries(ears.map(e=>[e,freqs]));
   hold={range,ears:map?ears:ears.filter(e=>queue[e]?.length),queue,earIndex:0,replace,improving:Boolean(plan),
-   mode:map?'sweep':'fixed',turns:{},
+   mode:map?'sweep':'fixed',turns:{},inTest,
    results:{},silentChecks:{total:0,falseHolds:0},tracker:null,audio:null,timer:null,pressed:false,last:0,snap:null};
   if(!hold.ears.length){hold=null;throw Error(refineMsg('nothing'));}
   if(!plan&&!map)holdSession={range,freqs,mode:testMode,ears:{},silentChecks:{total:0,falseHolds:0}};
@@ -1227,6 +1238,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('hold-start-text',holdMsg(hold.earIndex>0?'startNext':'start'));
   output('hold-status',hold.mode==='sweep'?mapMsg('ready'):holdMsg('ready',{n:hold.queue[ear].length}));
   element('hold-map-note').hidden=hold.mode!=='sweep';
+  element('hold-map-skip').hidden=!(hold.mode==='sweep'&&hold.inTest);
   renderHold();
   element('hold-start').focus({preventScroll:true});
  }
@@ -1345,14 +1357,34 @@ export function mountHearFocus({doc=document,env=window}={}){
    holdSession.ears[e]=[...byHz.values()].sort((a,b)=>a.frequencyHz-b.frequencyHz);
   }
   holdSession.silentChecks.total+=hold.silentChecks.total;holdSession.silentChecks.falseHolds+=hold.silentChecks.falseHolds;
+  const first=!hold.improving;
   hold=null;
+  if(first&&mapIncluded()){startHoldSession({map:true,inTest:true});return;}
   buildHoldResult();
  }
  function buildHoldResult(){
   const order=earMode==='binaural'?['left','right']:['joint'];
-  const ears=order.map(channel=>({channel,holdResults:holdSession.ears[channel],range:holdSession.range,
+  // The map at the test frequencies is combined with the measurement
+  // (computed each time: the session keeps the raw measurements).
+  const mapAt={},combined=new Set(),disagree=new Set();
+  const withMap=channel=>{
+   const results=holdSession.ears[channel];
+   const turns=holdSession.map?.turns?.[channel];
+   if(!turns)return results;
+   const at=hear3MapThresholdsAt(turns,results.map(r=>r.frequencyHz));
+   mapAt[channel]=at;
+   for(const f of hear3MapDisagreements(results,at))disagree.add(f);
+   return results.map((r,i)=>{
+    const c=hear3CombineWithMap(r,at[i].thresholdDbfs);
+    if(c!==r)combined.add(r.frequencyHz);
+    return c;
+   });
+  };
+  const ears=order.map(channel=>({channel,holdResults:withMap(channel),range:holdSession.range,
    loudFrequencies:holdSession.loud?.[channel]??[]}));
   const draft=presentResultDraft(ears);
+  shownMap=buildResultMap();
+  mapEffect=shownMap?{combined:[...combined].sort((a,b)=>a-b),disagree:[...disagree].sort((a,b)=>a-b)}:null;
   resultSource='hold';
   const all=order.flatMap(e=>holdSession.ears[e]);
   const floorHeard=all.filter(r=>r.kind==='floor').map(r=>r.frequencyHz);
@@ -1367,13 +1399,20 @@ export function mountHearFocus({doc=document,env=window}={}){
     const t=holdSession.catchSummary;
     return t&&(t.falseYes>=2||(t.catchTrials>=3&&t.falseYes/t.catchTrials>0.3))?{...t}:null;
    })(),
-   retest:null,minDbfs:holdSession.range.minDbfs});
+   retest:holdSession.retest??null,minDbfs:holdSession.range.minDbfs});
   applyEqLayout();
   go('result');
  }
  function abortHold(reason){
   if(!hold)return;
   stopHoldAudio();
+  if(hold.mode==='sweep'&&hold.inTest&&holdSession){
+   // The map is the last stage: stopping it keeps the test result.
+   hold=null;
+   buildHoldResult();
+   notice(mapMsg(reason==='skipped'?'skipped':'stopped'));
+   return;
+  }
   const keep=hold.improving||hold.mode==='sweep';
   hold=null;
   if(!keep)holdSession=null;
@@ -1394,7 +1433,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    :hold.fineState?holdMsg('count',{i:Math.min(n,hold.resultsSeen),n})
    :snap&&!snap.done?holdMsg('count',{i:Math.min(n,snap.index+1),n}):holdMsg('count',{i:1,n}));
   element('hold').classList.toggle('is-fine',Boolean(hold.fineState));
-  output('hold-title',hold.fineState?fineMsg('title'):holdMsg('title'));
+  output('hold-title',hold.fineState?fineMsg('title'):hold.mode==='sweep'?mapMsg('stageTitle'):holdMsg('title'));
   element('hold-progress').value=snap?snap.progress:0;
   const f=hold.fineState;
   // During the fine adjustment the level is hidden: only the ear decides.
@@ -1418,25 +1457,25 @@ export function mountHearFocus({doc=document,env=window}={}){
  // ---- Continuous hearing map (complementary test) ----
  const mapMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
   translateHear3Ui('focus.map.'+key,uiLang())??key);
- const storedMaps=()=>{try{return loadHear3HearingMaps(env.localStorage);}catch{return [];}};
- function requestMap(){
-  pendingMap=true;pendingHoldPlan=null;
-  element('volume-ok').checked=false;
-  go('ready');
-  notice(mapMsg('notice'));
- }
  function finishMap(){
   const turns=hold.turns,sc={...hold.silentChecks};
   hold=null;
+  holdSession.map={turns,silentChecks:sc};
+  holdSession.silentChecks.total+=sc.total;holdSession.silentChecks.falseHolds+=sc.falseHolds;
+  buildHoldResult();
+ }
+ // Map of the current result, with the same headphone correction as the EQ.
+ function buildResultMap(){
+  const m=holdSession?.map;
+  if(!m)return null;
   let correction=null;
-  if(resultCorrection&&resultCategory==='headphones'&&element('category').value==='headphones'){
+  if(resultCorrection&&resultCategory==='headphones'){
    correction=f=>{const v=resultCorrection.atDb(f);return Number.isFinite(v)?v:0;};
   }
-  const map=buildHear3HearingMap({ears:turns,deviceCorrectionDb:correction,silentChecks:sc,
-   deviceLabel:resultCategory==='headphones'&&chosenModel?chosenModel.name??'':''});
-  try{saveHear3HearingMap(env.localStorage,map);}catch{/* storage full or blocked: still shown */}
-  shownMap=map;
-  go('map');
+  try{
+   return buildHear3HearingMap({ears:m.turns,deviceCorrectionDb:correction,silentChecks:m.silentChecks,
+    deviceLabel:resultCategory==='headphones'&&chosenModel?chosenModel.name??'':''});
+  }catch{return null;}   // too few points (e.g. stopped early): no map
  }
  function renderMap(){
   const map=shownMap;
@@ -1457,8 +1496,16 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('map-silent',flagged?holdMsg('falseHoldAdvice',{n:sc.falseHolds,m:sc.total}):'');
   let date=map.createdAt;
   try{date=new Date(map.createdAt).toLocaleString(uiLang(),{dateStyle:'medium',timeStyle:'short'});}catch{}
-  output('map-meta',mapMsg(map.corrected?'metaCorrected':'meta',{date,device:map.deviceLabel||'—'}));
-  output('map-back',mapMsg(measuredDraft?'backResult':'back'));
+  output('map-meta',mapMsg(map.corrected?'metaNowCorrected':'metaNow',{date,device:map.deviceLabel||'—'}));
+  // How it changed this result.
+  const detail=(eq?.rows??[]).filter(r=>r.source==='interpolated-map-detail');
+  const parts=[];
+  const combinedN=mapEffect?.combined.length??0;
+  if(combinedN)parts.push(mapMsg('effectCombined',{n:combinedN}));
+  parts.push(detail.length?mapMsg('effectDetail',{m:detail.length,list:[...new Set(detail.map(r=>compactHz(r.frequencyHz)))].join(', ')})
+   :mapMsg('effectNoDetail'));
+  if(mapEffect?.disagree.length)parts.push(mapMsg('effectDisagree',{list:mapEffect.disagree.map(compactHz).join(', ')}));
+  output('map-effect',parts.join(' '));
  }
  // ---- A short card between frequencies, so a change is obvious ----
  const switchMs=()=>{const v=Number(env.__hearFreqSwitchMs);return Number.isFinite(v)&&v>=0&&v<=5000?v:1300;};
@@ -1481,6 +1528,38 @@ export function mountHearFocus({doc=document,env=window}={}){
   const box=element(scope+'-switch');
   box.hidden=true;box.classList.remove('run');
  }
+ // ---- Result: one short screen per stage ----
+ let resultStep=null;
+ function resultSteps(){return ['eq',...(shownMap&&!resultFromSaved?['map']:[]),'apply','save'];}
+ function renderResultSteps(){
+  const steps=resultSteps(),all=allStepsAtOnce();
+  if(!steps.includes(resultStep))resultStep=steps[0];
+  for(const node of element('result').querySelectorAll('.result-step')){
+   node.hidden=all?!steps.includes(node.dataset.step):node.dataset.step!==resultStep;
+  }
+  const i=steps.indexOf(resultStep);
+  element('result-nav').hidden=all;
+  element('result-back').hidden=i<=0;
+  element('result-next').hidden=i>=steps.length-1;
+  output('result-counter',all?translateHear3Ui('focus.result.guidedTitle',uiLang())
+   :translateHear3Ui('focus.result.guidedTitle',uiLang())+' · '+(i+1)+'/'+steps.length);
+  const dots=element('result-dots');
+  dots.hidden=all;
+  if(dots.children.length!==steps.length)dots.replaceChildren(...steps.map(()=>doc.createElement('span')));
+  [...dots.children].forEach((d,k)=>d.classList.toggle('done',k<=i));
+ }
+ function moveResultStep(delta){
+  const steps=resultSteps();
+  const i=Math.max(0,steps.indexOf(resultStep));
+  const next=steps[Math.min(steps.length-1,Math.max(0,i+delta))];
+  if(next===resultStep)return;
+  resultStep=next;
+  renderResultSteps();
+  if(next==='map'&&shownMap)renderMap();
+  const heading=element('result').querySelector(`.result-step[data-step="${next}"] h1`);
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+  env.scrollTo?.({top:0,behavior:'smooth'});
+ }
  // ---- Preparation: one short screen per step ----
  const READY_STEPS=['device','eq','model','test','place','start'];
  let readyStep=null;
@@ -1489,7 +1568,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  // Test-only: every step on one page (older browser tests fill the form directly).
  const allStepsAtOnce=()=>env.__hearAllSteps===true;
  function readySteps(){
-  if(pendingRecovery||pendingMap)return ['start'];
+  if(pendingRecovery)return ['start'];
   if(pendingHoldPlan||pendingToneRefine)return ['test','start'];
   return READY_STEPS.filter(step=>step!=='model'||element('category').value==='headphones');
  }
@@ -1567,7 +1646,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!env.confirm(refineMsg(kind==='unheard'?'confirmUnheard':'confirm',{list})+(changedBands()&&!savedEqId?' '+editMsg('discard'):'')))return;
   pendingHoldPlan={...plan};
   pendingHoldPlanReplace=kind==='unheard';
-  pendingToneRefine=null;pendingMap=false;
+  pendingToneRefine=null;
   closeResult();
   element('volume-ok').checked=false;
   go('ready');
@@ -1597,7 +1676,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    return [ear,hz.sort((a,b)=>a-b)];
   }));
   pendingToneRefine={kind,plan,hzPlan,ears:toneEars()};
-  pendingHoldPlan=null;pendingMap=false;
+  pendingHoldPlan=null;
   closeResult();
   element('volume-ok').checked=false;
   go('ready');
@@ -1612,6 +1691,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  // Tones chosen: reopen the chosen frequencies of the saved tone test.
  async function reopenToneRefinement({plan}){
+  toneRefining=true;
   const has=t=>t&&(t.bandIds.length+t.replaceBandIds.length)>0;
   if(earMode==='binaural'){
    // The right exam is live: reopen its frequencies (saved), then the left.
@@ -1641,7 +1721,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   a??{catchTrials:0,falseYes:0});
  // Hold chosen to improve a tone result: the tone result becomes
  // per-frequency measurements and the held ones are combined into it.
- async function toneResultToHoldSession({ears}){
+ function holdSessionFromTones(ears){
   const read=ears.map(e=>hear3ToneEarMeasurements(e));
   const range=ears.at(-1).sessionSnapshot.authorizedDigitalRangeDbfs;
   holdSession={range:{minDbfs:range.minDbfs,maxDbfs:range.maxDbfs},freqs:null,mode:testMode,
@@ -1650,7 +1730,18 @@ export function mountHearFocus({doc=document,env=window}={}){
    catchSummary:sumCatch(null,ears.map(e=>e.examSnapshot.catchSummary)),
    silentChecks:{total:0,falseHolds:0}};
   resultSource='hold';
+ }
+ async function toneResultToHoldSession({ears}){
+  holdSessionFromTones(ears);
   await discardToneExam();
+ }
+ // Main test, tone answers done: the map follows (same result, one test).
+ function startTestMap(ears){
+  const retest=summarizeHear3Retest(ears,{mode:testMode});
+  holdSessionFromTones(ears);
+  holdSession.retest=retest;
+  discardToneExam().catch(e=>error(e));
+  startHoldSession({map:true,inTest:true});
  }
  // Tones chosen to improve a hold result: a short tone test of those
  // frequencies (both ears get the same list; extra data only helps).
@@ -2180,9 +2271,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    output('begin',(checkpoint?resumeText:beginText)+' →');
   }
   if(view==='ready'){renderReference();renderTestType();renderReadySteps();}
-  if(view==='map')renderMap();
   if(view==='hold')renderHold();
-  if(view==='result')element('map-open').hidden=!storedMaps().length;
+  if(view==='result'){renderResultSteps();if(shownMap)renderMap();}
   if(view==='sweep'){
    output('sweep-level',tr('digitalLevel',{db:sweepLevel}));
    const current=sweep.snapshot();
@@ -2287,6 +2377,13 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('improve-result',()=>resultSource==='hold'?startHoldRefinement('improve'):startRefinement('improve'));
  listen('retest-unheard',()=>resultSource==='hold'?startHoldRefinement('unheard'):startRefinement('unheard'));
  listen('hold-start',startHoldEar);
+ listen('hold-map-skip',()=>abortHold('skipped'));
+ listen('result-next',()=>moveResultStep(1));
+ listen('result-back',()=>moveResultStep(-1));
+ element('map-include-toggle').addEventListener('change',()=>{
+  try{env.localStorage?.setItem(mapKey,mapIncluded()?'on':'off');}catch{}
+  renderModeEstimate();
+ });
  listen('hold-fine-up',()=>adjustFine(HEAR3_FINE_ADJUST.stepDb));
  listen('hold-fine-down',()=>adjustFine(-HEAR3_FINE_ADJUST.stepDb));
  listen('hold-fine-ok',()=>finishFine(hold?.fineState?.level));
@@ -2321,14 +2418,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  });
  listen('step-next',()=>moveStep(1));
  listen('step-back',()=>moveStep(-1));
- listen('map-start',requestMap);
- listen('map-open',()=>{shownMap=storedMaps()[0]??null;if(shownMap)go('map');});
- listen('map-back',()=>go(measuredDraft?'result':'welcome'));
- listen('map-clear',()=>{
-  if(!env.confirm(mapMsg('clearConfirm')))return;
-  try{clearHear3HearingMaps(env.localStorage);}catch{}
-  shownMap=null;go(measuredDraft?'result':'welcome');
- });
+
  listen('hold-stop',()=>abortHold('stopped'));
  const pad=element('hold-pad');
  pad.addEventListener('pointerdown',event=>{
@@ -2507,6 +2597,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  element('start-level').value=String(rememberedStartLevel());
  renderReference();
  try{const t=env.localStorage?.getItem(testTypeKey);if(t==='hold'||t==='tones')element('test-type').value=t;}catch{}
+ try{
+  const v=env.localStorage?.getItem(mapKey);
+  element('map-include-toggle').checked=v==='on'||v==='off'?v==='on':env.__hearMapDefault!==false;
+ }catch{}
  try{
   const v=env.localStorage?.getItem(fineKey);
   element('hold-fine-toggle').checked=v==='on'||v==='off'?v==='on':env.__hearHoldFineDefault!==false;

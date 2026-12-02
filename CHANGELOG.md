@@ -2,6 +2,12 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-02 — Mapa dentro de la prueba y resultado en etapas
+
+- El mapa continuo ya no tiene botón aparte: es la última etapa de la prueba principal (con tonos o con «mantener apretado»), con el mismo gesto de mantener apretado. Se puede omitir en esa pantalla y desactivar en el paso «Elige la prueba» («Incluir el mapa continuo al final»).
+- El mapa cambia el resultado de dos formas: en las frecuencias de la prueba (200 Hz–10 kHz) se combina con la medición con menos peso (±3 dB), y entre ellas agrega a las bandas del ecualizador el detalle que la prueba no ve (si supera 3 dB; como máximo la mitad del refuerzo permitido). Si el mapa y la prueba difieren más de 6 dB en una frecuencia, se sugiere «Mejorar este resultado».
+- El resultado se muestra en cuatro etapas cortas: Tu ecualizador → Tu mapa de audición (con «Cómo afecta a tu resultado») → Aplícalo → Guárdalo o mejóralo.
+
 ## 2026-12-01 — Ajuste fino en «mantener apretado»
 
 - Opción nueva (activada por defecto, se recuerda): «Ajuste fino al final de cada frecuencia». Tras la parte automática, el tono sigue sonando un poco por encima del umbral y se ajusta con la rueda del mouse, arrastrando el dedo o el mouse arriba/abajo, las flechas del teclado o los botones − / +, hasta «Justo lo escucho».

@@ -375,3 +375,8 @@ details.more-info>p{margin:6px 0}
 .fine-buttons{display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 6px}
 .fine-buttons .step-button{min-width:52px;min-height:52px;font-size:1.4rem}
 #hold.is-fine>.lead.short,#hold.is-fine>details.more-info{display:none}
+/* Result: one short screen per stage */
+.result-step[hidden]{display:none}
+#result-dots{margin:6px 0 14px}
+#result-nav{margin-top:22px}
+#map-effect{margin-top:10px}

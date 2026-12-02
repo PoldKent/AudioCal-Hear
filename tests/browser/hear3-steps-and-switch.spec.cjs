@@ -128,3 +128,63 @@ test('stopping a test returns straight to the last preparation step',async({page
  await expect(page.locator('#ready .ready-step[data-step="start"] h1')).toBeFocused();
  await expect(page.getByTestId('focus-volume')).not.toBeChecked();
 });
+
+test('one test: tones, then the map stage, then the result in four short stages',async({page})=>{
+ test.setTimeout(240000);
+ await fakeAudio(page);
+ await page.addInitScript(()=>{
+  window.__hearFreqSwitchMs=0;window.__hearHoldSpeed=16;
+  // Map stage: hold while the level is at or above -70 dBFS.
+  setInterval(()=>{
+   const pad=document.getElementById('hold-pad');if(!pad||pad.hidden)return;
+   const level=Number(document.getElementById('hold-level').textContent.replace(/−/g,'-').match(/-?\d+/)?.[0]);
+   const held=pad.classList.contains('is-held'),silent=pad.classList.contains('is-silent');
+   const want=!silent&&level>=-70-(held?3:0);
+   if(want&&!held)pad.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:1}));
+   if(!want&&held)pad.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,button:0,pointerId:1}));
+  },15);
+ });
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ for(let i=0;i<3;i++)await page.getByTestId('focus-step-next').click();
+ await expect(page.getByTestId('focus-map-include')).toBeChecked();   // on by default
+ for(let i=0;i<2;i++)await page.getByTestId('focus-step-next').click();
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ await expect(page.getByTestId('focus-tones')).toBeVisible();
+ for(let i=0;i<300&&!(await page.getByTestId('focus-hold').isVisible());i++){
+  if(await page.locator('#tone-uncertain').isVisible()){await page.locator('#tone-repeat').click();continue;}
+  await page.getByTestId('focus-tone-play').click();
+  await expect(page.getByTestId('focus-tone-no')).toBeVisible();
+  const level=num(await page.getByTestId('focus-tone-level').innerText());
+  const audible=await page.evaluate(()=>window.__lastToneAudible);
+  await page.getByTestId(audible&&level>=-70?'focus-tone-yes':'focus-tone-no').click();
+ }
+ // The map follows in the same test, no extra button.
+ await expect(page.locator('#hold-title')).toHaveText('Última etapa: mapa continuo');
+ for(let ear=0;ear<2;ear++){
+  await expect(page.getByTestId('focus-hold-start')).toBeVisible({timeout:120000});
+  await page.getByTestId('focus-hold-start').click();
+ }
+ await expect(page.getByTestId('focus-result')).toBeVisible({timeout:180000});
+ // Stage 1: the equalizer only.
+ await expect(page.getByTestId('focus-result-counter')).toHaveText('TU RESULTADO · 1/4');
+ await expect(page.getByTestId('focus-rstep-eq')).toBeVisible();
+ await expect(page.getByTestId('focus-guide-start')).toBeHidden();
+ await expect(page.getByTestId('focus-result-back')).toBeHidden();
+ // Stage 2: the map and how it changed the result.
+ await page.getByTestId('focus-result-next').click();
+ await expect(page.getByTestId('focus-rstep-map')).toBeVisible();
+ await expect(page.locator('#map-chart path.ear')).toHaveCount(2);
+ await expect(page.getByTestId('focus-map-effect')).not.toBeEmpty();
+ await expect(page.locator('[data-testid="focus-rstep-map"] details.more-info p').first()).toBeHidden();
+ // Stage 3: apply it.  Stage 4: save or improve.
+ await page.getByTestId('focus-result-next').click();
+ await expect(page.getByTestId('focus-guide-start')).toBeVisible();
+ await page.getByTestId('focus-result-next').click();
+ await expect(page.getByTestId('focus-save-open')).toBeVisible();
+ await expect(page.getByTestId('focus-improve')).toBeVisible();
+ await expect(page.getByTestId('focus-result-next')).toBeHidden();
+ await page.getByTestId('focus-result-back').click();
+ await expect(page.getByTestId('focus-rstep-apply')).toBeVisible();
+});

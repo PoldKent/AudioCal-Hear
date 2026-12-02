@@ -85,6 +85,7 @@
     <label for="test-type" data-hear-i18n="focus.hold.typeLabel">Tipo de prueba</label>
     <select id="test-type" data-testid="focus-test-type"><option value="tones" selected data-hear-i18n="focus.hold.typeTones">Tonos: respondo sí o no</option><option value="hold" data-hear-i18n="focus.hold.typeHold">Mantener apretado mientras escucho</option></select>
     <label id="hold-fine-row" class="noise-watch" hidden><input id="hold-fine-toggle" type="checkbox" checked data-testid="focus-hold-fine-toggle"> <span data-hear-i18n="focus.fine.toggle">Ajuste fino al final de cada frecuencia (rueda o dedo)</span></label>
+    <label id="map-include-row" class="noise-watch"><input id="map-include-toggle" type="checkbox" checked data-testid="focus-map-include"> <span data-hear-i18n="focus.map.include">Incluir el mapa continuo al final (≈2 min por oído)</span></label>
     <label for="test-mode" data-hear-i18n="focus.mode.label">Precisión de la prueba</label>
     <select id="test-mode" data-testid="focus-test-mode"><option value="quick" selected data-hear-i18n="focus.mode.quick">Rápida</option><option value="precise" data-hear-i18n="focus.mode.precise">Precisa (más frecuencias y tonos)</option></select>
     <p id="test-mode-estimate" class="tiny mode-estimate" aria-live="polite" data-testid="focus-mode-estimate"></p>
@@ -284,6 +285,7 @@
     <button id="hold-fine-skip" class="quiet-link" type="button" data-testid="focus-hold-fine-skip"><span data-hear-i18n="focus.fine.skip">Saltar este ajuste</span></button>
    </div>
    <p id="hold-status" class="inline-hint" role="status" aria-live="polite" data-testid="focus-hold-status"></p>
+   <button id="hold-map-skip" class="quiet-link" type="button" hidden data-testid="focus-hold-map-skip"><span data-hear-i18n="focus.map.skip">Omitir el mapa</span></button>
    <button id="hold-stop" class="quiet-link" type="button" data-hear-i18n="focus.tones.stop" data-testid="focus-hold-stop">Detener sonido</button>
    <div class="freq-switch" id="hold-switch" hidden role="status" aria-live="polite" data-testid="focus-hold-switch">
     <span class="freq-switch-label" data-hear-i18n="focus.freq.change">Nueva frecuencia</span>
@@ -292,104 +294,114 @@
    </div>
   </section>
 
-  <section id="map" class="stage" hidden data-testid="focus-map">
-   <span class="eyebrow" data-hear-i18n="focus.map.eyebrow">PRUEBA COMPLEMENTARIA</span>
-   <h1 data-hear-i18n="focus.map.title">Mapa continuo de tu audición</h1>
-   <p class="lead short" data-hear-i18n="focus.short.mapLead">0 dB = tus zonas mejor oídas. Más abajo = necesita más nivel.</p>
-   <div id="map-chart" class="map-chart-wrap" data-testid="focus-map-chart"></div>
-   <p id="map-legend" class="map-legend" data-testid="focus-map-legend"></p>
-   <p id="map-dips" class="inline-hint" role="status" data-testid="focus-map-dips"></p>
-   <p id="map-silent" class="inline-hint warn" hidden data-testid="focus-map-silent"></p>
-   <details class="more-info">
-    <summary data-hear-i18n="focus.step.more">Más información</summary>
-    <p class="tiny" data-hear-i18n="focus.map.lead">Cuánto nivel necesita cada zona comparada con tus zonas mejor oídas (0 dB). Muestra detalles entre las frecuencias de la prueba, como una zona estrecha menos sensible. Es un registro tuyo: no cambia el ecualizador y no es un diagnóstico.</p>
-    <p id="map-meta" class="tiny" data-testid="focus-map-meta"></p>
-   </details>
-   <div class="result-secondary">
-    <button id="map-back" class="primary" type="button" data-testid="focus-map-back" data-hear-i18n="focus.map.back">Volver</button>
-    <button id="map-clear" class="quiet-link" type="button" data-testid="focus-map-clear" data-hear-i18n="focus.map.clear">Borrar mapas guardados</button>
-   </div>
-  </section>
-
   <section id="result" class="stage" hidden data-testid="focus-result">
-   <span class="eyebrow" data-hear-i18n="focus.result.guidedTitle">TU RESULTADO</span>
-   <h1 data-hear-i18n="focus.result.title">Tu ecualizador</h1>
-   <p class="lead short" data-hear-i18n="focus.short.resultLead">Sube lo que oyes peor y deja igual lo que oyes bien.</p>
-      <p id="eq-level-advice" class="inline-hint level-advice" role="status" data-testid="focus-level-advice" hidden></p>
-   <button id="retest-unheard" class="small-action retest-unheard" type="button" hidden data-testid="focus-retest-unheard" data-hear-i18n="focus.refine.retestUnheard">Probar de nuevo esas frecuencias</button>
-   <div class="eq-graph-scroll" role="group" aria-label="Gráfico de ecualización por frecuencia" data-hear-i18n-aria-label="focus.ui.ariaEqGraph">
-    <div id="eq-graph" class="eq-graph" data-testid="focus-eq-graph"></div>
+   <span class="eyebrow" id="result-counter" data-testid="focus-result-counter">TU RESULTADO</span>
+   <div class="step-dots" id="result-dots" aria-hidden="true"></div>
+   <div class="result-step" data-step="eq" data-testid="focus-rstep-eq">
+    <h1 data-hear-i18n="focus.result.title">Tu ecualizador</h1>
+    <p class="lead short" data-hear-i18n="focus.short.resultLead">Sube lo que oyes peor y deja igual lo que oyes bien.</p>
+        <p id="eq-level-advice" class="inline-hint level-advice" role="status" data-testid="focus-level-advice" hidden></p>
+     <button id="retest-unheard" class="small-action retest-unheard" type="button" hidden data-testid="focus-retest-unheard" data-hear-i18n="focus.refine.retestUnheard">Probar de nuevo esas frecuencias</button>
+     <div class="eq-graph-scroll" role="group" aria-label="Gráfico de ecualización por frecuencia" data-hear-i18n-aria-label="focus.ui.ariaEqGraph">
+      <div id="eq-graph" class="eq-graph" data-testid="focus-eq-graph"></div>
+     </div>
+     <div id="eq-adjust" class="eq-adjust" data-testid="focus-eq-adjust">
+      <p class="tiny" data-hear-i18n="focus.edit.hint">Toca una barra para ajustarla con − y +, o arrástrala hacia arriba o abajo.</p>
+      <div id="eq-adjust-band" class="eq-adjust-band" hidden>
+       <span id="eq-adjust-label" class="eq-adjust-label" data-testid="focus-eq-label"></span>
+       <button id="eq-adjust-down" class="step-button" type="button" aria-label="Bajar 0,5 dB" data-hear-i18n-aria-label="focus.edit.down" data-testid="focus-eq-down">−</button>
+       <output id="eq-adjust-value" class="eq-adjust-value" data-testid="focus-eq-value"></output>
+       <button id="eq-adjust-up" class="step-button" type="button" aria-label="Subir 0,5 dB" data-hear-i18n-aria-label="focus.edit.up" data-testid="focus-eq-up">+</button>
+      </div>
+      <div class="eq-edit-actions">
+       <button id="focus-edit-undo" type="button" class="small-action" data-hear-i18n="focus.edit.undo" data-testid="focus-eq-undo" disabled>Deshacer</button>
+       <button id="focus-edit-restore" type="button" class="small-action" data-hear-i18n="focus.edit.restore" data-testid="focus-eq-reset" disabled>Restablecer al resultado original</button>
+      </div>
+      <p id="focus-edit-status" class="tiny" role="status" data-testid="focus-eq-status"></p>
+     </div>
+        <details class="more-info">
+      <summary data-hear-i18n="focus.short.details">Detalles</summary>
+      <p class="tiny" data-hear-i18n="focus.result.lead">Comparamos tu audición con la de un oído normal: subimos lo que oyes peor y dejamos igual lo que oyes bien. Es una guía, no un examen médico.</p>
+      <p id="eq-quality" class="tiny eq-quality"></p>
+      <p class="tiny caution" data-hear-i18n="focus.result.warning">Resultado matemático no calibrado: no mide audición clínica ni dB SPL, no garantiza seguridad de volumen y no modifica ningún dispositivo automáticamente.</p>
+     </details>
    </div>
-   <div id="eq-adjust" class="eq-adjust" data-testid="focus-eq-adjust">
-    <p class="tiny" data-hear-i18n="focus.edit.hint">Toca una barra para ajustarla con − y +, o arrástrala hacia arriba o abajo.</p>
-    <div id="eq-adjust-band" class="eq-adjust-band" hidden>
-     <span id="eq-adjust-label" class="eq-adjust-label" data-testid="focus-eq-label"></span>
-     <button id="eq-adjust-down" class="step-button" type="button" aria-label="Bajar 0,5 dB" data-hear-i18n-aria-label="focus.edit.down" data-testid="focus-eq-down">−</button>
-     <output id="eq-adjust-value" class="eq-adjust-value" data-testid="focus-eq-value"></output>
-     <button id="eq-adjust-up" class="step-button" type="button" aria-label="Subir 0,5 dB" data-hear-i18n-aria-label="focus.edit.up" data-testid="focus-eq-up">+</button>
-    </div>
-    <div class="eq-edit-actions">
-     <button id="focus-edit-undo" type="button" class="small-action" data-hear-i18n="focus.edit.undo" data-testid="focus-eq-undo" disabled>Deshacer</button>
-     <button id="focus-edit-restore" type="button" class="small-action" data-hear-i18n="focus.edit.restore" data-testid="focus-eq-reset" disabled>Restablecer al resultado original</button>
-    </div>
-    <p id="focus-edit-status" class="tiny" role="status" data-testid="focus-eq-status"></p>
+   <div class="result-step" data-step="map" data-testid="focus-rstep-map">
+    <h1 data-hear-i18n="focus.map.resultTitle">Tu mapa de audición</h1>
+    <p class="lead short" data-hear-i18n="focus.short.mapLead">0 dB = tus zonas mejor oídas. Más abajo = necesita más nivel.</p>
+    <div id="map-chart" class="map-chart-wrap" data-testid="focus-map-chart"></div>
+    <p id="map-legend" class="map-legend" data-testid="focus-map-legend"></p>
+    <p id="map-dips" class="inline-hint" role="status" data-testid="focus-map-dips"></p>
+    <p id="map-effect" class="inline-hint" data-testid="focus-map-effect"></p>
+    <p id="map-silent" class="inline-hint warn" hidden data-testid="focus-map-silent"></p>
+    <details class="more-info">
+     <summary data-hear-i18n="focus.map.howTitle">Cómo afecta a tu resultado</summary>
+     <p class="tiny" data-hear-i18n="focus.map.how">El mapa mide tu audición de forma continua entre 200 Hz y 10 kHz y cambia el resultado de dos formas.</p>
+     <p id="map-meta" class="tiny" data-testid="focus-map-meta"></p>
+    </details>
    </div>
-      <div id="result-layout" class="result-layout" hidden data-testid="focus-result-layout">
-    <label for="result-bands" data-hear-i18n="focus.ui.bands">Bandas de tu ecualizador</label>
-    <select id="result-bands" data-testid="focus-result-bands"></select>
-    <p id="result-layout-note" class="tiny"></p>
-    <label id="factory-label" class="noise-watch" hidden><input id="factory-toggle" type="checkbox" checked data-testid="focus-factory-toggle"> <span id="factory-text"></span></label>
-    <p class="tiny model-source" hidden id="factory-source-note"><a id="factory-source" target="_blank" rel="noopener" data-testid="focus-factory-source"></a></p>
-    <button id="baseline-save" type="button" class="small-action" hidden data-testid="focus-baseline-save" data-hear-i18n="focus.baseline.save">Guardar como mi audición base</button>
-    <p id="baseline-status" class="tiny" role="status" aria-live="polite"></p>
-    <div id="own-save" class="own-save" hidden data-testid="focus-own-save">
-     <label for="own-name" data-hear-i18n="focus.own.label">Guardar estos auriculares como modelo propio</label>
-     <div class="own-save-row"><input id="own-name" type="text" maxlength="60" autocomplete="off" placeholder="Ej.: Trust Roha II Wireless ENC" data-hear-i18n-placeholder="focus.own.placeholder" data-testid="focus-own-name" aria-describedby="own-note"> <button id="own-save-button" type="button" class="small-action" data-hear-i18n="focus.own.save" data-testid="focus-own-save-button">Guardar modelo</button></div>
-     <p id="own-note" class="tiny" data-hear-i18n="focus.own.note">Se guarda solo en este navegador. Si vuelves a guardar con el mismo nombre, la app promedia las pruebas y la estimación se vuelve más estable.</p>
-     <p id="own-status" class="tiny" role="status" aria-live="polite" data-testid="focus-own-status"></p>
+   <div class="result-step" data-step="apply" data-testid="focus-rstep-apply">
+    <h1 data-hear-i18n="focus.rstep.applyTitle">Aplícalo</h1>
+    <p class="lead short" data-hear-i18n="focus.rstep.applyLead">Copia los valores en tu ecualizador, banda por banda.</p>
+    <div class="result-actions">
+      <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
     </div>
+     <details class="quiet-options eq-preview-panel" id="eq-preview" data-testid="focus-preview">
+      <summary data-hear-i18n="focus.preview.title">Escuchar mi EQ con una canción</summary>
+      <p class="tiny" data-hear-i18n="focus.preview.hint">Elige una canción de tu dispositivo. El archivo no se sube ni se guarda. Mantén el volumen bajo: la vista previa empieza solo cuando pulsas Reproducir.</p>
+      <label for="eq-preview-file" data-hear-i18n="focus.preview.pick">Canción de tu dispositivo</label>
+      <input id="eq-preview-file" type="file" accept="audio/*" data-testid="focus-preview-file">
+      <div class="eq-preview-actions">
+       <button id="eq-preview-play" type="button" class="small-action" data-testid="focus-preview-play" data-hear-i18n="focus.preview.play" disabled>Reproducir</button>
+       <button id="eq-preview-stop" type="button" class="small-action" data-testid="focus-preview-stop" data-hear-i18n="focus.preview.stop" disabled>Detener</button>
+       <label class="agree eq-preview-toggle"><input id="eq-preview-bypass" type="checkbox" data-testid="focus-preview-bypass" disabled> <span data-hear-i18n="focus.preview.bypass">Escuchar sin EQ (comparar)</span></label>
+      </div>
+      <p id="eq-preview-status" class="tiny" role="status" data-testid="focus-preview-status"></p>
+     </details>
+        <div id="result-layout" class="result-layout" hidden data-testid="focus-result-layout">
+      <label for="result-bands" data-hear-i18n="focus.ui.bands">Bandas de tu ecualizador</label>
+      <select id="result-bands" data-testid="focus-result-bands"></select>
+      <p id="result-layout-note" class="tiny"></p>
+      <label id="factory-label" class="noise-watch" hidden><input id="factory-toggle" type="checkbox" checked data-testid="focus-factory-toggle"> <span id="factory-text"></span></label>
+      <p class="tiny model-source" hidden id="factory-source-note"><a id="factory-source" target="_blank" rel="noopener" data-testid="focus-factory-source"></a></p>
+      <button id="baseline-save" type="button" class="small-action" hidden data-testid="focus-baseline-save" data-hear-i18n="focus.baseline.save">Guardar como mi audición base</button>
+      <p id="baseline-status" class="tiny" role="status" aria-live="polite"></p>
+      <div id="own-save" class="own-save" hidden data-testid="focus-own-save">
+       <label for="own-name" data-hear-i18n="focus.own.label">Guardar estos auriculares como modelo propio</label>
+       <div class="own-save-row"><input id="own-name" type="text" maxlength="60" autocomplete="off" placeholder="Ej.: Trust Roha II Wireless ENC" data-hear-i18n-placeholder="focus.own.placeholder" data-testid="focus-own-name" aria-describedby="own-note"> <button id="own-save-button" type="button" class="small-action" data-hear-i18n="focus.own.save" data-testid="focus-own-save-button">Guardar modelo</button></div>
+       <p id="own-note" class="tiny" data-hear-i18n="focus.own.note">Se guarda solo en este navegador. Si vuelves a guardar con el mismo nombre, la app promedia las pruebas y la estimación se vuelve más estable.</p>
+       <p id="own-status" class="tiny" role="status" aria-live="polite" data-testid="focus-own-status"></p>
+      </div>
+     </div>
    </div>
-   <div class="result-actions">
-    <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
-    <div class="result-secondary">
-     <button id="improve-result" class="small-action" type="button" hidden data-hear-i18n="focus.refine.improve" data-testid="focus-improve">Mejorar este resultado</button>
-     <button id="map-start" class="small-action" type="button" data-testid="focus-map-start" data-hear-i18n="focus.map.start">Mapa continuo de mi audición</button>
-     <button id="map-open" class="small-action" type="button" hidden data-testid="focus-map-open" data-hear-i18n="focus.map.open">Ver mi último mapa</button>
-     <button id="save-open" class="small-action" type="button" data-testid="focus-save-open" data-hear-i18n="focus.saved.saveOpen">Guardar en Mis EQ</button>
-     <button id="new-test" class="small-action" type="button" data-hear-i18n="focus.result.new" data-testid="focus-new-test">Prueba nueva</button>
+   <div class="result-step" data-step="save" data-testid="focus-rstep-save">
+    <h1 data-hear-i18n="focus.rstep.saveTitle">Guárdalo o mejóralo</h1>
+    <p class="lead short" data-hear-i18n="focus.rstep.saveLead">Guárdalo en Mis EQ para usarlo después.</p>
+    <div class="result-actions">
+      <div class="result-secondary">
+       <button id="improve-result" class="small-action" type="button" hidden data-hear-i18n="focus.refine.improve" data-testid="focus-improve">Mejorar este resultado</button>
+       <button id="save-open" class="small-action" type="button" data-testid="focus-save-open" data-hear-i18n="focus.saved.saveOpen">Guardar en Mis EQ</button>
+       <button id="new-test" class="small-action" type="button" data-hear-i18n="focus.result.new" data-testid="focus-new-test">Prueba nueva</button>
+      </div>
+      <form id="save-panel" class="save-panel" hidden data-testid="focus-save-panel">
+       <label for="save-name" data-hear-i18n="focus.saved.nameLabel">Nombre para este EQ</label>
+       <input id="save-name" type="text" maxlength="60" autocomplete="off" data-testid="focus-save-name">
+       <button id="save-confirm" class="small-action" type="submit" data-testid="focus-save-confirm" data-hear-i18n="focus.saved.save">Guardar</button>
+      </form>
+      <p id="save-status" class="inline-hint" role="status" data-testid="focus-save-status"></p>
     </div>
-    <form id="save-panel" class="save-panel" hidden data-testid="focus-save-panel">
-     <label for="save-name" data-hear-i18n="focus.saved.nameLabel">Nombre para este EQ</label>
-     <input id="save-name" type="text" maxlength="60" autocomplete="off" data-testid="focus-save-name">
-     <button id="save-confirm" class="small-action" type="submit" data-testid="focus-save-confirm" data-hear-i18n="focus.saved.save">Guardar</button>
-    </form>
-    <p id="save-status" class="inline-hint" role="status" data-testid="focus-save-status"></p>
+     <details class="quiet-options" id="result-correction-options" hidden>
+      <summary data-hear-i18n="focus.review.summary">Corregir una frecuencia</summary>
+      <label for="result-correction-band" data-hear-i18n="focus.review.pick">Selecciona la frecuencia que deseas volver a escuchar</label>
+      <select id="result-correction-band" data-testid="focus-review-result-select"></select>
+      <button id="result-correction-action" class="small-action" type="button" data-testid="focus-review-result" data-hear-i18n="focus.review.action">Repetir solo esa frecuencia</button>
+      <p class="tiny" data-hear-i18n="focus.review.hint">Las demás bandas conservarán sus respuestas. La corrección no reproducirá sonido hasta que pulses Escuchar tono.</p>
+     </details>
    </div>
-   <details class="quiet-options eq-preview-panel" id="eq-preview" data-testid="focus-preview">
-    <summary data-hear-i18n="focus.preview.title">Escuchar mi EQ con una canción</summary>
-    <p class="tiny" data-hear-i18n="focus.preview.hint">Elige una canción de tu dispositivo. El archivo no se sube ni se guarda. Mantén el volumen bajo: la vista previa empieza solo cuando pulsas Reproducir.</p>
-    <label for="eq-preview-file" data-hear-i18n="focus.preview.pick">Canción de tu dispositivo</label>
-    <input id="eq-preview-file" type="file" accept="audio/*" data-testid="focus-preview-file">
-    <div class="eq-preview-actions">
-     <button id="eq-preview-play" type="button" class="small-action" data-testid="focus-preview-play" data-hear-i18n="focus.preview.play" disabled>Reproducir</button>
-     <button id="eq-preview-stop" type="button" class="small-action" data-testid="focus-preview-stop" data-hear-i18n="focus.preview.stop" disabled>Detener</button>
-     <label class="agree eq-preview-toggle"><input id="eq-preview-bypass" type="checkbox" data-testid="focus-preview-bypass" disabled> <span data-hear-i18n="focus.preview.bypass">Escuchar sin EQ (comparar)</span></label>
-    </div>
-    <p id="eq-preview-status" class="tiny" role="status" data-testid="focus-preview-status"></p>
-   </details>
-   <details class="quiet-options" id="result-correction-options" hidden>
-    <summary data-hear-i18n="focus.review.summary">Corregir una frecuencia</summary>
-    <label for="result-correction-band" data-hear-i18n="focus.review.pick">Selecciona la frecuencia que deseas volver a escuchar</label>
-    <select id="result-correction-band" data-testid="focus-review-result-select"></select>
-    <button id="result-correction-action" class="small-action" type="button" data-testid="focus-review-result" data-hear-i18n="focus.review.action">Repetir solo esa frecuencia</button>
-    <p class="tiny" data-hear-i18n="focus.review.hint">Las demás bandas conservarán sus respuestas. La corrección no reproducirá sonido hasta que pulses Escuchar tono.</p>
-   </details>
-      <details class="more-info">
-    <summary data-hear-i18n="focus.short.details">Detalles</summary>
-    <p class="tiny" data-hear-i18n="focus.result.lead">Comparamos tu audición con la de un oído normal: subimos lo que oyes peor y dejamos igual lo que oyes bien. Es una guía, no un examen médico.</p>
-    <p id="eq-quality" class="tiny eq-quality"></p>
-    <p class="tiny caution" data-hear-i18n="focus.result.warning">Resultado matemático no calibrado: no mide audición clínica ni dB SPL, no garantiza seguridad de volumen y no modifica ningún dispositivo automáticamente.</p>
-   </details>
+   <div class="step-nav" id="result-nav">
+    <button id="result-back" class="quiet-link" type="button" data-testid="focus-result-back"><span data-hear-i18n="focus.step.back">Atrás</span></button>
+    <button id="result-next" class="primary main-cta" type="button" data-testid="focus-result-next"><span data-hear-i18n="focus.step.next">Siguiente</span> <span aria-hidden="true">→</span></button>
+   </div>
   </section>
   <section id="guide" class="stage" hidden data-testid="focus-guide">
    <span class="eyebrow" data-hear-i18n="focus.guide.tag">APLICAR EN TU ECUALIZADOR</span>

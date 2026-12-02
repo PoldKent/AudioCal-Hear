@@ -75,3 +75,39 @@ test('chart: one path per ear, dips marked, labels escaped',()=>{
  assert.ok(svg.includes('Mapa &lt;x&gt;')&&!svg.includes('<x>'));
  assert.throws(()=>buildHear3HearingMap({ears:{}}));
 });
+
+test('map at the test frequencies: combined with less weight, disagreements found',async()=>{
+ const {hear3MapThresholdsAt,hear3CombineWithMap,hear3MapDisagreements}=await import('../src/hear3/hearing-map.mjs');
+ const turns=sweep(ear(null),21);
+ const at=hear3MapThresholdsAt(turns,[63,250,1000,4000,12000]);
+ assert.equal(at[0].thresholdDbfs,null);assert.equal(at[4].thresholdDbfs,null);   // outside 200 Hz–10 kHz
+ for(const p of at.slice(1,4))assert.ok(Math.abs(p.thresholdDbfs-ear(null)(p.frequencyHz))<=4,JSON.stringify(p));
+ const measured={frequencyHz:1000,kind:'estimate',thresholdDbfs:-80,seDbfs:1};
+ const c=hear3CombineWithMap(measured,-74);
+ assert.ok(c.thresholdDbfs>-80&&c.thresholdDbfs<-77,JSON.stringify(c));   // moves, but less than halfway
+ assert.equal(c.beforeMapDbfs,-80);assert.equal(c.mapDbfs,-74);
+ assert.equal(hear3CombineWithMap({frequencyHz:8000,kind:'ceiling',thresholdDbfs:null},-40).kind,'ceiling');
+ assert.deepEqual(hear3MapDisagreements([measured,{frequencyHz:250,kind:'estimate',thresholdDbfs:-70}],
+  [{frequencyHz:1000,thresholdDbfs:-72},{frequencyHz:250,thresholdDbfs:-68}]),[1000]);
+});
+
+test('map detail reaches only equalizer bands between test frequencies',async()=>{
+ const {hear3MapDetailDb,addHear3MapDetail}=await import('../src/hear3/hearing-map.mjs');
+ // Dip at 3 kHz, between the 1 kHz and 4 kHz test frequencies.
+ const curve=hear3MapCurve(sweep(ear(3000,14),23));
+ const tested=[250,1000,4000];
+ const d=hear3MapDetailDb(curve,tested,3000);
+ assert.ok(d>=6,String(d));
+ assert.ok(Math.abs(hear3MapDetailDb(curve,tested,600))<3);
+ assert.equal(hear3MapDetailDb(curve,tested,8000),null);   // not between two test frequencies
+ const limits={boostDb:12,cutDb:12};
+ const rows=[
+  {channel:'left',frequencyHz:1000,gainDb:0,source:'reference-deviation'},
+  {channel:'left',frequencyHz:3000,gainDb:1,source:'interpolated'},
+  {channel:'left',frequencyHz:600,gainDb:0,source:'interpolated'},
+  {channel:'right',frequencyHz:3000,gainDb:1,source:'interpolated'}];
+ const out=addHear3MapDetail({rows,curves:{left:curve},measured:{left:tested},limits});
+ assert.equal(out[0],rows[0]);assert.equal(out[2],rows[2]);assert.equal(out[3],rows[3]);
+ assert.equal(out[1].source,'interpolated-map-detail');
+ assert.ok(out[1].gainDb>=1+3&&out[1].gainDb<=1+6,JSON.stringify(out[1]));   // capped at half the boost limit
+});

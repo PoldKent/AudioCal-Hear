@@ -5,7 +5,7 @@
 const base=require('@playwright/test');
 const test=base.test.extend({
  page:async({page},use)=>{
-  await page.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;window.__hearHoldFineDefault=false;});
+  await page.addInitScript(()=>{window.__hearAllSteps=true;window.__hearFreqSwitchMs=0;window.__hearHoldFineDefault=false;window.__hearMapDefault=false;});
   await use(page);
  },
 });
