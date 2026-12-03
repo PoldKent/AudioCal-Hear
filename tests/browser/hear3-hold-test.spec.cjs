@@ -78,6 +78,8 @@ test('hold test: tracks each frequency and builds the EQ from the thresholds',as
  await expect(page.getByTestId('focus-hold-start')).toContainText('derecho');
  await page.getByTestId('focus-hold-start').click();
  await expect(page.getByTestId('focus-result')).toBeVisible({timeout:120000});
+ // Partial compensation, explained in «Detalles»: 45 % at normal volume.
+ await expect(page.getByTestId('focus-ratio-note')).toContainText('45 %');
  // Tones are panned: left (-1) then right (+1).
  const pans=await page.evaluate(()=>[...new Set(window.__pans)]);
  expect(pans).toEqual(expect.arrayContaining([-1,1]));
@@ -153,6 +155,8 @@ test('the map stage can be skipped and the test result stays',async({page})=>{
  await page.getByTestId('focus-begin').click();
  await page.getByTestId('focus-test-type').selectOption('hold');
  await page.getByTestId('focus-map-include').check();
+ // Low listening volume: 60 % instead of 45 %, remembered.
+ await page.getByTestId('focus-low-volume').check();
  await page.getByTestId('focus-volume').check();
  await page.getByTestId('focus-confirm').click();
  for(let ear=0;ear<2;ear++){
@@ -164,6 +168,8 @@ test('the map stage can be skipped and the test result stays',async({page})=>{
  await expect(page.getByTestId('focus-result')).toBeVisible();
  await expect(page.getByTestId('focus-rstep-map')).toBeHidden();
  await expect(page.getByTestId('focus-improve')).toBeVisible();
+ await expect(page.getByTestId('focus-ratio-note')).toContainText('60 %');
+ expect(await page.evaluate(()=>localStorage.getItem('hear3:low-volume:v1'))).toBe('on');
 });
 
 // Answers yes/no tones like a listener with known thresholds (dBFS).

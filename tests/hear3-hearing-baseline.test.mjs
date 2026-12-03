@@ -44,7 +44,7 @@ test('a baseline through known headphones lets the app estimate unknown headphon
  // With the device removed, the hearing part equals the hearing loss again.
  const draft=calculateHear3ReferenceEq({ears:[ear(QUICK,tNew)],deviceCorrectionDb:est.atDb});
  const row=f=>draft.rows.find(r=>r.frequencyHz===f);
- assert.ok(row(4000).gainDb>=5,'hearing boost at 4 kHz kept: '+row(4000).gainDb);
+ assert.ok(row(4000).gainDb>=4,'hearing boost at 4 kHz kept (45 % of 10 dB): '+row(4000).gainDb);
 });
 
 test('baseline storage validates, saves, loads and deletes only its own key',()=>{
