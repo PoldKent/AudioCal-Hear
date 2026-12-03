@@ -9,8 +9,14 @@
  * normal shape receives an almost flat curve; frequencies (or an ear) heard
  * worse than that shape are boosted, frequencies heard better are reduced.
  *
- * Partial compensation (≈60 % of a deficit, 50 % of an excess) with device
- * caps. Not a hearing test, diagnosis, SPL-safe or calibrated measurement,
+ * Partial compensation with device caps: 45 % of a deficit by default (60 %
+ * when the listener says they listen at low volume) and 50 % of an excess.
+ * Why partial: hearing-aid practice gives about half the threshold loss
+ * (Lybarger's half-gain rule; Byrne measured 0.46 dB per dB) and NAL-R
+ * 0.31 dB per dB at each frequency; listeners' preferred treble boost also
+ * grows much less than their thresholds, more so at louder levels (Knowles
+ * white paper on insert-earphone targets). Above threshold loudness grows
+ * faster, so full compensation sounds exaggerated at normal volume. Not a hearing test, diagnosis, SPL-safe or calibrated measurement,
  * and never applied automatically.
  */
 import {mergeHear3RetestBand} from './retest-control.mjs';
@@ -19,7 +25,7 @@ const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const half=n=>Math.round(n*2)/2;
 export const HEAR3_REFERENCE_EQ_FORMAT='hear3-reference-hearing-eq-v1';
-export const HEAR3_REFERENCE_EQ_METHOD='iso226-relative-partial-compensation-v1';
+export const HEAR3_REFERENCE_EQ_METHOD='iso226-relative-partial-compensation-v2';
 /** Device limits in dB (boost / cut). Speakers and cars stay gentler. */
 export const HEAR3_REFERENCE_EQ_LIMITS=Object.freeze({
  headphones:Object.freeze({boostDb:12,cutDb:8}),
@@ -28,7 +34,9 @@ export const HEAR3_REFERENCE_EQ_LIMITS=Object.freeze({
  speaker:Object.freeze({boostDb:8,cutDb:6}),
  car:Object.freeze({boostDb:8,cutDb:6}),
 });
-export const HEAR3_REFERENCE_BOOST_RATIO=0.6;
+export const HEAR3_REFERENCE_BOOST_RATIO=0.45;
+/** At low listening volume music sits closer to threshold: more boost. */
+export const HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME=0.6;
 export const HEAR3_REFERENCE_CUT_RATIO=0.5;
 /** Smallest recommended change: below it the difference is within the margin of the test. */
 export const HEAR3_REFERENCE_MIN_CHANGE_DB=2;
@@ -182,7 +190,9 @@ function readHoldEar(ear,deviceCorrectionDb=null){
  * loudToneReports}] — one joint exam, or left + right with the SAME bands.
  * An ear measured by holding gives {channel, holdResults, range} instead.
  */
-export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',deviceCorrectionDb=null}={}){
+export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',deviceCorrectionDb=null,
+ boostRatio=HEAR3_REFERENCE_BOOST_RATIO}={}){
+ check(finite(boostRatio)&&boostRatio>=0.2&&boostRatio<=0.8,'Proporción de compensación inválida.');
  check(Object.hasOwn(HEAR3_REFERENCE_EQ_LIMITS,deviceCategory),'Tipo de equipo desconocido.');
  check(Array.isArray(ears)&&(ears.length===1||ears.length===2),'Se necesita uno o dos oídos.');
  const read=ears.map(ear=>ear?.holdResults?readHoldEar(ear,deviceCorrectionDb):readEar(ear,deviceCorrectionDb));
@@ -207,7 +217,7 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
   }else if(b.kind==='bracket'){
    deviationDb=b.thresholdDbfs-b.reference-offset;
    const reliability=b.width<=4?1:b.width<=8?0.85:0.7;
-   const ratio=(deviationDb>0?HEAR3_REFERENCE_BOOST_RATIO:HEAR3_REFERENCE_CUT_RATIO)*reliability;
+   const ratio=(deviationDb>0?boostRatio:HEAR3_REFERENCE_CUT_RATIO)*reliability;
    gainDb=ratio*deviationDb;
    // Margin of the recommended gain: the threshold's uncertainty (robust SD)
    // scaled by the same compensation ratio, never below 0.5 dB.
@@ -224,7 +234,7 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
    // The boost is limited to half the device boost (equipment, fit or
    // device range may explain the silence).
    deviationDb=b.thresholdDbfs-b.reference-offset;
-   gainDb=Math.max(0,Math.min(limits.boostDb/2,HEAR3_REFERENCE_BOOST_RATIO*deviationDb));
+   gainDb=Math.max(0,Math.min(limits.boostDb/2,boostRatio*deviationDb));
    source='ceiling-bound';confidence='low';
   }
   // Changes smaller than the test can resolve (≈±3 dB per frequency) are
@@ -242,7 +252,7 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
    referenceExtrapolated:b.frequencyHz>12500});
  }));
  return Object.freeze({
-  format:HEAR3_REFERENCE_EQ_FORMAT,method:HEAR3_REFERENCE_EQ_METHOD,deviceCategory,
+  format:HEAR3_REFERENCE_EQ_FORMAT,method:HEAR3_REFERENCE_EQ_METHOD,deviceCategory,boostRatio,
   mode:read.length===2?'binaural':'joint',
   limits,capDb:Math.max(limits.boostDb,limits.cutDb),
   reliableBands:reliable.length,offsetDb:offset===null?null:Number(offset.toFixed(2)),

@@ -2,6 +2,13 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-02 — Compensación del 45 % (60 % a volumen bajo)
+
+- El EQ sube ahora el 45 % de lo que oyes peor que lo normal (antes 60 %). Base: la regla de la mitad (Lybarger; Byrne midió 0,46 dB por dB), NAL-R (0,31 dB por dB en cada frecuencia) y el estudio de Knowles sobre auriculares in-ear (la preferencia por agudos crece mucho menos que el umbral, y menos a volumen alto).
+- Nueva opción en «Elige la prueba»: «Escucho música a volumen bajo (más refuerzo)», que usa 60 %. Se recuerda.
+- En «Detalles» del resultado se explica qué proporción se usó y por qué.
+- Las bandas que oyes mejor siguen con 50 %, y los topes por equipo no cambian.
+
 ## 2026-12-02 — Resultado en una pantalla, comparar al escuchar y EQ en líneas
 
 - El resultado vuelve a una sola pantalla, con secciones: Tu ecualizador → Tu mapa de audición → Aplícalo → Guárdalo o mejóralo. Las explicaciones siguen en «Más información» / «Detalles».

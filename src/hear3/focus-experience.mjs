@@ -7,7 +7,8 @@
 import {createSweepPlan,planSweepConfirmations,frequencyAtSweepTime} from './sweep-planner.mjs';
 import {createSweepAudioRunner} from './sweep-audio-runner.mjs';
 import {createHear3EqPreviewPlayer,planHear3PreviewFilters} from './eq-preview-player.mjs';
-import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage,hear3ToneEarMeasurements} from './reference-hearing-eq.mjs';
+import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage,hear3ToneEarMeasurements,
+ HEAR3_REFERENCE_BOOST_RATIO,HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME} from './reference-hearing-eq.mjs';
 import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
@@ -693,10 +694,10 @@ export function mountHearFocus({doc=document,env=window}={}){
   // from hearing exactly like a headphone's factory sound.
   if((category==='speaker'||category==='car')&&acousticCorrection)resultCorrection=acousticCorrection;
   if(!model&&category==='headphones'&&hearingBaseline&&element('baseline-use').checked){
-   const plain=calculateHear3ReferenceEq({ears,deviceCategory:category});
+   const plain=calculateHear3ReferenceEq({ears,deviceCategory:category,boostRatio:boostRatio()});
    resultCorrection=estimateHear3DeviceCorrection({draft:plain,baseline:hearingBaseline});
   }
-  const draft=calculateHear3ReferenceEq({ears,deviceCategory:category,
+  const draft=calculateHear3ReferenceEq({ears,deviceCategory:category,boostRatio:boostRatio(),
    deviceCorrectionDb:resultCorrection?f=>resultCorrection.atDb(f):null});
   measuredDraft=draft;
   return draft;
@@ -1286,6 +1287,9 @@ export function mountHearFocus({doc=document,env=window}={}){
  // Fine adjustment after each held frequency (wheel, finger or arrow keys).
  const fineKey='hear3:hold-fine:v1';
  const mapKey='hear3:map-include:v1';
+ // Low listening volume: music sits closer to threshold, so 60 % instead of 45 %.
+ const lowVolumeKey='hear3:low-volume:v1';
+ const boostRatio=()=>element('low-volume-toggle').checked?HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME:HEAR3_REFERENCE_BOOST_RATIO;
  const mapIncluded=()=>element('map-include-toggle').checked;
  const fineEnabled=()=>element('hold-fine-toggle').checked;
  const fineMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
@@ -1612,7 +1616,12 @@ export function mountHearFocus({doc=document,env=window}={}){
   box.hidden=true;box.classList.remove('run');
  }
  // ---- Result: one screen with sections (the map section only with a map) ----
+ function renderRatioNote(){
+  const ratio=measuredDraft?.boostRatio;
+  output('eq-ratio-note',Number.isFinite(ratio)?translateHear3Ui(ratio>HEAR3_REFERENCE_BOOST_RATIO?'focus.ratio.noteLow':'focus.ratio.note',uiLang()):'');
+ }
  function renderResultSteps(){
+  renderRatioNote();
   for(const node of element('result').querySelectorAll('.result-step')){
    node.hidden=node.dataset.step==='map'&&!(shownMap&&!resultFromSaved);
   }
@@ -2435,6 +2444,9 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('retest-unheard',()=>resultSource==='hold'?startHoldRefinement('unheard'):startRefinement('unheard'));
  listen('hold-start',startHoldEar);
  listen('hold-map-skip',()=>abortHold('skipped'));
+ element('low-volume-toggle').addEventListener('change',()=>{
+  try{env.localStorage?.setItem(lowVolumeKey,element('low-volume-toggle').checked?'on':'off');}catch{}
+ });
  element('map-include-toggle').addEventListener('change',()=>{
   try{env.localStorage?.setItem(mapKey,mapIncluded()?'on':'off');}catch{}
   renderModeEstimate();
@@ -2653,6 +2665,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  element('start-level').value=String(rememberedStartLevel());
  renderReference();
  try{const t=env.localStorage?.getItem(testTypeKey);if(t==='hold'||t==='tones')element('test-type').value=t;}catch{}
+ try{element('low-volume-toggle').checked=env.localStorage?.getItem(lowVolumeKey)==='on';}catch{}
  try{
   const v=env.localStorage?.getItem(mapKey);
   element('map-include-toggle').checked=v==='on'||v==='off'?v==='on':env.__hearMapDefault!==false;

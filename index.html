@@ -85,6 +85,7 @@
     <label for="test-type" data-hear-i18n="focus.hold.typeLabel">Tipo de prueba</label>
     <select id="test-type" data-testid="focus-test-type"><option value="tones" selected data-hear-i18n="focus.hold.typeTones">Tonos: respondo sí o no</option><option value="hold" data-hear-i18n="focus.hold.typeHold">Mantener apretado mientras escucho</option></select>
     <label id="hold-fine-row" class="noise-watch" hidden><input id="hold-fine-toggle" type="checkbox" checked data-testid="focus-hold-fine-toggle"> <span data-hear-i18n="focus.fine.toggle">Ajuste fino al final de cada frecuencia (rueda o dedo)</span></label>
+    <label id="low-volume-row" class="noise-watch"><input id="low-volume-toggle" type="checkbox" data-testid="focus-low-volume"> <span data-hear-i18n="focus.ratio.toggle">Escucho música a volumen bajo (más refuerzo)</span></label>
     <label id="map-include-row" class="noise-watch"><input id="map-include-toggle" type="checkbox" checked data-testid="focus-map-include"> <span data-hear-i18n="focus.map.include">Incluir el mapa continuo al final (≈2 min por oído)</span></label>
     <label for="test-mode" data-hear-i18n="focus.mode.label">Precisión de la prueba</label>
     <select id="test-mode" data-testid="focus-test-mode"><option value="quick" selected data-hear-i18n="focus.mode.quick">Rápida</option><option value="precise" data-hear-i18n="focus.mode.precise">Precisa (más frecuencias y tonos)</option></select>
@@ -350,6 +351,7 @@
     </section>
         <details class="more-info">
       <summary data-hear-i18n="focus.short.details">Detalles</summary>
+     <p id="eq-ratio-note" class="tiny" data-testid="focus-ratio-note"></p>
       <p class="tiny" data-hear-i18n="focus.result.lead">Comparamos tu audición con la de un oído normal: subimos lo que oyes peor y dejamos igual lo que oyes bien. Es una guía, no un examen médico.</p>
       <p id="eq-quality" class="tiny eq-quality"></p>
       <p class="tiny caution" data-hear-i18n="focus.result.warning">Resultado matemático no calibrado: no mide audición clínica ni dB SPL, no garantiza seguridad de volumen y no modifica ningún dispositivo automáticamente.</p>

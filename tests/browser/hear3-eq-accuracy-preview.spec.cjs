@@ -120,7 +120,8 @@ test('one ear heard worse is boosted while the other stays flat',async({page})=>
  await answerTones(page,{63:normal(63)+12,250:normal(250)+12,1000:normal(1000)+12,4000:normal(4000)+12,12000:normal(12000)+12});
  const gains=(await page.locator('#eq-graph .eq-graph-gain').allInnerTexts()).map(t=>Number(t.replace(' dB','')));
  expect(gains.slice(0,5).every(g=>Math.abs(g)<=0.5)).toBe(true);
- expect(gains.slice(6,10).every(g=>g>=5)).toBe(true);
+ // 45 % of 12 dB ≈ 5 dB (a little less when the estimate is less certain).
+ expect(gains.slice(6,10).every(g=>g>=4)).toBe(true);
  // A single equalizer gets the average of both ears; a per-ear one gets both curves.
  await page.getByTestId('focus-guide-start').click();
  await expect(page.locator('#guide-setup')).toBeVisible();

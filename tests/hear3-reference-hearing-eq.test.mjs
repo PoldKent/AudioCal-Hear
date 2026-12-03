@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculateHear3ReferenceEq,hear3NormalThresholdDb,HEAR3_REFERENCE_EQ_LIMITS}
+import {calculateHear3ReferenceEq,hear3NormalThresholdDb,HEAR3_REFERENCE_EQ_LIMITS,HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME}
  from '../src/hear3/reference-hearing-eq.mjs';
 import {planHear3PreviewFilters} from '../src/hear3/eq-preview-player.mjs';
 
@@ -45,16 +45,23 @@ test('a band heard worse is boosted (partial compensation) and healthy bands sta
  const th=f=>normal(f)+(f===3600?16:0);
  const r=calculateHear3ReferenceEq({ears:[ear('left',th),ear('right',th)]});
  const at=(ch,f)=>r.rows.find(x=>x.channel===ch&&x.frequencyHz===f).gainDb;
- assert.ok(at('left',3600)>=8&&at('left',3600)<=10,String(at('left',3600)));
+ // 45 % of a 16 dB deficit by default (half-gain / NAL-R range), not all of it.
+ assert.equal(r.boostRatio,0.45);
+ assert.ok(at('left',3600)>=6&&at('left',3600)<=7.5,String(at('left',3600)));
  assert.equal(at('right',910),0);
  assert.equal(at('left',230),0);
+ // Listening at low volume: 60 %.
+ const low=calculateHear3ReferenceEq({ears:[ear('left',th),ear('right',th)],boostRatio:HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME});
+ const lowAt=low.rows.find(x=>x.channel==='left'&&x.frequencyHz===3600).gainDb;
+ assert.ok(lowAt>=8&&lowAt<=10,String(lowAt));
+ assert.throws(()=>calculateHear3ReferenceEq({ears:[ear('left',th),ear('right',th)],boostRatio:1}),/Proporción/);
 });
 
 test('the weaker ear is boosted while the better ear stays flat',()=>{
  const r=calculateHear3ReferenceEq({ears:[ear('left',f=>normal(f)),ear('right',f=>normal(f)+12)]});
  const left=r.rows.filter(x=>x.channel==='left'),right=r.rows.filter(x=>x.channel==='right');
  assert.ok(left.every(x=>Math.abs(x.gainDb)<=0.5));
- assert.ok(right.filter(x=>x.source==='reference-deviation').every(x=>x.gainDb>=6));
+ assert.ok(right.filter(x=>x.source==='reference-deviation').every(x=>x.gainDb>=4.5));
 });
 
 test('device limits: +12/−8 for headphones, +8/−6 for speakers and cars',()=>{
