@@ -2,6 +2,13 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## Every test now feeds the EQ (2026-12-07)
+
+- **Constant-level sweep:** it uses the same gesture as the hold test (hold while you hear it, let go when it fades). What you mark becomes weak evidence for each test frequency (half the weight of a tone answer). It counts only away from the moment you pressed or released, and only up to where the sweep got. With both ears, only "not heard" counts, because the sweep plays to both ears at once.
+- **Variable-level sweep (map):** it now follows the curve already measured for that ear and starts 10 dB above it, instead of starting high and flat. You only move the level around your own curve, so it is quicker and more exact.
+- **Hold test:** the fine adjustment happens in the same pad, on the same screen. When a frequency ends, the pad turns into the fine control (drag, wheel, arrows or − / +) and turns back when you confirm.
+- The estimator accepts a weight for each answer (0–1), so evidence from the sweep moves the result less than a tone answer.
+
 ## 2026-12-07 — Resultados: «Aplícalo» arriba, corrección del equipo visible y nuevo diseño
 
 - «Aplícalo» va primero en la página de resultados.

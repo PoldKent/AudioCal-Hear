@@ -4,7 +4,7 @@
  * adaptive state, checkpoint and bounded-EQ modules remain the only engines.
  * No remote requests, autoplay, microphone, hearing diagnosis or EQ auto-apply.
  */
-import {createSweepPlan,planSweepConfirmations,frequencyAtSweepTime} from './sweep-planner.mjs';
+import {createSweepPlan,planSweepConfirmations,frequencyAtSweepTime,hear3SweepEvidence} from './sweep-planner.mjs';
 import {createSweepAudioRunner} from './sweep-audio-runner.mjs';
 import {createHear3EqPreviewPlayer,planHear3PreviewFilters} from './eq-preview-player.mjs';
 import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage,hear3ToneEarMeasurements,
@@ -32,7 +32,7 @@ import {playHear3MeasurementSignal,listenHear3MeasurementSignal,analyzeHear3Acou
 import {createHear3HearingBaseline,loadHear3HearingBaseline,saveHear3HearingBaseline,
  removeHear3HearingBaseline,estimateHear3DeviceCorrection} from './hearing-baseline.mjs';
 import {planHear3TestFrequencies,mapHear3EqToBands,estimateHear3TestMinutes,HEAR3_TEST_MODES,
- hear3ModeFromOptions} from './test-frequency-plan.mjs';
+ hear3ModeFromOptions,hear3SmoothCurveAt} from './test-frequency-plan.mjs';
 import {resolveHear3GraphicBandLayout} from './eq-band-layouts.mjs';
 import {inspectHear3AudioCapabilities} from './audio-capability-preflight.mjs';
 import {createHear3AdaptiveProgressStore} from './adaptive-progress-store.mjs';
@@ -82,7 +82,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   'improve-result':'improve','save-open':'save','new-test':'plus','guide-start':'sliders','focus-edit-undo':'undo',
   'focus-edit-restore':'reset','open-saved':'list','clear-data':'trash','retest-unheard':'reset','baseline-save':'save',
   'own-save-button':'save','tone-yes':'check','tone-no':'x','tone-loud':'loud','tone-unsure':'help',
-  'sweep-yes':'check','sweep-no':'x','sweep-loud':'loud'};
+  'sweep-loud':'loud'};
  for(const [id,icon] of Object.entries(BUTTON_ICONS))addHear3Icon(element(id),icon,{doc});
  addHear3Icon(doc.querySelector('#eq-preview .file-pick'),'music',{doc});
  const pickers=[enhanceHear3SelectAsPicker(element('category'),
@@ -200,6 +200,9 @@ export function mountHearFocus({doc=document,env=window}={}){
  let levelCoverage=null,preview=null,previewStatus={key:'empty',values:{}};
  let bands=null,sweepPlan=null,starting=false,disposed=false;
  let initialLevel=-60,sweepLevel=-60;
+ // The constant-level sweep: whether it is held now, and what it says
+ // about each test frequency (weak evidence added to the tone answers).
+ let sweepHeld=false,sweepEvidence=null;
  let referenceIndex=0,referencePhase='idle',referenceAdapter=null,referenceId=0,referenceActive=null;
  let referenceBlocked=false;
  const referenceMsg=(key,values={})=>{
@@ -658,8 +661,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   const current={channel:currentEar,examSnapshot:state,sessionSnapshot:session,
    loudToneReports:verifiedLoudReports(session)};
   if(earMode==='binaural'&&!completedEars.left)throw Error('Falta la prueba del oído izquierdo.');
-  const ears=earMode==='binaural'?[completedEars.left,current]:[current];
-  if(crossRefine){finishToneCrossRefine(ears);return true;}
+  if(crossRefine){finishToneCrossRefine(earMode==='binaural'?[completedEars.left,current]:[current]);return true;}
+  const ears=(earMode==='binaural'?[completedEars.left,current]:[current]).map(withSweep);
   const refining=toneRefining;toneRefining=false;
   if(mapIncluded()&&!refining){startTestMap(ears);return true;}
   shownMap=null;
@@ -978,6 +981,12 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(view!=='sweep'||exam||!bands||!sweepPlan)return;
   const finished=sweep.lastResult();
   const reports=finished?.reports??[];
+  sweepHeld=false;
+  try{
+   sweepEvidence=hear3SweepEvidence({plan:sweepPlan,bands,levelDbfs:sweepLevel,startHeard:false,
+    events:reports.map(r=>({elapsedSeconds:r.elapsedSeconds,heard:r.heard})),
+    untilSeconds:finished?.elapsedSeconds??null,binaural:earMode==='binaural'});
+  }catch{sweepEvidence=null;}
   // 1 kHz is measured again at the end of each ear: a repeatability check.
   const plan=addHear3RetestBand(planSweepConfirmations(sweepPlan,reports,bands));
   createExam(plan);
@@ -1051,6 +1060,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   completedEars={};earMode='joint';setEar('joint');
   pendingHoldPlan=null;holdSession=null;resultSource='tones';shownMap=null;toneRefining=false;
+  sweepEvidence=null;sweepHeld=false;
   pendingToneRefine=null;crossRefine=null;
   pendingRecovery=false;eq=null;review=null;eqHistory=null;originalReview=null;levelCoverage=null;
   stopPreview();
@@ -1161,6 +1171,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    minHz:bands[0].frequencyHz,maxHz:bands.at(-1).frequencyHz,
    durationSeconds:20,
   });
+  sweepHeld=false;sweepEvidence=null;
+  element('sweep-pad').classList.remove('is-held');element('sweep-pad').setAttribute('aria-pressed','false');
   go('sweep');
   try{
    const started=await sweep.start({
@@ -1299,7 +1311,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  function stopHoldAudio(){
   if(hold?.timer){env.clearInterval(hold.timer);hold.timer=null;}
   if(hold)hold.fineState=null;
-  element('hold-fine').hidden=true;
+  leaveFineMode();
   try{hold?.audio?.stop();}catch{}
   if(hold){hold.audio=null;hold.pressed=false;}
  }
@@ -1334,7 +1346,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(!hold||hold.timer)return;
   const ear=hold.ears[hold.earIndex];
   const tracker=hold.mode==='sweep'
-   ?createHear3HoldTracker({mode:'sweep',minHz:HEAR3_MAP_LIMITS.minHz,maxHz:HEAR3_MAP_LIMITS.maxHz,range:hold.range,startDbfs:initialLevel})
+   ?createHear3HoldTracker({mode:'sweep',minHz:HEAR3_MAP_LIMITS.minHz,maxHz:HEAR3_MAP_LIMITS.maxHz,range:hold.range,startDbfs:initialLevel,
+     guideDbfs:mapGuide(ear)})
    :createHear3HoldTracker({mode:'fixed',frequencies:hold.queue[ear],range:hold.range,startDbfs:initialLevel});
   const audio=createHear3HoldAudio({env,range:hold.range,channel:ear,
    onInterrupted:()=>void run(()=>abortHold('interrupted'))});
@@ -1383,15 +1396,34 @@ export function mountHearFocus({doc=document,env=window}={}){
   hold.audio.update({frequencyHz:snap.frequencyHz,levelDbfs:snap.levelDbfs,silent:true});
   renderHold();return true;
  }
+ // The map follows the thresholds already measured for this ear (smooth
+ // curve through them); the listener only moves the level around it.
+ function mapGuide(ear){
+  const pts=(holdSession?.ears?.[ear]??[]).filter(r=>r.kind==='estimate'&&Number.isFinite(r.thresholdDbfs))
+   .map(r=>({frequencyHz:r.frequencyHz,gainDb:r.thresholdDbfs}));
+  return pts.length>=2?f=>hear3SmoothCurveAt(pts,f):null;
+ }
  function startFine(result,snap,now){
   hold.pressed=false;
   const level=hear3FineAdjustStart(result.thresholdDbfs,hold.range);
   hold.fineState={frequencyHz:result.frequencyHz,estimate:result.thresholdDbfs,start:level,level,startedAt:now,after:snap,drag:null};
   hold.audio.update({frequencyHz:result.frequencyHz,levelDbfs:level,silent:false});
-  element('hold-pad').hidden=true;element('hold-fine').hidden=false;
+  // Same screen, same pad: it turns into the fine control and back.
+  const pad=element('hold-pad');
+  pad.classList.add('is-fine');pad.classList.remove('is-held');
+  pad.setAttribute('role','slider');pad.setAttribute('aria-valuemin','-60');pad.setAttribute('aria-valuemax','60');
+  pad.setAttribute('aria-label',fineMsg('aria'));pad.removeAttribute('aria-pressed');
+  element('hold-fine').hidden=false;
   output('hold-status',fineMsg('status',{hz:compactHz(result.frequencyHz)}));
   renderHold();
-  element('hold-fine-pad').focus({preventScroll:true});
+  pad.focus({preventScroll:true});
+ }
+ function leaveFineMode(){
+  const pad=element('hold-pad');
+  pad.classList.remove('is-fine');
+  for(const a of ['role','aria-valuemin','aria-valuemax','aria-valuenow','aria-label'])pad.removeAttribute(a);
+  pad.setAttribute('aria-pressed','false');
+  element('hold-fine').hidden=true;
  }
  function adjustFine(deltaDb){
   const f=hold?.fineState;
@@ -1408,7 +1440,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   const ear=hold.ears[hold.earIndex];
   if(Number.isFinite(value))hold.fine[ear][f.frequencyHz]=value;
   hold.fineState=null;
-  element('hold-fine').hidden=true;element('hold-pad').hidden=false;
+  leaveFineMode();
   output('hold-status',holdMsg('running'));
   const now=env.performance?.now?.()??Date.now();
   hold.last=now;
@@ -1521,7 +1553,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    :hold.fineState?holdMsg('count',{i:Math.min(n,hold.resultsSeen),n})
    :snap&&!snap.done?holdMsg('count',{i:Math.min(n,snap.index+1),n}):holdMsg('count',{i:1,n}));
   element('hold').classList.toggle('is-fine',Boolean(hold.fineState));
-  output('hold-title',hold.fineState?fineMsg('title'):hold.mode==='sweep'?mapMsg('stageTitle'):holdMsg('title'));
+  output('hold-title',hold.mode==='sweep'?mapMsg('stageTitle'):holdMsg('title'));
   element('hold-progress').value=snap?snap.progress:0;
   const f=hold.fineState;
   // During the fine adjustment the level is hidden: only the ear decides.
@@ -1529,7 +1561,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(f){
    output('hold-hz',compactHz(Math.round(f.frequencyHz)));
    const steps=Math.round((f.level-f.start)/HEAR3_FINE_ADJUST.stepDb);
-   element('hold-fine-pad').setAttribute('aria-valuenow',String(steps));
+   element('hold-pad').setAttribute('aria-valuenow',String(steps));
    element('hold-fine-marker').style.transform=`translateY(${Math.max(-56,Math.min(56,-(f.level-f.start)*4))}px)`;
   }
   const pad=element('hold-pad');
@@ -1749,12 +1781,13 @@ export function mountHearFocus({doc=document,env=window}={}){
   go('ready');
   notice(refineMsg('notice',{n:total}));
  }
+ const withSweep=ear=>sweepEvidence?.length&&ear?.examSnapshot?{...ear,sweepEvidence}:ear;
  // The finished tone result of every ear, as buildEq reads it.
  function toneEars(){
   const session=exam.getSession();
   const current={channel:currentEar,examSnapshot:exam.snapshot(),sessionSnapshot:session,
    loudToneReports:verifiedLoudReports(session)};
-  return earMode==='binaural'?[completedEars.left,current]:[current];
+  return (earMode==='binaural'?[completedEars.left,current]:[current]).map(withSweep);
  }
  // Tones chosen: reopen the chosen frequencies of the saved tone test.
  async function reopenToneRefinement({plan}){
@@ -2434,8 +2467,27 @@ export function mountHearFocus({doc=document,env=window}={}){
  const listen=(id,fn)=>element(id).addEventListener('click',()=>void run(fn));
  listen('begin',begin);
  listen('confirm',confirmReady);
- listen('sweep-yes',()=>markSweep(true));
- listen('sweep-no',()=>markSweep(false));
+ // The sweep uses the same gesture as the hold test: hold while heard.
+ const sweepPad=element('sweep-pad');
+ const sweepHold=on=>{
+  if(view!=='sweep'||sweep.snapshot().status!=='playing'||sweepHeld===on)return;
+  sweepHeld=on;sweepPad.classList.toggle('is-held',on);sweepPad.setAttribute('aria-pressed',String(on));
+  try{markSweep(on);}catch{/* two marks in the same audio instant: keep the first */}
+ };
+ sweepPad.addEventListener('pointerdown',event=>{
+  if(event.button!==undefined&&event.button!==0)return;
+  event.preventDefault();
+  try{sweepPad.setPointerCapture?.(event.pointerId);}catch{}
+  sweepHold(true);
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])sweepPad.addEventListener(type,()=>sweepHold(false));
+ sweepPad.addEventListener('contextmenu',event=>event.preventDefault());
+ const sweepKey=event=>{
+  if(view!=='sweep'||event.key!==' ')return;
+  event.preventDefault();
+  if(event.type==='keydown'){if(!event.repeat)sweepHold(true);}else sweepHold(false);
+ };
+ doc.addEventListener('keydown',sweepKey);doc.addEventListener('keyup',sweepKey);
  listen('sweep-loud',loudSweep);
  listen('sweep-skip',skipSweep);
  listen('sweep-stop',interrupt);
@@ -2456,24 +2508,6 @@ export function mountHearFocus({doc=document,env=window}={}){
  listen('hold-fine-down',()=>adjustFine(-HEAR3_FINE_ADJUST.stepDb));
  listen('hold-fine-ok',()=>finishFine(hold?.fineState?.level));
  listen('hold-fine-skip',()=>finishFine(null));
- const finePad=element('hold-fine-pad');
- finePad.addEventListener('pointerdown',event=>{
-  if(!hold?.fineState)return;
-  event.preventDefault();
-  try{finePad.setPointerCapture?.(event.pointerId);}catch{}
-  hold.fineState.drag=event.clientY;
- });
- finePad.addEventListener('pointermove',event=>{
-  const f=hold?.fineState;
-  if(!f||f.drag===null)return;
-  const delta=(f.drag-event.clientY)/HEAR3_FINE_ADJUST.pxPerDb;   // up = louder
-  if(Math.abs(delta)<0.1)return;
-  f.drag=event.clientY;
-  adjustFine(delta);
- });
- for(const type of ['pointerup','pointercancel','lostpointercapture'])
-  finePad.addEventListener(type,()=>{if(hold?.fineState)hold.fineState.drag=null;});
- finePad.addEventListener('contextmenu',event=>event.preventDefault());
  // Mouse wheel anywhere on the test screen during the adjustment.
  element('hold').addEventListener('wheel',event=>{
   if(!hold?.fineState)return;
@@ -2493,9 +2527,22 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(event.button!==undefined&&event.button!==0)return;
   event.preventDefault();
   try{pad.setPointerCapture?.(event.pointerId);}catch{}
+  // Fine adjustment: the same pad is dragged up / down instead of held.
+  if(hold?.fineState){hold.fineState.drag=event.clientY;return;}
   setHoldPressed(true);
  });
- for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,()=>setHoldPressed(false));
+ pad.addEventListener('pointermove',event=>{
+  const f=hold?.fineState;
+  if(!f||f.drag===null||f.drag===undefined)return;
+  const delta=(f.drag-event.clientY)/HEAR3_FINE_ADJUST.pxPerDb;   // up = louder
+  if(Math.abs(delta)<0.1)return;
+  f.drag=event.clientY;
+  adjustFine(delta);
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,()=>{
+  if(hold?.fineState){hold.fineState.drag=null;return;}
+  setHoldPressed(false);
+ });
  pad.addEventListener('contextmenu',event=>event.preventDefault());
  // Keyboard: hold the space bar (or Enter) while the tone is heard.
  const holdKey=event=>{
@@ -2503,7 +2550,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    const step=HEAR3_FINE_ADJUST.stepDb;
    if(event.key==='ArrowUp'||event.key==='ArrowRight'){event.preventDefault();adjustFine(step);return;}
    if(event.key==='ArrowDown'||event.key==='ArrowLeft'){event.preventDefault();adjustFine(-step);return;}
-   if(event.key==='Enter'&&event.target===element('hold-fine-pad')){event.preventDefault();finishFine(hold.fineState.level);return;}
+   if(event.key==='Enter'&&event.target===element('hold-pad')){event.preventDefault();finishFine(hold.fineState.level);return;}
    return;
   }
   if(hold?.fineState)return;

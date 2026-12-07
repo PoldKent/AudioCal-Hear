@@ -46,7 +46,11 @@ export const HEAR3_HOLD_SETTINGS=Object.freeze({
  * range: {minDbfs,maxDbfs}. startDbfs: first level (clamped to the range).
  */
 export function createHear3HoldTracker({mode='fixed',frequencies=[],minHz=null,maxHz=null,range,startDbfs=-60,
- settings=HEAR3_HOLD_SETTINGS}={}){
+ guideDbfs=null,settings=HEAR3_HOLD_SETTINGS}={}){
+ // Sweep only: guideDbfs(f) = the threshold curve already measured. The
+ // level then follows that curve and the listener only moves the offset
+ // from it, so steep slopes and narrow dips are tracked near threshold.
+ check(guideDbfs===null||(mode==='sweep'&&typeof guideDbfs==='function'),'Guía inválida.');
  check(mode==='fixed'||mode==='sweep','Modo inválido.');
  check(range&&finite(range.minDbfs)&&finite(range.maxDbfs)&&range.minDbfs<range.maxDbfs&&range.maxDbfs<=0,'Rango inválido.');
  const clamp=v=>Math.max(range.minDbfs,Math.min(range.maxDbfs,v));
@@ -60,6 +64,7 @@ export function createHear3HoldTracker({mode='fixed',frequencies=[],minHz=null,m
  }
  const s=settings;
  let index=0,level=clamp(startDbfs),held=false,elapsed=0,bandElapsed=0,atCeiling=0,atFloor=0;
+ let offset=s.sweepStartAboveDb;   // guided sweep: dB above the measured curve
  let turns=[];                // turning points of the current frequency (fixed) or all (sweep)
  let lastDirection=null;      // 'down' while held, 'up' while released
  let done=false;
@@ -71,6 +76,8 @@ export function createHear3HoldTracker({mode='fixed',frequencies=[],minHz=null,m
  let traceTimer=0;
  const octaves=mode==='sweep'?Math.log2(maxHz/minHz):0;
  const frequencyNow=()=>mode==='fixed'?freqs[index]:minHz*2**Math.min(octaves,elapsed*s.sweepOctavesPerSecond);
+ const guideAt=f=>{const g=guideDbfs?guideDbfs(f):null;return finite(g)?g:null;};
+ if(guideAt(frequencyNow())!==null)level=clamp(guideAt(frequencyNow())+offset);
 
  function estimateFixed(){
   const used=turns.slice(s.warmupTurns);
@@ -126,8 +133,14 @@ export function createHear3HoldTracker({mode='fixed',frequencies=[],minHz=null,m
   }
   lastDirection=direction;
   const rate=turns.length<s.warmupTurns?s.fastRateDbPerS:s.rateDbPerS;
-  level=clamp(level+(held?-1:1)*rate*dt);
+  const step=(held?-1:1)*rate*dt;
   elapsed+=dt;bandElapsed+=dt;
+  const guide=mode==='sweep'?guideAt(frequencyNow()):null;
+  if(guide!==null){
+   // The offset moves; the level follows the curve plus the offset.
+   offset=Math.max(range.minDbfs-guide,Math.min(range.maxDbfs-guide,offset+step));
+   level=clamp(guide+offset);
+  }else level=clamp(level+step);
   atCeiling=!held&&level>=range.maxDbfs?atCeiling+dt:0;
   atFloor=held&&level<=range.minDbfs?atFloor+dt:0;
   if(mode==='sweep'){

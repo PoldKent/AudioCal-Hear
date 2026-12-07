@@ -473,3 +473,15 @@ details.more-info>p{margin:6px 0}
 .result-step[data-step="save"] .result-secondary .small-action[hidden]{display:none}
 .result-step[data-step="save"] .save-panel{padding:14px;border:1px solid var(--outline);border-radius:16px;background:var(--surface)}
 .result-step[data-step="save"] .save-panel .small-action{min-height:46px;border-radius:12px;background:var(--mint2);color:#06231c;border-color:var(--mint2);font-weight:700}
+/* The constant-level sweep uses the hold gesture */
+.sweep-pad{min-height:150px;margin:14px auto 8px}
+.sweep-loud{display:block;margin:8px auto 0}
+/* Fine adjustment inside the same pad */
+.hold-pad .hold-pad-fine,.hold-pad .fine-track{display:none}
+.hold-pad.is-fine{position:relative;border-style:dashed;cursor:ns-resize;min-height:190px}
+.hold-pad.is-fine .hold-pad-text,.hold-pad.is-fine>small:not(.hold-pad-fine){display:none}
+.hold-pad.is-fine .hold-pad-fine{display:block;max-width:78%;text-align:center}
+.hold-pad.is-fine small.hold-pad-fine{font-weight:500;color:var(--muted);font-size:.85rem}
+.hold-pad.is-fine .fine-track{display:block;position:absolute;right:22px;top:20px;bottom:20px;left:auto;margin:0;width:4px}
+.hold-pad.is-fine .fine-marker{left:2px}
+.hold-fine .fine-buttons{margin-top:2px}

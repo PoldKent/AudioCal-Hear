@@ -188,20 +188,17 @@
   <section id="sweep" class="stage" hidden data-testid="focus-sweep">
    <span class="eyebrow" data-hear-i18n="focus.ui.sweepTag">EXPLORA TU SONIDO</span>
    <h1 data-hear-i18n="focus.sweep.title">Escucha el barrido</h1>
-   <p class="lead short" data-hear-i18n="focus.short.sweepLead">Marca lo que escuches. No toques el volumen.</p>
+   <p class="lead short" data-hear-i18n="focus.short.sweepLead">Mantén apretado mientras lo oigas. No toques el volumen.</p>
    <details class="more-info">
     <summary data-hear-i18n="focus.step.more">Más información</summary>
-    <p class="tiny" data-hear-i18n="focus.sweep.lead">Durante 20 segundos escucharás cómo cambia la frecuencia. Marca lo que percibas, sin tocar el volumen.</p>
+    <p class="tiny" data-hear-i18n="focus.sweep.lead">Durante 20 segundos la frecuencia sube sola. Mantén apretado mientras la oigas y suelta cuando deje de oírse. Lo que marques se suma a tu resultado, con menos peso que los tonos.</p>
    </details>
    <div class="sound-sphere" aria-hidden="true"><div class="pulse"></div><div class="pulse p2"></div><span id="sweep-hz">125 Hz</span></div>
    <progress id="sweep-progress" max="20" value="0" aria-label="Progreso del barrido" data-hear-i18n-aria-label="focus.ui.ariaSweep"></progress>
    <p class="counter" id="sweep-time">20 s</p>
    <p class="digital-level" id="sweep-level">Nivel digital de prueba: −60 dBFS</p>
-   <div class="answers perceptual-answers">
-    <button class="answer positive" id="sweep-yes" type="button" data-hear-i18n="focus.sweep.yes" data-testid="focus-sweep-yes">Lo escucho bien</button>
-    <button class="answer negative" id="sweep-no" type="button" data-hear-i18n="focus.sweep.no" data-testid="focus-sweep-no">No lo escucho</button>
-    <button class="answer loud" id="sweep-loud" type="button" data-hear-i18n="focus.sweep.loud" data-testid="focus-sweep-loud">Demasiado fuerte</button>
-   </div>
+   <button id="sweep-pad" class="hold-pad sweep-pad" type="button" aria-pressed="false" data-testid="focus-sweep-pad"><span class="hold-pad-text" data-hear-i18n="focus.sweep.pad">Mantén apretado mientras lo oigas</span><small data-hear-i18n="focus.hold.padKeys">o la barra espaciadora</small></button>
+   <button class="answer loud sweep-loud" id="sweep-loud" type="button" data-hear-i18n="focus.sweep.loud" data-testid="focus-sweep-loud">Demasiado fuerte</button>
    <p id="sweep-feedback" class="inline-hint" role="status" data-hear-i18n="focus.ui.sweepWarning">Si incomoda, toca «Demasiado fuerte»: se detendrá.</p>
    <button id="sweep-skip" class="quiet-link" type="button" data-hear-i18n="focus.sweep.skip" data-testid="focus-sweep-skip">Saltar barrido y continuar</button>
    <button id="sweep-stop" class="quiet-link" data-hear-i18n="focus.sweep.stop" type="button">Detener sonido</button>
@@ -269,15 +266,8 @@
    <progress id="hold-progress" max="1" value="0" aria-label="Avance de la prueba" data-hear-i18n-aria-label="focus.hold.ariaProgress"></progress>
    <div class="playback-details"><span id="hold-level" data-testid="focus-hold-level">Nivel digital: — dBFS</span></div>
    <button id="hold-start" class="primary main-cta" type="button" data-testid="focus-hold-start"><span id="hold-start-text" data-hear-i18n="focus.hold.start">Empezar</span></button>
-   <button id="hold-pad" class="hold-pad" type="button" hidden aria-pressed="false" data-testid="focus-hold-pad"><span class="hold-pad-text" data-hear-i18n="focus.hold.pad">Mantén apretado aquí mientras lo escuches</span><small data-hear-i18n="focus.hold.padKeys">o la barra espaciadora</small></button>
+   <button id="hold-pad" class="hold-pad" type="button" hidden aria-pressed="false" data-testid="focus-hold-pad"><span class="hold-pad-text" data-hear-i18n="focus.hold.pad">Mantén apretado aquí mientras lo escuches</span><small data-hear-i18n="focus.hold.padKeys">o la barra espaciadora</small><span class="hold-pad-fine" data-hear-i18n="focus.fine.lead">Baja hasta dejar de oírlo y sube apenas hasta oírlo justo.</span><small class="hold-pad-fine" data-hear-i18n="focus.fine.padHint">Arrastra arriba o abajo, o usa la rueda</small><span class="fine-track" aria-hidden="true"><span id="hold-fine-marker" class="fine-marker"></span></span></button>
    <div id="hold-fine" class="hold-fine" hidden data-testid="focus-hold-fine">
-    <p class="lead short" data-hear-i18n="focus.fine.lead">Baja hasta dejar de oírlo y sube apenas hasta oírlo justo.</p>
-    <div id="hold-fine-pad" class="fine-pad" tabindex="0" role="slider" aria-label="Ajuste fino del volumen" data-hear-i18n-aria-label="focus.fine.aria" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0" data-testid="focus-hold-fine-pad">
-     <span class="fine-arrow" aria-hidden="true">▲</span>
-     <span class="fine-track" aria-hidden="true"><span id="hold-fine-marker" class="fine-marker"></span></span>
-     <span class="fine-hint" data-hear-i18n="focus.fine.padHint">Arrastra arriba o abajo, o usa la rueda</span>
-     <span class="fine-arrow" aria-hidden="true">▼</span>
-    </div>
     <div class="fine-buttons">
      <button id="hold-fine-down" class="step-button" type="button" aria-label="Más suave" data-hear-i18n-aria-label="focus.fine.down" data-testid="focus-hold-fine-down">−</button>
      <button id="hold-fine-ok" class="primary" type="button" data-testid="focus-hold-fine-ok"><span data-hear-i18n="focus.fine.ok">Justo lo escucho</span></button>

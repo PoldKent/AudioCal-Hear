@@ -118,3 +118,42 @@ export function planSweepConfirmations(plan, events, bands) {
     evidenceLimit: 'User clicks during a moving tone cannot establish calibrated thresholds or frequency response.',
   };
 }
+
+/**
+ * What the constant-level sweep says about each test frequency, as weak
+ * yes/no evidence at the sweep level (it now also shapes the result).
+ * - The state at a band is the last mark before the sweep reached it.
+ * - Bands within guardOctaves of a change are left out: the reaction time
+ *   blurs where the change really happened.
+ * - startHeard: state before the first mark (holding: not yet heard).
+ * - binaural: the sweep played to both ears, so "heard" may come from the
+ *   better ear only; then only "not heard" counts for each ear.
+ */
+export function hear3SweepEvidence({plan,events,bands,levelDbfs,startHeard=null,guardOctaves=0.25,
+  weight=0.5,binaural=false,untilSeconds=null}={}){
+  const reports=checkedReports(plan,events);
+  // A sweep stopped early says nothing beyond the frequency it reached.
+  const stoppedEarly=finite(untilSeconds)&&untilSeconds<plan.durationSeconds;
+  const reachedHz=stoppedEarly?frequencyAtSweepTime(plan,Math.max(0,untilSeconds)):plan.maxHz;
+  requireValue(finite(levelDbfs),'Invalid sweep level');
+  requireValue(Array.isArray(bands),'Expected bands');
+  const marks=[...(startHeard===null?[]:[{frequencyHz:plan.minHz,heard:Boolean(startHeard),implicit:true}]),...reports];
+  if(!marks.length)return [];
+  const changes=[];
+  for(let i=1;i<marks.length;i++)if(marks[i].heard!==marks[i-1].heard)changes.push(marks[i].frequencyHz);
+  const out=[];
+  for(const b of bands){
+    const f=b.frequencyHz;
+    if(!finite(f)||f<plan.minHz||f>reachedHz)continue;
+    if(stoppedEarly&&Math.log2(reachedHz/f)<guardOctaves)continue;
+    const before=marks.filter(m=>m.frequencyHz<=f);
+    if(!before.length)continue;
+    if(changes.some(c=>Math.abs(Math.log2(c/f))<guardOctaves))continue;
+    // Within guardOctaves after the implicit start nothing is known yet.
+    if(before.length===1&&before[0].implicit&&Math.log2(f/plan.minHz)<guardOctaves)continue;
+    const heard=before.at(-1).heard;
+    if(binaural&&heard)continue;
+    out.push(Object.freeze({frequencyHz:f,digitalLevelDbfs:levelDbfs,response:heard?'heard':'not-heard',weight,source:'sweep'}));
+  }
+  return Object.freeze(out);
+}
