@@ -437,3 +437,39 @@ details.more-info>p{margin:6px 0}
 .eq-line-legend button.eq-graph-caption{padding:5px 10px;border-radius:999px;border:1px solid var(--outline);background:transparent;cursor:pointer;font:inherit;font-size:.74rem;font-weight:800}
 .eq-line-legend button.eq-graph-caption[aria-pressed=true]{border-color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
 .eq-graph.is-lines .eq-graph-band.is-passive{pointer-events:none;opacity:.45;z-index:0}
+/* ---- Result page v3: Aplícalo first, device correction, cleaner cards ---- */
+.result-step[data-step="apply"] .result-actions{margin-top:14px}
+.result-step[data-step="apply"] .result-layout{margin-top:6px}
+/* Device correction between «Aplícalo» and the equalizer: a clear switch card */
+.factory-block{max-width:560px;margin:18px auto 4px;padding:14px 16px;border:1px solid var(--outline);border-radius:18px;background:var(--surface);text-align:left}
+.factory-block[hidden]{display:none}
+.factory-block #factory-label{display:flex;align-items:center;gap:12px;margin:0;font-weight:650;cursor:pointer}
+.factory-block #factory-toggle{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+.factory-block #factory-toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.factory-block #factory-toggle:checked{background:var(--mint2)}
+.factory-block #factory-toggle:checked::after{transform:translateX(18px)}
+.factory-block #factory-toggle:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.factory-block .model-source{margin:8px 0 0 58px}
+.factory-block+.result-step{border-top:0;margin-top:14px;padding-top:0}
+/* Listen and compare: one card, a file row, transport, a segmented control */
+.preview-card{gap:12px;padding:16px;max-width:520px}
+.file-pick{width:100%;justify-content:flex-start;min-height:50px;padding:0 16px;border-radius:14px;border:1px dashed var(--outline);font-weight:650;background:transparent}
+.file-pick:hover{border-color:var(--mint2);background:color-mix(in srgb,var(--mint2) 8%,transparent)}
+.preview-card #eq-preview-status{margin:0;text-align:center;font-size:.86rem}
+.preview-card .eq-preview-actions{display:grid;grid-template-columns:1fr auto;gap:8px;width:100%;margin:0}
+.preview-card #eq-preview-play{width:100%;min-height:50px;border-radius:14px;margin:0}
+.preview-card #eq-preview-stop{min-height:50px;border-radius:14px;margin:0;padding:0 18px}
+.compare-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;width:100%;margin:0;padding:4px;border:0;border-radius:14px;background:color-mix(in srgb,var(--line) 60%,transparent)}
+.compare-modes label{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border:0;border-radius:10px;font-size:.84rem;font-weight:650;line-height:1.15;text-align:center;color:var(--muted);background:transparent;cursor:pointer}
+.compare-modes label[hidden]{display:none}
+.compare-modes input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.compare-modes label:has(input:checked){background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.compare-modes label:has(input:focus-visible){outline:3px solid var(--mint);outline-offset:1px}
+.compare-modes[disabled] label{cursor:default}
+/* Save or improve: tiles */
+.result-step[data-step="save"] .result-secondary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%}
+.result-step[data-step="save"] .result-secondary .small-action{display:flex;flex-direction:column;gap:6px;min-height:84px;padding:12px;border-radius:16px;font-weight:700;font-size:.92rem;white-space:normal}
+.result-step[data-step="save"] .result-secondary .small-action:hover{border-color:var(--mint2)}
+.result-step[data-step="save"] .result-secondary .small-action[hidden]{display:none}
+.result-step[data-step="save"] .save-panel{padding:14px;border:1px solid var(--outline);border-radius:16px;background:var(--surface)}
+.result-step[data-step="save"] .save-panel .small-action{min-height:46px;border-radius:12px;background:var(--mint2);color:#06231c;border-color:var(--mint2);font-weight:700}

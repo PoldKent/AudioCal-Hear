@@ -297,9 +297,33 @@
 
   <section id="result" class="stage" hidden data-testid="focus-result">
    <span class="eyebrow" data-hear-i18n="focus.result.guidedTitle">TU RESULTADO</span>
+   <div class="result-step" data-step="apply" data-testid="focus-rstep-apply">
+    <h1 data-hear-i18n="focus.rstep.applyTitle">Aplícalo</h1>
+    <p class="lead short" data-hear-i18n="focus.rstep.applyLead">Copia los valores en tu ecualizador, banda por banda.</p>
+    <div class="result-actions">
+      <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
+    </div>
+        <div id="result-layout" class="result-layout" hidden data-testid="focus-result-layout">
+      <label for="result-bands" data-hear-i18n="focus.ui.bands">Bandas de tu ecualizador</label>
+      <select id="result-bands" data-testid="focus-result-bands"></select>
+      <p id="result-layout-note" class="tiny"></p>
+      <button id="baseline-save" type="button" class="small-action" hidden data-testid="focus-baseline-save" data-hear-i18n="focus.baseline.save">Guardar como mi audición base</button>
+      <p id="baseline-status" class="tiny" role="status" aria-live="polite"></p>
+      <div id="own-save" class="own-save" hidden data-testid="focus-own-save">
+       <label for="own-name" data-hear-i18n="focus.own.label">Guardar estos auriculares como modelo propio</label>
+       <div class="own-save-row"><input id="own-name" type="text" maxlength="60" autocomplete="off" placeholder="Ej.: Trust Roha II Wireless ENC" data-hear-i18n-placeholder="focus.own.placeholder" data-testid="focus-own-name" aria-describedby="own-note"> <button id="own-save-button" type="button" class="small-action" data-hear-i18n="focus.own.save" data-testid="focus-own-save-button">Guardar modelo</button></div>
+       <p id="own-note" class="tiny" data-hear-i18n="focus.own.note">Se guarda solo en este navegador. Si vuelves a guardar con el mismo nombre, la app promedia las pruebas y la estimación se vuelve más estable.</p>
+       <p id="own-status" class="tiny" role="status" aria-live="polite" data-testid="focus-own-status"></p>
+      </div>
+     </div>
+   </div>
+   <div class="factory-block" id="factory-block" hidden data-testid="focus-factory-block">
+    <label id="factory-label" class="noise-watch" hidden><input id="factory-toggle" type="checkbox" checked data-testid="focus-factory-toggle"> <span id="factory-text"></span></label>
+    <p class="tiny model-source" hidden id="factory-source-note"><a id="factory-source" target="_blank" rel="noopener" data-testid="focus-factory-source"></a></p>
+   </div>
    <div class="result-step" data-step="eq" data-testid="focus-rstep-eq">
-    <h1 data-hear-i18n="focus.result.title">Tu ecualizador</h1>
-    <p class="lead short" data-hear-i18n="focus.short.resultLead">Sube lo que oyes peor y deja igual lo que oyes bien.</p>
+    <h2 data-hear-i18n="focus.result.title">Tu ecualizador</h2>
+    <p class="tiny" data-hear-i18n="focus.short.resultLead">Sube lo que oyes peor y deja igual lo que oyes bien.</p>
         <p id="eq-level-advice" class="inline-hint level-advice" role="status" data-testid="focus-level-advice" hidden></p>
      <button id="retest-unheard" class="small-action retest-unheard" type="button" hidden data-testid="focus-retest-unheard" data-hear-i18n="focus.refine.retestUnheard">Probar de nuevo esas frecuencias</button>
      <div class="eq-graph-scroll" role="group" aria-label="Gráfico de ecualización por frecuencia" data-hear-i18n-aria-label="focus.ui.ariaEqGraph">
@@ -319,6 +343,13 @@
       </div>
       <p id="focus-edit-status" class="tiny" role="status" data-testid="focus-eq-status"></p>
      </div>
+        <details class="more-info">
+      <summary data-hear-i18n="focus.short.details">Detalles</summary>
+     <p id="eq-ratio-note" class="tiny" data-testid="focus-ratio-note"></p>
+      <p class="tiny" data-hear-i18n="focus.result.lead">Comparamos tu audición con la de un oído normal: subimos lo que oyes peor y dejamos igual lo que oyes bien. Es una guía, no un examen médico.</p>
+      <p id="eq-quality" class="tiny eq-quality"></p>
+      <p class="tiny caution" data-hear-i18n="focus.result.warning">Resultado matemático no calibrado: no mide audición clínica ni dB SPL, no garantiza seguridad de volumen y no modifica ningún dispositivo automáticamente.</p>
+     </details>
     <section class="result-sub" id="result-listen" data-testid="focus-rstep-listen">
       <h2 data-hear-i18n="focus.rstep.listenTitle">Escúchalo y compara</h2>
       <p class="tiny" data-hear-i18n="focus.rstep.listenLead">Elige una canción y cambia entre las opciones mientras suena.</p>
@@ -349,13 +380,6 @@
        <p class="tiny" data-hear-i18n="focus.preview.hint">Elige una canción de tu dispositivo. El archivo no se sube ni se guarda. Mantén el volumen bajo: la vista previa empieza solo cuando pulsas Reproducir.</p>
       </details>
     </section>
-        <details class="more-info">
-      <summary data-hear-i18n="focus.short.details">Detalles</summary>
-     <p id="eq-ratio-note" class="tiny" data-testid="focus-ratio-note"></p>
-      <p class="tiny" data-hear-i18n="focus.result.lead">Comparamos tu audición con la de un oído normal: subimos lo que oyes peor y dejamos igual lo que oyes bien. Es una guía, no un examen médico.</p>
-      <p id="eq-quality" class="tiny eq-quality"></p>
-      <p class="tiny caution" data-hear-i18n="focus.result.warning">Resultado matemático no calibrado: no mide audición clínica ni dB SPL, no garantiza seguridad de volumen y no modifica ningún dispositivo automáticamente.</p>
-     </details>
    </div>
    <div class="result-step" data-step="map" data-testid="focus-rstep-map">
     <h2 data-hear-i18n="focus.map.resultTitle">Tu mapa de audición</h2>
@@ -370,28 +394,6 @@
      <p class="tiny" data-hear-i18n="focus.map.how">El mapa mide tu audición de forma continua entre 200 Hz y 10 kHz y cambia el resultado de dos formas.</p>
      <p id="map-meta" class="tiny" data-testid="focus-map-meta"></p>
     </details>
-   </div>
-   <div class="result-step" data-step="apply" data-testid="focus-rstep-apply">
-    <h2 data-hear-i18n="focus.rstep.applyTitle">Aplícalo</h2>
-    <p class="tiny" data-hear-i18n="focus.rstep.applyLead">Copia los valores en tu ecualizador, banda por banda.</p>
-    <div class="result-actions">
-      <button id="guide-start" class="primary main-cta" type="button" data-testid="focus-guide-start"><span data-hear-i18n="focus.guide.start">Aplicar en mi ecualizador paso a paso</span> <span aria-hidden="true">→</span></button>
-    </div>
-        <div id="result-layout" class="result-layout" hidden data-testid="focus-result-layout">
-      <label for="result-bands" data-hear-i18n="focus.ui.bands">Bandas de tu ecualizador</label>
-      <select id="result-bands" data-testid="focus-result-bands"></select>
-      <p id="result-layout-note" class="tiny"></p>
-      <label id="factory-label" class="noise-watch" hidden><input id="factory-toggle" type="checkbox" checked data-testid="focus-factory-toggle"> <span id="factory-text"></span></label>
-      <p class="tiny model-source" hidden id="factory-source-note"><a id="factory-source" target="_blank" rel="noopener" data-testid="focus-factory-source"></a></p>
-      <button id="baseline-save" type="button" class="small-action" hidden data-testid="focus-baseline-save" data-hear-i18n="focus.baseline.save">Guardar como mi audición base</button>
-      <p id="baseline-status" class="tiny" role="status" aria-live="polite"></p>
-      <div id="own-save" class="own-save" hidden data-testid="focus-own-save">
-       <label for="own-name" data-hear-i18n="focus.own.label">Guardar estos auriculares como modelo propio</label>
-       <div class="own-save-row"><input id="own-name" type="text" maxlength="60" autocomplete="off" placeholder="Ej.: Trust Roha II Wireless ENC" data-hear-i18n-placeholder="focus.own.placeholder" data-testid="focus-own-name" aria-describedby="own-note"> <button id="own-save-button" type="button" class="small-action" data-hear-i18n="focus.own.save" data-testid="focus-own-save-button">Guardar modelo</button></div>
-       <p id="own-note" class="tiny" data-hear-i18n="focus.own.note">Se guarda solo en este navegador. Si vuelves a guardar con el mismo nombre, la app promedia las pruebas y la estimación se vuelve más estable.</p>
-       <p id="own-status" class="tiny" role="status" aria-live="polite" data-testid="focus-own-status"></p>
-      </div>
-     </div>
    </div>
    <div class="result-step" data-step="save" data-testid="focus-rstep-save">
     <h2 data-hear-i18n="focus.rstep.saveTitle">Guárdalo o mejóralo</h2>
