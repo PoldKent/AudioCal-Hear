@@ -737,6 +737,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('result-layout-note',modeMsg('layoutNote',{n:new Set(measuredDraft.rows.map(r=>r.frequencyHz)).size,
    b:new Set(originalReview.rows.map(r=>r.frequencyHz)).size}));
   element('factory-label').hidden=!resultCorrection;
+  element('factory-block').hidden=!resultCorrection;
   if(resultCorrection)output('factory-text',resultCorrection.model.fullName==='acoustic'
    ?acousticMsg('factory'):resultCorrection.estimated
    ?baselineMsg('estimated',{date:formatDate(resultCorrection.model.createdAt),model:resultCorrection.model.fullName})

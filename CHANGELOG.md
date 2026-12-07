@@ -2,6 +2,13 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-07 — Resultados: «Aplícalo» arriba, corrección del equipo visible y nuevo diseño
+
+- «Aplícalo» va primero en la página de resultados.
+- La casilla de la corrección de fábrica del equipo es ahora un interruptor en una tarjeta propia, justo entre «Aplícalo» y el ecualizador.
+- «Escúchalo y compara»: fila para elegir la canción, botones grandes de reproducir y detener, y un selector segmentado (Sin EQ · Solo el auricular · Solo tu audición · Tu EQ completo).
+- «Guárdalo o mejóralo»: botones en mosaico con ícono.
+
 ## 2026-12-02 — Compensación del 45 % (60 % a volumen bajo)
 
 - El EQ sube ahora el 45 % de lo que oyes peor que lo normal (antes 60 %). Base: la regla de la mitad (Lybarger; Byrne midió 0,46 dB por dB), NAL-R (0,31 dB por dB en cada frecuencia) y el estudio de Knowles sobre auriculares in-ear (la preferencia por agudos crece mucho menos que el umbral, y menos a volumen alto).
