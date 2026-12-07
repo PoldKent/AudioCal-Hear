@@ -262,19 +262,21 @@ test('fine adjustment after each held frequency: hidden level, wheel/keys/button
     {timeout:120000,intervals:[100]}).toBe(true);
    if(!(await page.getByTestId('focus-hold-fine').isVisible()))break;
    await expect(page.getByTestId('focus-hold-level')).toHaveText('Nivel oculto durante el ajuste');
-   await expect(page.locator('#hold-title')).toHaveText('Ajuste fino');
    await expect(page.getByTestId('focus-hold-count')).toHaveText(`Frecuencia ${f+1} de 5`);
-   await expect(page.getByTestId('focus-hold-pad')).toBeHidden();
-   const before=await page.getByTestId('focus-hold-fine-pad').getAttribute('aria-valuenow');
+   // Same pad, now the fine control.
+   await expect(page.getByTestId('focus-hold-pad')).toBeVisible();
+   await expect(page.getByTestId('focus-hold-pad')).toHaveClass(/is-fine/);
+   await expect(page.getByTestId('focus-hold-pad')).toHaveAttribute('role','slider');
+   const before=await page.getByTestId('focus-hold-pad').getAttribute('aria-valuenow');
    await page.getByTestId('focus-hold-fine-down').click();
-   await page.getByTestId('focus-hold-fine-pad').focus();
+   await page.getByTestId('focus-hold-pad').focus();
    await page.keyboard.press('ArrowDown');
    // Wheel (dispatched: mobile WebKit has no mouse wheel in Playwright).
-   await page.getByTestId('focus-hold-fine-pad').dispatchEvent('wheel',{deltaY:100,bubbles:true,cancelable:true});
-   await expect(page.getByTestId('focus-hold-fine-pad')).toHaveAttribute('aria-valuenow',String(Number(before)-3));
+   await page.getByTestId('focus-hold-pad').dispatchEvent('wheel',{deltaY:100,bubbles:true,cancelable:true});
+   await expect(page.getByTestId('focus-hold-pad')).toHaveAttribute('aria-valuenow',String(Number(before)-3));
    // Finger or mouse drag: 28 px down = 2 dB quieter (4 steps).
    if(f===0){
-    const pad=page.getByTestId('focus-hold-fine-pad');
+    const pad=page.getByTestId('focus-hold-pad');
     await pad.dispatchEvent('pointerdown',{pointerId:2,clientY:200,button:0,bubbles:true});
     await pad.dispatchEvent('pointermove',{pointerId:2,clientY:228,bubbles:true});
     await pad.dispatchEvent('pointerup',{pointerId:2,clientY:228,bubbles:true});

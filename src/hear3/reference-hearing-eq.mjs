@@ -82,7 +82,10 @@ function earFalseYesRate(bands,retired){
 }
 /** Reads one completed ear (or joint) exam into per-band evidence. */
 function readEar(ear,deviceCorrectionDb=null){
- const {channel,examSnapshot:exam,sessionSnapshot:session,loudToneReports=[]}=ear??{};
+ const {channel,examSnapshot:exam,sessionSnapshot:session,loudToneReports=[],sweepEvidence=[]}=ear??{};
+ // Weak yes/no marks from the constant-level sweep (hear3SweepEvidence).
+ check(Array.isArray(sweepEvidence)&&sweepEvidence.every(o=>o&&finite(o.frequencyHz)&&finite(o.digitalLevelDbfs)&&
+  ['heard','not-heard'].includes(o.response)&&finite(o.weight)&&o.weight>0&&o.weight<=1),'Evidencia del barrido inválida.');
  check(['left','right','joint'].includes(channel),'Canal inválido.');
  check(exam?.status==='completed'&&session?.status==='completed'&&exam.channel===channel&&
   Array.isArray(exam.bands)&&exam.bands.length>=2&&exam.bands.length<=31,
@@ -108,8 +111,11 @@ function readEar(ear,deviceCorrectionDb=null){
     o.channel===channel&&o.frequencyHz===band.frequencyHz&&['heard','not-heard','unsure'].includes(o.response),
     'Las respuestas no coinciden con el registro de audio.');
   }
-  // Silent control trials are never threshold evidence.
-  const valid=live.filter(o=>!o.catchTrial);
+  // Silent control trials are never threshold evidence. The sweep marks at
+  // this frequency are added as weak evidence (and only inside the range).
+  const valid=[...live.filter(o=>!o.catchTrial),
+   ...sweepEvidence.filter(o=>o.frequencyHz===band.frequencyHz&&o.digitalLevelDbfs>=range.minDbfs&&o.digitalLevelDbfs<=range.maxDbfs)
+    .map(o=>({digitalLevelDbfs:o.digitalLevelDbfs,response:o.response,weight:o.weight}))];
   // Bayesian estimate from every answer (robust to a stray "yes" or "no"),
   // instead of the old midpoint between two single answers.
   const e=estimateHear3Threshold({observations:valid,range,falseYesRate:fyRate,

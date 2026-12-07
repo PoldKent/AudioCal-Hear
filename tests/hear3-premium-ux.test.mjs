@@ -73,8 +73,8 @@ test('principal listening path is translated to eight languages without changing
  for(const code of HEAR3_LANGUAGE_CHOICES){
   for(const key of [
    'focus.step.startTitle','focus.step.deviceTitle','focus.ready.lead','focus.ready.agree',
-   'focus.sweep.title','focus.sweep.lead','focus.sweep.yes',
-   'focus.sweep.no','focus.sweep.loud','focus.sweep.skip',
+   'focus.sweep.title','focus.sweep.lead','focus.sweep.pad',
+   'focus.sweep.loud','focus.sweep.skip',
    'focus.tones.yes','focus.tones.no','focus.tones.loud',
    'focus.result.title','focus.result.lead','focus.result.warning',
    'focus.guide.start','focus.saved.saveOpen',

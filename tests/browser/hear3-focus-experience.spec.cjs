@@ -142,9 +142,14 @@ test('sweep marks heard and missed regions, and an uncomfortable sound stops ins
  await expect(page.getByTestId('focus-sweep')).toBeVisible();
  expect(await page.evaluate(()=>window.__hearFocusStarts)).toBe(1);
  await page.waitForTimeout(45);
- await page.getByTestId('focus-sweep-yes').click();
+ // Same gesture as the hold test: hold while heard, let go when it fades.
+ const sweepPad=page.getByTestId('focus-sweep-pad');
+ await sweepPad.dispatchEvent('pointerdown',{pointerId:3,button:0,bubbles:true});
+ await expect(sweepPad).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#sweep-feedback')).toContainText('Se oye bien');
- await page.getByTestId('focus-sweep-no').click();
+ await page.waitForTimeout(30);
+ await sweepPad.dispatchEvent('pointerup',{pointerId:3,bubbles:true});
+ await expect(sweepPad).toHaveAttribute('aria-pressed','false');
  await expect(page.locator('#sweep-feedback')).toContainText('No se oye');
  await page.getByTestId('focus-sweep-loud').click();
  await expect(page.getByTestId('focus-tones')).toBeVisible();

@@ -83,9 +83,12 @@ function posteriorFor({observations,range,priorMeanDbfs=null,falseYesRate=null,m
  let weights=prior(thresholds,range,priorMeanDbfs,model);
  for(const o of observations){
   check(o&&finite(o.digitalLevelDbfs)&&HEAR3_RESPONSES.includes(o.response),'Respuesta inválida.');
+  // weight (0–1, optional): weaker evidence, e.g. a mark during the sweep.
+  check(o.weight===undefined||(finite(o.weight)&&o.weight>0&&o.weight<=1),'Peso de respuesta inválido.');
+  const k=o.weight??1;
   const p=yesProbabilities(o.digitalLevelDbfs,thresholds,model,fy);
   weights=normalize(weights.map((w,i)=>w*(o.response==='heard'?p[i]:o.response==='not-heard'?1-p[i]:
-   Math.sqrt(p[i]*(1-p[i])))));
+   Math.sqrt(p[i]*(1-p[i])))**k));
  }
  return {thresholds,weights,falseYes:fy};
 }
