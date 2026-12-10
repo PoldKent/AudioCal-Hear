@@ -58,9 +58,7 @@ export function hearFocusLimitsForLevel(level){
  if(!HEAR_FOCUS_START_LEVELS.includes(level))throw Error('Invalid initial digital level');
  return level===-12?Object.freeze({minDbfs:HEAR_FOCUS_FLOOR_DBFS,maxDbfs:-12}):HEAR_FOCUS_LIMITS;
 }
-const $=id=>document.getElementById(id);
 const VIEWS=['welcome','ready','sweep','tones','hold','result','guide','saved'];
-const text=(id,value)=>{const node=$(id),next=String(value);if(node.textContent!==next)node.textContent=next;};
 const safeError=e=>typeof e?.message==='string'&&e.message.length<280
  ?e.message:'No pudimos completar esa acción. El sonido permanece detenido.';
 
@@ -138,6 +136,9 @@ export function mountHearFocus({doc=document,env=window}={}){
  const allowedCategories=new Set(['headphones','speaker','car','application','interface']);
  const allowedBandPresets=new Set(['4','5','android-5','7','10','15','31','custom']);
  let chosenModel=null;
+ // Maps saved on their own by an earlier version (the map is now part of
+ // the result): nothing reads them any more, so they are not kept.
+ try{env.localStorage?.removeItem('hear3:hearing-map:v1');}catch{}
  let hearingBaseline=loadHear3HearingBaseline(env.localStorage);
  let acousticCorrection=null;
  function restoreEquipment(){
@@ -769,15 +770,9 @@ export function mountHearFocus({doc=document,env=window}={}){
   renderModeEstimate();
  }
  const compactHz=f=>f>=1000?Number((f/1000).toFixed(f%1000===0?0:1))+' kHz':f+' Hz';
- function labelFor(row,{exact=false}={}){
+ function labelFor(row){
   const ear=row.channel==='left'?msg('earShortLeft')+' · ':row.channel==='right'?msg('earShortRight')+' · ':'';
-  return ear+(exact?row.frequencyHz+' Hz':compactHz(row.frequencyHz));
- }
- // Exports keep exact frequencies so they can be typed into a device EQ.
- const labelledRows=()=>review.rows.map(r=>({...r,label:labelFor(r,{exact:true})}));
- function earGroups(rows){
-  const order=[...new Set(rows.map(r=>r.channel??'joint'))];
-  return order.map(channel=>({channel,rows:rows.filter(r=>(r.channel??'joint')===channel)}));
+  return ear+compactHz(row.frequencyHz);
  }
  const earCaption=channel=>channel==='left'?msg('earLeftLong'):channel==='right'?msg('earRightLong'):'';
  // ---- Result graph: also the editor (drag a bar, or select it and use − / +) ----
@@ -2488,6 +2483,8 @@ export function mountHearFocus({doc=document,env=window}={}){
   if(event.type==='keydown'){if(!event.repeat)sweepHold(true);}else sweepHold(false);
  };
  doc.addEventListener('keydown',sweepKey);doc.addEventListener('keyup',sweepKey);
+ // Switching windows while holding: the key-up never arrives, so let go.
+ env.addEventListener?.('blur',()=>sweepHold(false));
  listen('sweep-loud',loudSweep);
  listen('sweep-skip',skipSweep);
  listen('sweep-stop',interrupt);
@@ -2677,6 +2674,8 @@ export function mountHearFocus({doc=document,env=window}={}){
    void exam.dispose();
   }
   doc.removeEventListener('keydown',stopKey);
+  doc.removeEventListener('keydown',holdKey);doc.removeEventListener('keyup',holdKey);
+  doc.removeEventListener('keydown',sweepKey);doc.removeEventListener('keyup',sweepKey);
   env.removeEventListener('hashchange',openHelp);
   env.removeEventListener('hear3:language-change',onLanguageChange);
   media?.removeEventListener?.('change',onThemeChange);

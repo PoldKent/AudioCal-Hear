@@ -12,21 +12,25 @@ A free, experimental browser-based listening and EQ personalization tool for hea
 
 ## How to use Hear 3
 
-1. Select your equipment and real EQ frequencies: 4, 5, 7, 10, 15 or 31 bands, or 2–31 custom frequencies. Five bands are the default.
-2. Set and explicitly confirm a low, comfortable, fixed physical volume. Never turn up the volume to chase an inaudible tone.
-3. Listen to the optional sweep, then start each tone and respond: heard comfortably, not heard, or too loud. Stop playback at any time.
-4. Review your EQ. You can correct a frequency, fine-tune it by hand in 0.5 dB steps (with undo and redo) or hear it with your own song.
-5. Press “Apply to my equalizer step by step”: Hear shows one band per screen, with its frequency, the value and which way to move the control, so you can copy it by hand into your hardware equalizer or app. If your result is per ear and your equalizer has a single setting, it uses the average of both ears.
-6. Optionally save it with a name in “My EQs” to reopen later.
+1. **Prepare** on short screens: your device (headphones, speakers or a parked car), the bands of your equalizer (4 to 31, or your own frequencies), the headphone model if you want its factory sound removed, the test type and a low, comfortable, fixed volume. Never turn the volume up to chase an inaudible tone.
+2. **Take the test**, one ear at a time:
+   - A 20-second opening sweep: hold while you hear it.
+   - The main test, your choice: **tones** (you answer heard, not heard, not sure or too loud) or **hold while you hear it**, with an optional fine adjustment in the same button.
+   - At the end, the **continuous map**: a sweep that follows your measured curve and finds detail between frequencies.
+   - Everything you answer adds to the result. You can stop the sound at any time.
+3. **Review your result** on one screen: “Apply it” at the top, the device correction, the equalizer with both ears on one editable graph (with undo and reset), listening with your own song while comparing no EQ / headphone only / hearing only / full EQ, and the map.
+4. **Apply it** by hand in your equalizer with the band-by-band guide. If your equalizer has one setting for both ears, use the average.
+5. If you want, **save it** in “My EQs” or **improve it** by repeating only the frequencies with the widest margin.
 
 ## Current capabilities
 
 | Area | Hear 3 |
 |---|---|
-| Listening | Optional 20-second sweep, user-initiated tones, selective retest and interruption |
-| EQ | Curve compared with a normal ear (HearID style), editable, band-by-band guide to apply it by hand |
+| Test | Opening sweep, tones or “hold while you hear it” with fine adjustment, continuous map; silent checks, 1 kHz retest, noise monitoring |
+| EQ | Compared with a normal ear (ISO 226, HearID style), compensates 45 % of what you hear worse (60 % at low volume), headphone factory correction when known, editable |
+| Devices | Headphones (OPRA models and measurements used with permission, or your own models), speakers and cars measured with the microphone |
 | Data | “My EQs”: up to 50 named curves in this browser; “Delete my data” removes only Hear's data |
-| Privacy | No accounts, uploads, backend or analytics |
+| Privacy | No accounts, uploads, backend or analytics; the microphone never records or sends audio |
 | Interface | Responsive layout, system/light/dark themes, eight languages |
 
 [Current audit](AUDIT.md) · [Release evidence](docs/hear3/release-evidence-gate.json) · [Software status](docs/hear3/62-software-closure-and-release-gate.md)

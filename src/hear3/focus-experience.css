@@ -43,7 +43,6 @@ h1{font-size:clamp(2.35rem,7vw,4.75rem);line-height:1.08;letter-spacing:-.065em;
 .quiet-options[open]{background:var(--panel);border:1px solid var(--outline);border-radius:14px;padding:16px}
 .quiet-options label:not(.agree){text-align:left;display:block;color:var(--muted);font-size:.82rem;margin:12px 0 5px}
 .quiet-options select,.quiet-options input[type=text]{width:100%;background:var(--surface);border:1px solid var(--outline);color:var(--text);padding:13px 15px;border-radius:12px}
-.quiet-options .small-agree{font-size:.83rem;margin:15px auto}
 .sound-sphere,.tone-orb{width:min(53vw,200px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#194c4b,#111f2e 65%);border:1px solid #6affdc34;box-shadow:0 0 60px #5cefc124}
 .sound-sphere span,.tone-orb>span:first-child{font-size:1.65rem;font-weight:770;letter-spacing:-.035em}
 .tone-orb{display:flex;flex-direction:column;justify-content:center;gap:4px}
@@ -95,9 +94,6 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .eq-graph{width:max-content;max-width:none;margin-inline:auto;display:flex;gap:8px;padding:6px 12px 2px}
 .eq-graph-band{width:64px;flex:0 0 64px;display:flex;align-items:center;flex-direction:column;gap:7px;font-variant-numeric:tabular-nums}
 .eq-graph-area{height:162px;width:100%;position:relative;border-radius:9px;background:var(--surface);border:1px solid var(--outline);overflow:hidden}
-.eq-graph-zero{position:absolute;left:0;right:0;top:80px;border-top:1px solid var(--muted);opacity:.65}
-.eq-graph-bar{display:block;position:absolute;width:58%;left:21%;border-radius:6px;background:var(--mint2);min-height:2px}
-.eq-graph-band[data-direction=down] .eq-graph-bar{background:#e3a37e}
 .eq-graph-gain{font-size:.77rem;font-weight:750;color:var(--text)}
 .eq-graph-frequency{font-size:.71rem;color:var(--muted);white-space:nowrap}
 @media(max-width:560px){
@@ -120,7 +116,7 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .foot{flex-wrap:wrap}
 .foot-more{width:100%}
 .foot-links{position:static;width:100%;max-height:none;overflow:visible;box-shadow:none;margin-top:7px}
-.top{padding:17px 23px}.top-pill{font-size:.55rem}.experience{padding:15px 20px 23px}.orb{width:165px;margin:22px auto 30px}.lead{margin-bottom:16px}.answers{flex-direction:column}.answer{min-height:59px}.eq-row{gap:10px;grid-template-columns:90px 1fr 61px}.foot{align-items:flex-start;line-height:1.5}.foot>span{max-width:245px}h1{font-size:clamp(2.2rem,9vw,3.1rem)}}
+.top{padding:17px 23px}.top-pill{font-size:.55rem}.experience{padding:15px 20px 23px}.orb{width:165px;margin:22px auto 30px}.lead{margin-bottom:16px}.answers{flex-direction:column}.answer{min-height:59px}.foot{align-items:flex-start;line-height:1.5}.foot>span{max-width:245px}h1{font-size:clamp(2.2rem,9vw,3.1rem)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Optional in-memory EQ controls: keep the single test path and visible graph. */
@@ -145,17 +141,12 @@ progress::-moz-progress-bar{background:var(--mint2);border-radius:10px}
 .equipment-choice select,.equipment-choice input[type=text]{width:100%}
 .equipment-choice details{margin-top:10px}
 .equipment-choice details summary{cursor:pointer;font-size:.82rem;color:var(--muted);text-align:left}
-.eq-preview-panel{max-width:650px}
-.eq-preview-panel input[type=file]{max-width:100%;color:var(--muted)}
 .eq-preview-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:12px}
 /* HearID-style per-ear test */
 .ear-badge{display:inline-block;margin:0 auto 6px;padding:4px 12px;border-radius:999px;border:1px solid var(--outline);color:var(--mint);font-size:.78rem;font-weight:700;letter-spacing:.04em}
 
-/* Per-ear result: one labelled group per ear, compact frequency labels */
-.eq-graph-group{display:flex;flex-direction:column;align-items:center;gap:6px}
-.eq-graph:has(.eq-graph-group){width:100%;flex-wrap:wrap;justify-content:center;gap:22px 30px}
+/* EQ graph */
 .eq-graph-caption{font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--mint);text-transform:uppercase}
-.eq-graph-bands{display:flex;gap:8px}
 .eq-graph-scroll:focus-visible{outline:3px solid var(--mint);outline-offset:4px;border-radius:10px}
 
 /* Result: one main action, short secondary actions */
@@ -366,19 +357,12 @@ details.more-info>p{margin:6px 0}
 .ready-step[data-step="device"] label[for="category"]{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 /* Fine adjustment after each held frequency */
 .hold-fine[hidden]{display:none}
-.fine-pad{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;width:min(100%,420px);height:190px;margin:12px auto;padding:10px 14px;border-radius:28px;border:2px dashed var(--mint2);background:var(--surface);color:var(--muted);cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
-.fine-pad:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
-.fine-arrow{color:var(--mint2);font-size:1.1rem;line-height:1}
 .fine-track{position:absolute;left:50%;top:22px;bottom:22px;width:4px;margin-left:-2px;border-radius:4px;background:var(--line)}
 .fine-marker{position:absolute;left:50%;top:50%;width:34px;height:6px;margin:-3px 0 0 -17px;border-radius:6px;background:var(--mint2);transition:transform .08s}
-.fine-hint{position:absolute;bottom:34px;left:0;right:0;text-align:center;font-size:.85rem;pointer-events:none}
 .fine-buttons{display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 6px}
 .fine-buttons .step-button{min-width:52px;min-height:52px;font-size:1.4rem}
 #hold.is-fine>.lead.short,#hold.is-fine>details.more-info{display:none}
-/* Result: one short screen per stage */
 .result-step[hidden]{display:none}
-#result-dots{margin:6px 0 14px}
-#result-nav{margin-top:22px}
 #map-effect{margin-top:10px}
 /* Listen to the EQ with a song: its own result stage */
 .preview-card{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:520px;margin:16px auto 6px;padding:18px;border:1px solid var(--line);border-radius:22px;background:var(--surface)}
@@ -388,8 +372,6 @@ details.more-info>p{margin:6px 0}
 .preview-card .file-input:focus-visible+.inline-hint,.preview-card:focus-within .file-pick{outline:none}
 .preview-card .eq-preview-actions{margin-top:2px}
 .preview-card #eq-preview-play{min-width:160px;min-height:52px}
-.compare-switch{display:inline-flex;align-items:center;gap:10px;margin-top:4px;padding:10px 16px;border-radius:999px;background:color-mix(in srgb,var(--line) 55%,transparent);font-weight:650;cursor:pointer}
-.compare-switch input{width:20px;height:20px;accent-color:var(--mint2)}
 .source-links{margin:6px 0 8px;padding-left:18px}
 .source-links li{margin:3px 0}
 /* EQ chart: one line per ear, both ears overlaid */

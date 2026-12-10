@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHear3HoldTracker} from '../src/hear3/hold-tracker.mjs';
 import {hear3NormalThresholdDb} from '../src/hear3/reference-hearing-eq.mjs';
 import {buildHear3HearingMap,hear3MapFrequencies,hear3MapCurve,hear3MapDips,hear3MapSvg,
- loadHear3HearingMaps,saveHear3HearingMap,clearHear3HearingMaps,HEAR3_MAP_LIMITS,HEAR3_MAP_STORAGE_KEY} from '../src/hear3/hearing-map.mjs';
+ HEAR3_MAP_LIMITS} from '../src/hear3/hearing-map.mjs';
 import {createVirtualHolder} from '../tools/simulate-hold-tracking.mjs';
 import {seededRandom} from '../tools/simulate-threshold-precision.mjs';
 
@@ -19,7 +19,6 @@ function sweep(thresholdAt,seed){
  assert.equal(s.done,true);
  return t.allTurns();
 }
-const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 
 test('map frequencies: 1/12 octave from 200 Hz to 10 kHz',()=>{
  const f=hear3MapFrequencies();
@@ -51,19 +50,6 @@ test('a known headphone deviation is removed from the map',()=>{
  const raw=hear3MapCurve(turns),fixed=hear3MapCurve(turns,{deviceCorrectionDb:boost});
  const at=(c,f)=>c.reduce((b,p)=>Math.abs(p.frequencyHz-f)<Math.abs(b.frequencyHz-f)?p:b).relativeDb;
  assert.ok(at(fixed,6000)-at(raw,6000)>=5,'correction applied');
-});
-
-test('maps are stored newest first, at most 5, and invalid data is ignored',()=>{
- const store=memory();
- const turns=sweep(ear(null),11);
- for(let i=0;i<7;i++)saveHear3HearingMap(store,buildHear3HearingMap({ears:{joint:turns},createdAt:'2026-12-0'+(i+1)}));
- const list=loadHear3HearingMaps(store);
- assert.equal(list.length,5);assert.equal(list[0].createdAt,'2026-12-07');
- store.setItem(HEAR3_MAP_STORAGE_KEY,'[{"format":"x"},'+JSON.stringify(list[0])+']');
- assert.equal(loadHear3HearingMaps(store).length,1);
- store.setItem(HEAR3_MAP_STORAGE_KEY,'not json');
- assert.deepEqual(loadHear3HearingMaps(store),[]);
- clearHear3HearingMaps(store);assert.equal(store.getItem(HEAR3_MAP_STORAGE_KEY),null);
 });
 
 test('chart: one path per ear, dips marked, labels escaped',()=>{

@@ -12,8 +12,8 @@ test('eight declared languages have a complete dictionary for core user journeys
  const core=[
   'focus.guide.start','focus.guide.next','focus.saved.title','focus.clear.button',
   'home.headline','home.lead','home.start','console.recover',
-  'focus.ui.begin','focus.ready.title','focus.tones.yes','focus.tones.no','focus.tones.loud',
-  'focus.result.title','focus.result.lead','focus.preview.title','focus.ear.plan',
+  'focus.ui.begin','focus.ready.lead','focus.tones.yes','focus.tones.no','focus.tones.loud',
+  'focus.result.title','focus.result.lead','focus.preview.compare','focus.ear.plan',
   'choice.uncertain','common.note','focus.saved.saveOpen','focus.guide.doneTitle',
  ];
  for(const language of HEAR3_LANGUAGE_CHOICES)

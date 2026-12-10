@@ -23,8 +23,7 @@ const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 
 export const HEAR3_MAP_FORMAT='hear3-hearing-map-v1';
-export const HEAR3_MAP_STORAGE_KEY='hear3:hearing-map:v1';
-export const HEAR3_MAP_LIMITS=Object.freeze({minHz:200,maxHz:10000,pointsPerOctave:12,keep:5,dipDb:6});
+export const HEAR3_MAP_LIMITS=Object.freeze({minHz:200,maxHz:10000,pointsPerOctave:12,dipDb:6});
 
 /** Analysis frequencies: 1/12 octave from 200 Hz to 10 kHz. */
 export function hear3MapFrequencies({minHz=HEAR3_MAP_LIMITS.minHz,maxHz=HEAR3_MAP_LIMITS.maxHz,
@@ -102,20 +101,6 @@ function validMap(m){
   Object.entries(m.ears).every(([c,e])=>['left','right','joint'].includes(c)&&Array.isArray(e?.curve)&&
    e.curve.every(p=>finite(p?.frequencyHz)&&(p.relativeDb===null||finite(p.relativeDb)))&&Array.isArray(e?.dips));
 }
-/** Stored maps, newest first (invalid entries are skipped). */
-export function loadHear3HearingMaps(storage){
- try{
-  const list=JSON.parse(storage?.getItem(HEAR3_MAP_STORAGE_KEY)??'[]');
-  return Array.isArray(list)?list.filter(validMap):[];
- }catch{return [];}
-}
-export function saveHear3HearingMap(storage,map){
- check(validMap(map),'Mapa inválido.');
- const list=[map,...loadHear3HearingMaps(storage)].slice(0,HEAR3_MAP_LIMITS.keep);
- storage.setItem(HEAR3_MAP_STORAGE_KEY,JSON.stringify(list));
- return list;
-}
-export function clearHear3HearingMaps(storage){storage?.removeItem(HEAR3_MAP_STORAGE_KEY);}
 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /**

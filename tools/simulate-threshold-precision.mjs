@@ -47,14 +47,14 @@ export function createVirtualListener({thresholds,spreadDb=2.5,falseYes=0.03,lap
  };
 }
 function silentSession(){
- let active=null,lifecycle=null;
+ let active=null;
  return createHear3AudioSession({profileId:'simulation',...RANGE,
-  adapterFactory:cb=>{lifecycle=cb;return {
+  adapterFactory:()=>({
    async playTone(tone){active=tone.toneId;return {started:true,toneId:tone.toneId};},
    stop(){active=null;return true;},
    getStatus(){return {activeToneId:active,contextState:'running',visible:true};},
    async dispose(){},
-  };}});
+  })});
 }
 /** Runs one ear through the real exam and returns per-band estimates. */
 export async function runExam({listener,strategy,initialDbfs=-60,options={}}){
