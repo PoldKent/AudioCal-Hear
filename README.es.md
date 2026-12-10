@@ -12,21 +12,25 @@ Herramienta web gratuita y experimental de escucha y personalización de EQ para
 
 ## Cómo utilizar Hear 3
 
-1. Selecciona tu equipo y frecuencias reales de EQ: 4, 5, 7, 10, 15 o 31 bandas, o 2–31 frecuencias personalizadas. Cinco bandas por defecto.
-2. Ajusta y confirma expresamente un volumen físico bajo, cómodo y fijo. Nunca subas el volumen para perseguir un tono inaudible.
-3. Escucha el barrido opcional; inicia cada tono y responde: lo escucho bien, no lo escucho o demasiado fuerte. Puedes detener el sonido en cualquier momento.
-4. Revisa tu EQ. Puedes corregir una frecuencia, ajustarla a mano en pasos de 0,5 dB (con deshacer y rehacer) o escucharla con una canción propia.
-5. Pulsa «Aplicar en mi ecualizador paso a paso»: Hear te muestra una banda por pantalla, con su frecuencia, el valor y hacia dónde mover el control, para copiarlo a mano en tu ecualizador físico o en la app. Si tu resultado es por oído y tu ecualizador tiene un solo ajuste, usa el promedio de ambos oídos.
-6. Si quieres, guárdalo con un nombre en «Mis EQ» para volver a abrirlo después.
+1. **Prepara** en pantallas cortas: tu equipo (auriculares, parlantes o auto detenido), las bandas de tu ecualizador (4 a 31, o frecuencias propias), el modelo de auriculares si quieres quitar su sonido de fábrica, el tipo de prueba y un volumen bajo, cómodo y fijo. Nunca subas el volumen para perseguir un tono inaudible.
+2. **Haz la prueba**, oído por oído:
+   - Barrido inicial de 20 segundos: mantén apretado mientras lo oigas.
+   - Prueba principal, a elegir: **tonos** (respondes lo escucho, no lo escucho, no estoy seguro o demasiado fuerte) o **mantener apretado** mientras escuches, con ajuste fino opcional en el mismo botón.
+   - Al final, el **mapa continuo**: un barrido que sigue tu curva medida y encuentra detalle entre frecuencias.
+   - Todo lo que respondes suma al resultado. Puedes detener el sonido en cualquier momento.
+3. **Revisa tu resultado** en una sola pantalla: «Aplícalo» arriba, la corrección del equipo, el ecualizador con ambos oídos en un gráfico editable (con deshacer y restablecer), escucharlo con una canción tuya comparando sin EQ / solo el auricular / solo tu audición / EQ completo, y el mapa.
+4. **Aplícalo** a mano en tu ecualizador con la guía banda por banda. Si tu ecualizador tiene un solo ajuste para ambos oídos, usa el promedio.
+5. Si quieres, **guárdalo** en «Mis EQ» o **mejóralo** repitiendo solo las frecuencias con más margen.
 
 ## Funciones actuales
 
 | Área | Hear 3 |
 |---|---|
-| Escucha | Barrido opcional de 20 segundos, tonos iniciados por el usuario, corrección selectiva e interrupción |
-| EQ | Curva por comparación con un oído normal (estilo HearID), editable, guía banda por banda para aplicarla a mano |
+| Prueba | Barrido inicial, tonos o «mantener apretado» con ajuste fino, mapa continuo; controles silenciosos, repetición de 1 kHz, vigilancia de ruido |
+| EQ | Comparación con un oído normal (ISO 226, estilo HearID), compensa el 45 % de lo que se oye peor (60 % a volumen bajo), corrección de fábrica del auricular si se conoce, editable |
+| Equipos | Auriculares (modelos de OPRA y mediciones con permiso, o modelos propios), parlantes y auto medidos con el micrófono |
 | Datos | «Mis EQ»: hasta 50 curvas con nombre en este navegador; «Borrar mis datos» elimina solo lo de Hear |
-| Privacidad | Sin cuentas, subidas, backend ni analítica propia |
+| Privacidad | Sin cuentas, subidas, backend ni analítica propia; el micrófono nunca graba ni envía audio |
 | Interfaz | Diseño adaptable, temas del sistema/claro/oscuro, ocho idiomas |
 
 [Auditoría vigente](AUDIT.es.md) · [Control de evidencias](docs/hear3/release-evidence-gate.json) · [Estado del software](docs/hear3/62-software-closure-and-release-gate.md)

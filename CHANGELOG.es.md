@@ -2,6 +2,84 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## 2026-12-09 — Depuración del código
+
+- Se quitó código que ya no se usaba: funciones y estilos de pantallas antiguas (resultado en etapas, mapa como prueba aparte, botones sí/no del barrido, almohadilla de ajuste fino separada) y 21 textos sin uso en los 8 idiomas.
+- Los mapas que una versión anterior guardaba aparte ya no se leían: se borran solos de este navegador (solo esa clave de Hear).
+- Barrido inicial: si cambias de ventana mientras mantienes apretado, se suelta solo (antes podía quedar marcado como «lo oigo»).
+- Las pruebas de navegador fallan ahora ante cualquier error de JavaScript en la página, aunque la pantalla se vea bien.
+- README actualizado con el flujo actual; el historial en español recupera las entradas que estaban solo en la versión en inglés.
+
+## 2026-12-07 — Todas las pruebas suman al ecualizador
+
+- **Barrido a volumen constante:** usa el mismo gesto que «mantener apretado» (mantén mientras lo oigas, suelta cuando deje de oírse). Lo que marcas cuenta como evidencia débil en cada frecuencia de la prueba (la mitad del peso de un tono), lejos del momento en que aprietas o sueltas y solo hasta donde llegó el barrido. Con ambos oídos solo cuenta «no lo oigo».
+- **Mapa (barrido a volumen variable):** sigue la curva ya medida de ese oído y empieza 10 dB por encima, en lugar de empezar alto y plano.
+- **Mantener apretado:** el ajuste fino ocurre en el mismo botón y la misma pantalla.
+
+## 2026-12-07 — Resultados: «Aplícalo» arriba, corrección del equipo visible y nuevo diseño
+
+- «Aplícalo» va primero en la página de resultados.
+- La casilla de la corrección de fábrica del equipo es ahora un interruptor en una tarjeta propia, justo entre «Aplícalo» y el ecualizador.
+- «Escúchalo y compara»: fila para elegir la canción, botones grandes de reproducir y detener, y un selector segmentado (Sin EQ · Solo el auricular · Solo tu audición · Tu EQ completo).
+- «Guárdalo o mejóralo»: botones en mosaico con ícono.
+
+## 2026-12-02 — Compensación del 45 % (60 % a volumen bajo)
+
+- El EQ sube ahora el 45 % de lo que oyes peor que lo normal (antes 60 %). Base: la regla de la mitad (Lybarger; Byrne midió 0,46 dB por dB), NAL-R (0,31 dB por dB en cada frecuencia) y el estudio de Knowles sobre auriculares in-ear (la preferencia por agudos crece mucho menos que el umbral, y menos a volumen alto).
+- Nueva opción en «Elige la prueba»: «Escucho música a volumen bajo (más refuerzo)», que usa 60 %. Se recuerda.
+- En «Detalles» del resultado se explica qué proporción se usó y por qué.
+- Las bandas que oyes mejor siguen con 50 %, y los topes por equipo no cambian.
+
+## 2026-12-02 — Resultado en una pantalla, comparar al escuchar y EQ en líneas
+
+- El resultado vuelve a una sola pantalla, con secciones: Tu ecualizador → Tu mapa de audición → Aplícalo → Guárdalo o mejóralo. Las explicaciones siguen en «Más información» / «Detalles».
+- «Escúchalo y compara» está justo debajo del ecualizador. Mientras suena la canción se puede cambiar entre «Sin EQ», «Solo el auricular» (corrección de fábrica), «Solo tu audición» y «Tu EQ completo», todas al mismo nivel digital. Sin modelo de auricular solo aparecen «Sin EQ» y «Tu EQ completo».
+- El ecualizador es un gráfico de líneas con los dos oídos superpuestos (izquierdo azul, derecho rojo) y la corrección de fábrica del auricular punteada. Los puntos se ajustan como antes (tocar y − / +, arrastrar, flechas); la leyenda elige qué oído se edita.
+
+## 2026-12-02 — «Escúchalo»: escuchar el EQ con una canción, en su propia etapa
+
+- «Escuchar mi EQ con una canción» estaba plegado y casi no se veía. Ahora es una etapa propia del resultado («Escúchalo», 3 de 5) con botones grandes: «Elegir una canción», «Reproducir» y «Escuchar sin EQ (comparar)».
+- Medido en el navegador con ruido blanco: el EQ sí se aplica (ej.: −8 dB a 60 Hz, +8–11 dB a 910 Hz y 3,6 kHz).
+- En «¿No tienes una canción a mano?» se sugieren fuentes gratuitas y legales: Jamendo, Live Music Archive y Free Music Archive.
+
+## 2026-12-02 — Mapa dentro de la prueba y resultado en etapas
+
+- El mapa continuo ya no tiene botón aparte: es la última etapa de la prueba principal (con tonos o con «mantener apretado»), con el mismo gesto de mantener apretado. Se puede omitir en esa pantalla y desactivar en el paso «Elige la prueba» («Incluir el mapa continuo al final»).
+- El mapa cambia el resultado de dos formas: en las frecuencias de la prueba (200 Hz–10 kHz) se combina con la medición con menos peso (±3 dB), y entre ellas agrega a las bandas del ecualizador el detalle que la prueba no ve (si supera 3 dB; como máximo la mitad del refuerzo permitido). Si el mapa y la prueba difieren más de 6 dB en una frecuencia, se sugiere «Mejorar este resultado».
+- El resultado se muestra en cuatro etapas cortas: Tu ecualizador → Tu mapa de audición (con «Cómo afecta a tu resultado») → Aplícalo → Guárdalo o mejóralo.
+
+## 2026-12-01 — Ajuste fino en «mantener apretado»
+
+- Opción nueva (activada por defecto, se recuerda): «Ajuste fino al final de cada frecuencia». Tras la parte automática, el tono sigue sonando un poco por encima del umbral y se ajusta con la rueda del mouse, arrastrando el dedo o el mouse arriba/abajo, las flechas del teclado o los botones − / +, hasta «Justo lo escucho».
+- Para no influir en la respuesta, el nivel en dB se oculta durante el ajuste y cada ajuste empieza en un punto al azar (4–8 dB por encima). El ajuste se limita a ±12/15 dB del umbral y al rango autorizado.
+- El valor ajustado se combina con el automático según su precisión. «Saltar este ajuste» conserva el automático; tras 45 s sin confirmar se salta solo.
+
+## 2026-12-01 — Preparación paso a paso, menos texto y aviso de cambio de frecuencia
+
+- La preparación ya no es una pantalla larga: un paso por pantalla (equipo, ecualizador, modelo de auriculares, tipo de prueba, lugar y volumen) con «Atrás» y «Siguiente». El modelo solo aparece con auriculares. Para mejorar un resultado solo se muestran «prueba» y «volumen»; para el mapa o una prueba a medias, solo «volumen». Al detener una prueba se vuelve directo al paso del volumen.
+- Texto mínimo: cada pantalla tiene un título y una línea; las explicaciones largas quedan en «Más información» (o «Detalles» en el resultado).
+- Al pasar a otra frecuencia aparece una tarjeta breve «Nueva frecuencia · 4 kHz · Frecuencia 2 de 5». En «mantener apretado» el sonido se pausa durante la tarjeta.
+
+## 2026-12-01 — Mejorar el resultado con cualquiera de las dos pruebas
+
+- «Mejorar este resultado» y «Probar de nuevo esas frecuencias» ahora usan el tipo de prueba elegido en la pantalla de confirmación: tonos (sí/no) o mantener apretado, sin importar con cuál se hizo la prueba original. Antes, un resultado de «mantener apretado» siempre se mejoraba manteniendo apretado.
+- Las mediciones nuevas se combinan con las anteriores según su precisión; las marcas de «muy fuerte» y los controles silenciosos se conservan.
+- La prueba de tonos temporal se borra al terminar, para que «Prueba nueva» empiece limpia.
+
+## 2026-12-01 — Mapa continuo de la audición (prueba complementaria)
+
+- Nuevo botón en el resultado: «Mapa continuo de mi audición». Usa «mantener apretado» mientras la frecuencia sube poco a poco de 200 Hz a 10 kHz (unos 2 minutos por oído).
+- El gráfico compara cada zona con las mejor oídas del mismo oído (forma normal ISO 226; también descuenta el auricular si se conoce) y marca zonas estrechas menos sensibles entre las frecuencias de la prueba.
+- Es un registro: no cambia el ecualizador y no es un diagnóstico. Se guardan los últimos 5 mapas solo en este navegador («Ver mi último mapa», «Borrar mapas guardados»).
+
+## 2026-12-01 — Prueba «mantener apretado» junto a la de tonos
+
+- Nuevo tipo de prueba en la pantalla de inicio: «Tonos: respondo sí o no» (la de siempre, sigue por defecto) o «Mantener apretado mientras escucho» (seguimiento tipo Békésy): mientras se mantiene apretado el tono baja y al soltar sube; el umbral es el promedio de los giros. Se recuerda la elección.
+- Incluye silencios de control: si se sigue apretando cuando el tono se calla, el resultado lo advierte.
+- Funciona por oído (izquierdo y luego derecho) con auriculares, con pantalla táctil, ratón o barra espaciadora. Se detiene si la página pierde el foco.
+- «Mejorar este resultado» y «Probar de nuevo las no escuchadas» también funcionan con esta prueba: repiten solo las frecuencias necesarias y combinan por precisión.
+- Simulación (tools/simulate-hold-tracking.mjs): error medio ≈0,8 dB frente a 2–2,7 dB con tonos, y menos tiempo por frecuencia. Falta validarlo con personas reales antes de cambiar la prueba inicial.
+
 ## Hear 3 — rango más amplio y micrófono del propio celular · 2026-12-01
 
 - El nivel más bajo de la prueba baja de −80 a **−100 dBFS**. Así, las frecuencias que se oyen incluso a −80 (frecuente en agudos) reciben una estimación real en lugar de quedar «oído al mínimo». La prueba que estaba a medias con el rango anterior se reinicia con un aviso.

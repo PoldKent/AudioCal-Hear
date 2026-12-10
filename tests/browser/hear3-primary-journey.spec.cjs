@@ -1,30 +1,4 @@
 const {test,expect}=require('./fixtures.cjs');
-const fs=require('node:fs');
-
-async function virtualAudio(page){
- await page.addInitScript(()=>{
-  window.__hear3VirtualStarts=0;
-  class Param {
-   setValueAtTime(){} linearRampToValueAtTime(){}
-   exponentialRampToValueAtTime(){} cancelScheduledValues(){}
-  }
-  class FakeAudioContext{
-   constructor(){this.state='running';this.sampleRate=48000;this.currentTime=0;this.destination={};}
-   addEventListener(){} removeEventListener(){}
-   createOscillator(){
-    const osc={frequency:new Param(),type:'sine',onended:null,connect(){},disconnect(){},
-     start(){window.__hear3VirtualStarts++;},
-     stop(at){if(at>15)setTimeout(()=>osc.onended?.(),60);}};
-    return osc;
-   }
-   createGain(){return {gain:new Param(),connect(){},disconnect(){}};}
-   async resume(){this.state='running';}
-   async close(){this.state='closed';}
-  }
-  window.AudioContext=FakeAudioContext;
-  window.webkitAudioContext=FakeAudioContext;
- });
-}
 
 test('official root starts the safe tonal exam; Mis EQ is optional',async({page})=>{
  await page.goto('/');

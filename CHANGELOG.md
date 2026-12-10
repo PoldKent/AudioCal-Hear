@@ -2,76 +2,76 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
-## Every test now feeds the EQ (2026-12-07)
+## 2026-12-09 — Code clean-up
+
+- Removed code no longer used: functions and styles of old screens (result in stages, the map as a separate test, the sweep's yes/no buttons, the separate fine-adjustment pad) and 21 unused texts in the 8 languages.
+- Maps that an earlier version saved separately were no longer read: they are now removed from this browser (only that Hear key).
+- Opening sweep: switching windows while holding now lets go (before it could stay marked as "heard").
+- Browser tests now fail on any JavaScript error in the page, even when the screen looks right.
+- README updated with the current flow; the Spanish changelog gets back the entries that were only in this file.
+
+## 2026-12-07 — Every test now feeds the EQ
 
 - **Constant-level sweep:** it uses the same gesture as the hold test (hold while you hear it, let go when it fades). What you mark becomes weak evidence for each test frequency (half the weight of a tone answer). It counts only away from the moment you pressed or released, and only up to where the sweep got. With both ears, only "not heard" counts, because the sweep plays to both ears at once.
 - **Variable-level sweep (map):** it now follows the curve already measured for that ear and starts 10 dB above it, instead of starting high and flat. You only move the level around your own curve, so it is quicker and more exact.
 - **Hold test:** the fine adjustment happens in the same pad, on the same screen. When a frequency ends, the pad turns into the fine control (drag, wheel, arrows or − / +) and turns back when you confirm.
 - The estimator accepts a weight for each answer (0–1), so evidence from the sweep moves the result less than a tone answer.
 
-## 2026-12-07 — Resultados: «Aplícalo» arriba, corrección del equipo visible y nuevo diseño
+## 2026-12-07 — Result page: “Apply it” first, visible device correction and new design
 
-- «Aplícalo» va primero en la página de resultados.
-- La casilla de la corrección de fábrica del equipo es ahora un interruptor en una tarjeta propia, justo entre «Aplícalo» y el ecualizador.
-- «Escúchalo y compara»: fila para elegir la canción, botones grandes de reproducir y detener, y un selector segmentado (Sin EQ · Solo el auricular · Solo tu audición · Tu EQ completo).
-- «Guárdalo o mejóralo»: botones en mosaico con ícono.
+- “Apply it” comes first on the result page.
+- The headphone factory-correction checkbox is now a switch on its own card, right between “Apply it” and the equalizer.
+- “Listen and compare”: a row to choose the song, large play and stop buttons, and a segmented selector (No EQ · Headphone only · Hearing only · Full EQ).
+- “Save or improve it”: tile buttons with icons.
 
-## 2026-12-02 — Compensación del 45 % (60 % a volumen bajo)
+## 2026-12-02 — 45 % compensation (60 % at low volume)
 
-- El EQ sube ahora el 45 % de lo que oyes peor que lo normal (antes 60 %). Base: la regla de la mitad (Lybarger; Byrne midió 0,46 dB por dB), NAL-R (0,31 dB por dB en cada frecuencia) y el estudio de Knowles sobre auriculares in-ear (la preferencia por agudos crece mucho menos que el umbral, y menos a volumen alto).
-- Nueva opción en «Elige la prueba»: «Escucho música a volumen bajo (más refuerzo)», que usa 60 %. Se recuerda.
-- En «Detalles» del resultado se explica qué proporción se usó y por qué.
-- Las bandas que oyes mejor siguen con 50 %, y los topes por equipo no cambian.
+- The EQ now raises 45 % of what you hear worse than normal (60 % before). Basis: the half-gain rule (Lybarger; Byrne measured 0.46 dB per dB), NAL-R (0.31 dB per dB at each frequency) and the Knowles study on in-ear headphones (preference for treble grows much less than the threshold, and less at high volume).
+- New option under “Choose the test”: “I listen to music at low volume (more boost)”, which uses 60 %. It is remembered.
+- The result's “Details” explain which ratio was used and why.
+- Bands you hear better keep 50 %, and the per-device limits do not change.
 
-## 2026-12-02 — Resultado en una pantalla, comparar al escuchar y EQ en líneas
+## 2026-12-02 — Result on one screen, compare while listening, EQ as lines
 
-- El resultado vuelve a una sola pantalla, con secciones: Tu ecualizador → Tu mapa de audición → Aplícalo → Guárdalo o mejóralo. Las explicaciones siguen en «Más información» / «Detalles».
-- «Escúchalo y compara» está justo debajo del ecualizador. Mientras suena la canción se puede cambiar entre «Sin EQ», «Solo el auricular» (corrección de fábrica), «Solo tu audición» y «Tu EQ completo», todas al mismo nivel digital. Sin modelo de auricular solo aparecen «Sin EQ» y «Tu EQ completo».
-- El ecualizador es un gráfico de líneas con los dos oídos superpuestos (izquierdo azul, derecho rojo) y la corrección de fábrica del auricular punteada. Los puntos se ajustan como antes (tocar y − / +, arrastrar, flechas); la leyenda elige qué oído se edita.
+- The result is one screen again, with sections. Explanations stay under “More information” / “Details”.
+- “Listen and compare” sits right under the equalizer. While the song plays you can switch between “No EQ”, “Headphone only” (factory correction), “Hearing only” and “Full EQ”, all at the same digital level. Without a headphone model only “No EQ” and “Full EQ” appear.
+- The equalizer is a line chart with both ears overlaid (left blue, right red) and the headphone's factory correction dotted. Points are adjusted as before; the legend chooses which ear is edited.
 
-## 2026-12-02 — «Escúchalo»: escuchar el EQ con una canción, en su propia etapa
+## 2026-12-02 — “Listen to it”: hear the EQ with a song
 
-- «Escuchar mi EQ con una canción» estaba plegado y casi no se veía. Ahora es una etapa propia del resultado («Escúchalo», 3 de 5) con botones grandes: «Elegir una canción», «Reproducir» y «Escuchar sin EQ (comparar)».
-- Medido en el navegador con ruido blanco: el EQ sí se aplica (ej.: −8 dB a 60 Hz, +8–11 dB a 910 Hz y 3,6 kHz).
-- En «¿No tienes una canción a mano?» se sugieren fuentes gratuitas y legales: Jamendo, Live Music Archive y Free Music Archive.
+- “Listen to my EQ with a song” was folded and hard to see; it became its own stage with large buttons.
+- Measured in the browser with white noise: the EQ is applied (e.g. −8 dB at 60 Hz, +8–11 dB at 910 Hz and 3.6 kHz).
+- Free and legal song sources are suggested: Jamendo, Live Music Archive and Free Music Archive.
 
-## 2026-12-02 — Mapa dentro de la prueba y resultado en etapas
+## 2026-12-02 — The map inside the test
 
-- El mapa continuo ya no tiene botón aparte: es la última etapa de la prueba principal (con tonos o con «mantener apretado»), con el mismo gesto de mantener apretado. Se puede omitir en esa pantalla y desactivar en el paso «Elige la prueba» («Incluir el mapa continuo al final»).
-- El mapa cambia el resultado de dos formas: en las frecuencias de la prueba (200 Hz–10 kHz) se combina con la medición con menos peso (±3 dB), y entre ellas agrega a las bandas del ecualizador el detalle que la prueba no ve (si supera 3 dB; como máximo la mitad del refuerzo permitido). Si el mapa y la prueba difieren más de 6 dB en una frecuencia, se sugiere «Mejorar este resultado».
-- El resultado se muestra en cuatro etapas cortas: Tu ecualizador → Tu mapa de audición (con «Cómo afecta a tu resultado») → Aplícalo → Guárdalo o mejóralo.
+- The continuous map no longer has its own button: it is the last stage of the main test, with the hold gesture. It can be skipped on that screen and turned off under “Choose the test”.
+- The map changes the result: at the test frequencies (200 Hz–10 kHz) it is combined with the measurement with less weight (±3 dB), and between them it adds detail to the equalizer bands (above 3 dB; at most half the allowed boost). If the map and the test differ by more than 6 dB, “Improve this result” is suggested.
 
-## 2026-12-01 — Ajuste fino en «mantener apretado»
+## 2026-12-01 — Fine adjustment in “hold while you hear it”
 
-- Opción nueva (activada por defecto, se recuerda): «Ajuste fino al final de cada frecuencia». Tras la parte automática, el tono sigue sonando un poco por encima del umbral y se ajusta con la rueda del mouse, arrastrando el dedo o el mouse arriba/abajo, las flechas del teclado o los botones − / +, hasta «Justo lo escucho».
-- Para no influir en la respuesta, el nivel en dB se oculta durante el ajuste y cada ajuste empieza en un punto al azar (4–8 dB por encima). El ajuste se limita a ±12/15 dB del umbral y al rango autorizado.
-- El valor ajustado se combina con el automático según su precisión. «Saltar este ajuste» conserva el automático; tras 45 s sin confirmar se salta solo.
+- New option (on by default, remembered): after the automatic part, the tone keeps playing a little above threshold and is adjusted with the wheel, by dragging, with the arrow keys or − / + until “I just hear it”.
+- The level is hidden during the adjustment and each adjustment starts at a random point (4–8 dB above). It is limited to ±12/15 dB of the threshold and to the authorized range.
+- The adjusted value is combined with the automatic one by precision. “Skip” keeps the automatic one; after 45 s without confirming it skips by itself.
 
-## 2026-12-01 — Preparación paso a paso, menos texto y aviso de cambio de frecuencia
+## 2026-12-01 — Step-by-step preparation, less text, frequency-change card
 
-- La preparación ya no es una pantalla larga: un paso por pantalla (equipo, ecualizador, modelo de auriculares, tipo de prueba, lugar y volumen) con «Atrás» y «Siguiente». El modelo solo aparece con auriculares. Para mejorar un resultado solo se muestran «prueba» y «volumen»; para el mapa o una prueba a medias, solo «volumen». Al detener una prueba se vuelve directo al paso del volumen.
-- Texto mínimo: cada pantalla tiene un título y una línea; las explicaciones largas quedan en «Más información» (o «Detalles» en el resultado).
-- Al pasar a otra frecuencia aparece una tarjeta breve «Nueva frecuencia · 4 kHz · Frecuencia 2 de 5». En «mantener apretado» el sonido se pausa durante la tarjeta.
+- Preparation is one step per screen (device, equalizer, headphone model, test type, place and volume) with Back and Next. Stopping a test goes straight back to the volume step.
+- Minimal text: a title and one line per screen; longer explanations under “More information”.
+- A short “New frequency” card appears when the frequency changes; in the hold test the sound pauses during the card.
 
-## 2026-12-01 — Mejorar el resultado con cualquiera de las dos pruebas
+## 2026-12-01 — Improve the result with either test
 
-- «Mejorar este resultado» y «Probar de nuevo esas frecuencias» ahora usan el tipo de prueba elegido en la pantalla de confirmación: tonos (sí/no) o mantener apretado, sin importar con cuál se hizo la prueba original. Antes, un resultado de «mantener apretado» siempre se mejoraba manteniendo apretado.
-- Las mediciones nuevas se combinan con las anteriores según su precisión; las marcas de «muy fuerte» y los controles silenciosos se conservan.
-- La prueba de tonos temporal se borra al terminar, para que «Prueba nueva» empiece limpia.
+- “Improve this result” and “Test those frequencies again” use the test type chosen on the confirmation screen (tones or hold), whichever test made the result. New measurements are combined with earlier ones by precision.
 
-## 2026-12-01 — Mapa continuo de la audición (prueba complementaria)
+## 2026-12-01 — Continuous hearing map
 
-- Nuevo botón en el resultado: «Mapa continuo de mi audición». Usa «mantener apretado» mientras la frecuencia sube poco a poco de 200 Hz a 10 kHz (unos 2 minutos por oído).
-- El gráfico compara cada zona con las mejor oídas del mismo oído (forma normal ISO 226; también descuenta el auricular si se conoce) y marca zonas estrechas menos sensibles entre las frecuencias de la prueba.
-- Es un registro: no cambia el ecualizador y no es un diagnóstico. Se guardan los últimos 5 mapas solo en este navegador («Ver mi último mapa», «Borrar mapas guardados»).
+- A sweep from 200 Hz to 10 kHz with the hold gesture (about 2 minutes per ear), compared with the best-heard zones of the same ear (ISO 226 normal shape; the headphone too when known). It marks narrow, less sensitive zones between the test frequencies.
 
-## 2026-12-01 — Prueba «mantener apretado» junto a la de tonos
+## 2026-12-01 — “Hold while you hear it” test next to the tones
 
-- Nuevo tipo de prueba en la pantalla de inicio: «Tonos: respondo sí o no» (la de siempre, sigue por defecto) o «Mantener apretado mientras escucho» (seguimiento tipo Békésy): mientras se mantiene apretado el tono baja y al soltar sube; el umbral es el promedio de los giros. Se recuerda la elección.
-- Incluye silencios de control: si se sigue apretando cuando el tono se calla, el resultado lo advierte.
-- Funciona por oído (izquierdo y luego derecho) con auriculares, con pantalla táctil, ratón o barra espaciadora. Se detiene si la página pierde el foco.
-- «Mejorar este resultado» y «Probar de nuevo las no escuchadas» también funcionan con esta prueba: repiten solo las frecuencias necesarias y combinan por precisión.
-- Simulación (tools/simulate-hold-tracking.mjs): error medio ≈0,8 dB frente a 2–2,7 dB con tonos, y menos tiempo por frecuencia. Falta validarlo con personas reales antes de cambiar la prueba inicial.
+- New test type (Békésy-style tracking): while held the tone gets quieter, when released it gets louder; the threshold is the average of the turns. It includes silent checks, works per ear, with touch, mouse or space bar, and stops if the page loses focus.
+- Simulation (tools/simulate-hold-tracking.mjs): mean error ≈0.8 dB against 2–2.7 dB with tones, and less time per frequency. It still needs validating with real people before it becomes the default.
 
 ## Hear 3 — wider range and the phone’s own microphone · 2026-12-01
 

@@ -126,7 +126,7 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   source.connect(pre);
   const chain=(input,list,output,outIndex=0,inIndex=0)=>{
    let node=input,first=true;
-   for(const _ of list){
+   for(let i=0;i<list.length;i++){
     const f=ctx.createBiquadFilter();f.type='peaking';filters.push(f);
     if(first&&input.numberOfOutputs>1)node.connect(f,outIndex);else node.connect(f);
     node=f;first=false;
