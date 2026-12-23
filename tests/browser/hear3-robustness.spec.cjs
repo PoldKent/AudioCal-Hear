@@ -272,6 +272,11 @@ test('improving a result with tones survives a reload in the middle',async({page
 
 test('the space bar holds the pad in the sweep and in the hold test',async({page})=>{
  await fakeAudio(page);
+ // The simulated sweep normally ends at once: here it keeps playing.
+ await page.addInitScript(()=>{
+  const create=window.AudioContext.prototype.createOscillator;
+  window.AudioContext.prototype.createOscillator=function(){const o=create.call(this);o.stop=()=>{};return o;};
+ });
  await page.goto('/');
  await page.getByTestId('focus-begin').click();
  await page.getByTestId('focus-volume').check();
