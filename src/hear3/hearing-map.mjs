@@ -202,11 +202,11 @@ const half=x=>Math.round(x*2)/2;
  * same partial compensation as measured bands and at most half the boost
  * limit. Bands at a test frequency, or outside the tested span, unchanged.
  * curves: {left|right|joint: map curve}; measured: {channel: test Hz};
- * boostRatio: the one used for the measured bands (45 % or 60 %).
+ * boostRatio, cutRatio: the ones used for the measured bands.
  */
 export function addHear3MapDetail({rows,curves,measured,limits,minDb=HEAR3_MAP_EQ.detailMinDb,
- boostRatio=HEAR3_REFERENCE_BOOST_RATIO}={}){
- check(finite(boostRatio)&&boostRatio>0&&boostRatio<=1,'Proporción de compensación inválida.');
+ boostRatio=HEAR3_REFERENCE_BOOST_RATIO,cutRatio=HEAR3_MAP_EQ.cutRatio}={}){
+ check([boostRatio,cutRatio].every(r=>finite(r)&&r>0&&r<=1),'Proporción de compensación inválida.');
  check(Array.isArray(rows)&&limits&&finite(limits.boostDb)&&finite(limits.cutDb),'Resultado inválido.');
  const cap=limits.boostDb/2;
  return Object.freeze(rows.map(row=>{
@@ -215,7 +215,7 @@ export function addHear3MapDetail({rows,curves,measured,limits,minDb=HEAR3_MAP_E
   if(!curve||row.source!=='interpolated')return row;
   const detail=hear3MapDetailDb(curve,measured?.[channel]??[],row.frequencyHz);
   if(detail===null||Math.abs(detail)<minDb)return row;
-  const add=Math.max(-cap,Math.min(cap,detail*(detail>0?boostRatio:HEAR3_MAP_EQ.cutRatio)));
+  const add=Math.max(-cap,Math.min(cap,detail*(detail>0?boostRatio:cutRatio)));
   let gainDb=half(Math.max(-limits.cutDb,Math.min(limits.boostDb,row.gainDb+add)));
   if(Object.is(gainDb,-0))gainDb=0;
   return Object.freeze({...row,gainDb,source:'interpolated-map-detail',mapDetailDb:Math.round(detail*10)/10});

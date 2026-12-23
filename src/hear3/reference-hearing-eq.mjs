@@ -38,6 +38,22 @@ export const HEAR3_REFERENCE_BOOST_RATIO=0.45;
 /** At low listening volume music sits closer to threshold: more boost. */
 export const HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME=0.6;
 export const HEAR3_REFERENCE_CUT_RATIO=0.5;
+/**
+ * Strength chosen by ear on the result screen. 'normal' is the recommended
+ * calculation and stays exactly as above; the others only offer less or
+ * more of the same curve. Never a full compensation: music is played well
+ * above threshold, where hearing recovers part of the difference.
+ */
+export const HEAR3_REFERENCE_STRENGTHS=Object.freeze({
+ soft:Object.freeze({boost:0.3,boostLowVolume:0.45,cut:0.35}),
+ normal:Object.freeze({boost:HEAR3_REFERENCE_BOOST_RATIO,boostLowVolume:HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME,
+  cut:HEAR3_REFERENCE_CUT_RATIO}),
+ strong:Object.freeze({boost:0.6,boostLowVolume:0.7,cut:0.6}),
+});
+export function hear3StrengthRatios(strength='normal',{lowVolume=false}={}){
+ const s=HEAR3_REFERENCE_STRENGTHS[strength]??HEAR3_REFERENCE_STRENGTHS.normal;
+ return Object.freeze({boostRatio:lowVolume?s.boostLowVolume:s.boost,cutRatio:s.cut});
+}
 /** Smallest recommended change: below it the difference is within the margin of the test. */
 export const HEAR3_REFERENCE_MIN_CHANGE_DB=2;
 // ISO 226:2003 threshold of hearing (free field, dB SPL), 20 Hz–12.5 kHz.
@@ -202,8 +218,8 @@ function readHoldEar(ear,deviceCorrectionDb=null){
  * An ear measured by holding gives {channel, holdResults, range} instead.
  */
 export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',deviceCorrectionDb=null,
- boostRatio=HEAR3_REFERENCE_BOOST_RATIO}={}){
- check(finite(boostRatio)&&boostRatio>=0.2&&boostRatio<=0.8,'Proporción de compensación inválida.');
+ boostRatio=HEAR3_REFERENCE_BOOST_RATIO,cutRatio=HEAR3_REFERENCE_CUT_RATIO}={}){
+ check([boostRatio,cutRatio].every(r=>finite(r)&&r>=0.2&&r<=0.8),'Proporción de compensación inválida.');
  check(Object.hasOwn(HEAR3_REFERENCE_EQ_LIMITS,deviceCategory),'Tipo de equipo desconocido.');
  check(Array.isArray(ears)&&(ears.length===1||ears.length===2),'Se necesita uno o dos oídos.');
  const read=ears.map(ear=>ear?.holdResults?readHoldEar(ear,deviceCorrectionDb):readEar(ear,deviceCorrectionDb));
@@ -228,7 +244,7 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
   }else if(b.kind==='bracket'){
    deviationDb=b.thresholdDbfs-b.reference-offset;
    const reliability=b.width<=4?1:b.width<=8?0.85:0.7;
-   const ratio=(deviationDb>0?boostRatio:HEAR3_REFERENCE_CUT_RATIO)*reliability;
+   const ratio=(deviationDb>0?boostRatio:cutRatio)*reliability;
    gainDb=ratio*deviationDb;
    // Margin of the recommended gain: the threshold's uncertainty (robust SD)
    // scaled by the same compensation ratio, never below 0.5 dB.
@@ -238,7 +254,7 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
    // Heard even at the lowest level: at least this sensitive. Only a cut
    // can be justified, and only by the guaranteed part of the difference.
    deviationDb=b.thresholdDbfs-b.reference-offset;
-   gainDb=Math.min(0,HEAR3_REFERENCE_CUT_RATIO*deviationDb);
+   gainDb=Math.min(0,cutRatio*deviationDb);
    source='floor-bound';confidence='low';
   }else if(b.kind==='ceiling'){
    // Not heard even at the highest level: at least this much less sensitive.
@@ -263,7 +279,7 @@ export function calculateHear3ReferenceEq({ears,deviceCategory='headphones',devi
    referenceExtrapolated:b.frequencyHz>12500});
  }));
  return Object.freeze({
-  format:HEAR3_REFERENCE_EQ_FORMAT,method:HEAR3_REFERENCE_EQ_METHOD,deviceCategory,boostRatio,
+  format:HEAR3_REFERENCE_EQ_FORMAT,method:HEAR3_REFERENCE_EQ_METHOD,deviceCategory,boostRatio,cutRatio,
   mode:read.length===2?'binaural':'joint',
   limits,capDb:Math.max(limits.boostDb,limits.cutDb),
   reliableBands:reliable.length,offsetDb:offset===null?null:Number(offset.toFixed(2)),

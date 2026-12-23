@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## 2026-12-23 — Escuchar y elegir de oído
+
+- **Volumen igualado al comparar.** «Sin EQ» y «Tu EQ completo» sonaban al mismo nivel digital, pero un EQ que sube bandas se oye más fuerte, y lo más fuerte suele parecer mejor. Ahora cada opción se baja lo necesario para sonar igual de fuerte, según el espectro de tu propia canción (ponderación K de ITU-R BS.1770).
+- **Prueba a ciegas.** Ocho rondas de A contra B sin saber cuál es tu EQ. Hace falta la misma elección en 7 de 8 para hablar de preferencia clara. Con corrección del auricular también puedes comparar «Solo el auricular» con tu EQ completo, para saber si la parte de tu audición aporta.
+- **Intensidad:** suave (30 %), recomendada (45 %, sin cambios) o intensa (60 %). A volumen bajo: 45, 60 y 70 %.
+- **Graves y agudos** a tu gusto (±6 dB), aparte de la medición. Nunca suben una banda que marcaste como demasiado fuerte.
+- Los ajustes hechos a mano se conservan al cambiar intensidad, graves o agudos. Una prueba nueva empieza en lo recomendado.
+
 ## 2026-12-23 — Revisión profunda: cálculo, datos y audio
 
 **Resultado**

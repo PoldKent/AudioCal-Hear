@@ -360,6 +360,55 @@
         <label><input type="radio" name="preview-mode" value="full" checked data-testid="focus-preview-mode-full"><span data-hear-i18n="focus.preview.modeFull">Tu EQ completo</span></label>
        </fieldset>
       </div>
+      <div id="taste" class="listen-card" hidden data-testid="focus-taste">
+       <h3 data-hear-i18n="focus.taste.title">Ajústalo de oído</h3>
+       <p class="tiny" data-hear-i18n="focus.taste.lead">Con la canción sonando, elige lo que más te guste. Tu medición no cambia.</p>
+       <span class="taste-label" id="taste-strength-label" data-hear-i18n="focus.taste.strength">Intensidad</span>
+       <fieldset class="compare-modes" id="taste-strength" aria-labelledby="taste-strength-label" data-testid="focus-strength">
+        <label><input type="radio" name="taste-strength" value="soft" data-testid="focus-strength-soft"><span data-hear-i18n="focus.taste.soft">Suave</span></label>
+        <label><input type="radio" name="taste-strength" value="normal" checked data-testid="focus-strength-normal"><span data-hear-i18n="focus.taste.normal">Recomendada</span></label>
+        <label><input type="radio" name="taste-strength" value="strong" data-testid="focus-strength-strong"><span data-hear-i18n="focus.taste.strong">Intensa</span></label>
+       </fieldset>
+       <div class="taste-row">
+        <span class="taste-label" id="taste-bass-label" data-hear-i18n="focus.taste.bass">Graves</span>
+        <button id="taste-bass-down" class="step-button" type="button" aria-label="Menos graves" data-hear-i18n-aria-label="focus.taste.bassDown" data-testid="focus-bass-down">−</button>
+        <output id="taste-bass" class="eq-adjust-value" aria-labelledby="taste-bass-label" data-testid="focus-bass">0 dB</output>
+        <button id="taste-bass-up" class="step-button" type="button" aria-label="Más graves" data-hear-i18n-aria-label="focus.taste.bassUp" data-testid="focus-bass-up">+</button>
+       </div>
+       <div class="taste-row">
+        <span class="taste-label" id="taste-treble-label" data-hear-i18n="focus.taste.treble">Agudos</span>
+        <button id="taste-treble-down" class="step-button" type="button" aria-label="Menos agudos" data-hear-i18n-aria-label="focus.taste.trebleDown" data-testid="focus-treble-down">−</button>
+        <output id="taste-treble" class="eq-adjust-value" aria-labelledby="taste-treble-label" data-testid="focus-treble">0 dB</output>
+        <button id="taste-treble-up" class="step-button" type="button" aria-label="Más agudos" data-hear-i18n-aria-label="focus.taste.trebleUp" data-testid="focus-treble-up">+</button>
+       </div>
+       <button id="taste-reset" class="small-action" type="button" data-hear-i18n="focus.taste.reset" data-testid="focus-taste-reset" disabled>Volver a lo recomendado</button>
+      </div>
+      <div id="blind" class="listen-card" data-testid="focus-blind">
+       <h3 data-hear-i18n="focus.blind.title">Prueba a ciegas</h3>
+       <div id="blind-intro">
+        <p class="tiny" data-hear-i18n="focus.blind.lead">¿De verdad te gusta más? Compara A y B sin saber cuál es tu EQ. Son 8 rondas, al mismo volumen.</p>
+        <div id="blind-pair-row" hidden>
+         <label for="blind-pair" data-hear-i18n="focus.blind.pair">Qué comparar con tu EQ completo</label>
+         <select id="blind-pair" data-testid="focus-blind-pair"><option value="off" data-hear-i18n="focus.preview.modeOff">Sin EQ</option><option value="device" data-hear-i18n="focus.preview.modeDevice">Solo el auricular</option></select>
+        </div>
+        <p id="blind-message" class="inline-hint" role="status" data-testid="focus-blind-message"></p>
+        <button id="blind-start" class="small-action" type="button" data-hear-i18n="focus.blind.start" data-testid="focus-blind-start" disabled>Empezar prueba a ciegas</button>
+       </div>
+       <div id="blind-round" hidden>
+        <p id="blind-count" class="counter" role="status" data-testid="focus-blind-count"></p>
+        <div class="blind-pair-buttons">
+         <button id="blind-a" class="blind-side" type="button" aria-pressed="false" data-hear-i18n="focus.blind.listenA" data-testid="focus-blind-a">Escuchar A</button>
+         <button id="blind-b" class="blind-side" type="button" aria-pressed="false" data-hear-i18n="focus.blind.listenB" data-testid="focus-blind-b">Escuchar B</button>
+        </div>
+        <p id="blind-hint" class="tiny" data-hear-i18n="focus.blind.hint">Cambia entre A y B las veces que quieras. Luego elige.</p>
+        <div class="blind-pair-buttons">
+         <button id="blind-prefer-a" class="small-action" type="button" data-hear-i18n="focus.blind.preferA" data-testid="focus-blind-prefer-a" disabled>Prefiero A</button>
+         <button id="blind-prefer-b" class="small-action" type="button" data-hear-i18n="focus.blind.preferB" data-testid="focus-blind-prefer-b" disabled>Prefiero B</button>
+        </div>
+        <button id="blind-same" class="small-action" type="button" data-hear-i18n="focus.blind.same" data-testid="focus-blind-same" disabled>No noto diferencia</button>
+        <button id="blind-exit" class="text-action" type="button" data-hear-i18n="focus.blind.exit" data-testid="focus-blind-exit">Salir de la prueba</button>
+       </div>
+      </div>
       <details class="more-info">
        <summary data-hear-i18n="focus.preview.whereTitle">¿No tienes una canción a mano?</summary>
        <p class="tiny" data-hear-i18n="focus.preview.where">Usa una que ya tengas en tu dispositivo, o descarga música gratis y legal:</p>

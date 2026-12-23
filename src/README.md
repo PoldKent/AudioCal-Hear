@@ -12,7 +12,8 @@
 | Opening sweep | `sweep-planner.mjs`, `sweep-audio-runner.mjs` |
 | Tone test | `adaptive-discrete-exam.mjs`, `threshold-estimator.mjs`, `resumable-adaptive-exam.mjs`, `audio-session-controller.mjs`, `session-contract.mjs`, `web-audio-adapter.mjs`, `retest-control.mjs`, `audio-capability-preflight.mjs` |
 | Hold test and map | `hold-tracker.mjs`, `hold-audio.mjs`, `hearing-map.mjs` |
-| EQ | `reference-hearing-eq.mjs` (HearID-style, per ear), `eq-edit-history.mjs`, `eq-preview-player.mjs`, `eq-apply-guide.mjs` |
+| EQ | `reference-hearing-eq.mjs` (HearID-style, per ear), `eq-edit-history.mjs`, `eq-taste.mjs` (strength, bass, treble), `eq-apply-guide.mjs` |
+| Listen and compare | `eq-preview-player.mjs`, `loudness-match.mjs` (equal loudness), `blind-comparison.mjs` (blind A/B) |
 | The device's own sound | `headphone-models.mjs`, `own-headphone-models.mjs`, `hearing-baseline.mjs`, `acoustic-response.mjs` |
 | Microphone | `microphone-choice.mjs`, `ambient-noise-meter.mjs` |
 | Stored in the browser | `adaptive-progress-store.mjs` and `local-checkpoint-store.mjs` (unfinished tone test), `finished-test-store.mjs` (last finished test), `my-eq-store.mjs` («Mis EQ»), `clear-hear-data.mjs` |

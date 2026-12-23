@@ -17,7 +17,7 @@ A free, experimental browser-based listening and EQ personalization tool for hea
    - Choose one of two tests. **Tones:** it opens with a 20-second sweep (hold while you hear it), then you answer each tone: heard, not heard, not sure or too loud. **Hold while you hear it:** you hold while the tone is audible, with an optional fine adjustment in the same button.
    - At the end of either one, the **continuous map**: a sweep that follows your measured curve and finds detail between frequencies.
    - Everything you answer adds to the result. You can stop the sound at any time: the test pauses and continues where it was.
-3. **Review your result** on one screen: “Apply it” at the top, the device correction, the equalizer with both ears on one editable graph (with undo and reset), listening with your own song while comparing no EQ / headphone only / hearing only / full EQ, and the map.
+3. **Review your result** on one screen: “Apply it” at the top, the device correction, the equalizer with both ears on one editable graph (with undo and reset), listening with your own song while comparing no EQ / headphone only / hearing only / full EQ at equal loudness, choosing strength, bass and treble by ear, an 8-round blind test, and the map.
 4. **Apply it** by hand in your equalizer with the band-by-band guide. If your equalizer has one setting for both ears, use the average.
 5. If you want, **save it** in “My EQs” or **improve it** by repeating only the frequencies with the widest margin. If you close the page, “See my last result” opens it again.
 
