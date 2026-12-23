@@ -22,7 +22,7 @@ Bluetooth routing is controlled by your device's operating system. AudioCal Hear
 
 ## 5. Local data
 
-The application currently stores profiles and preferences in your browser, not in an AudioCal Hear account. People who share your device/browser or obtain an exported backup may access the information. Clearing browsing data may permanently remove profiles unless you have exported a backup. See the [Privacy Notice](PRIVACY.md).
+The application currently stores profiles and preferences in your browser, not in an AudioCal Hear account. People who share your device or browser may access the information. Clearing browsing data removes it permanently: the application does not create backups. See the [Privacy Notice](PRIVACY.md).
 
 ## 6. Intellectual property and brand references
 

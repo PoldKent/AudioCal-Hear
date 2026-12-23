@@ -1,6 +1,6 @@
 # AudioCal Hear 3 — Privacy and local data
 
-**English** · [Español](PRIVACY.es.md) · Reviewed 29 November 2026.
+**English** · [Español](PRIVACY.es.md) · Reviewed 23 December 2026.
 
 ## Overview
 
@@ -9,6 +9,7 @@ Hear 3 is an **experimental** static audio-personalization web app hosted on Git
 ## What the browser stores, and when
 
 - **Automatic in-progress recovery:** during the sweep and individual tones, Hear may maintain a checkpoint in your browser's local storage (falling back to tab-session storage when needed). This can include your declared device/EQ format, tone frequencies and digital levels, responses, recovery state, an immutable audit of retired answers and **“Too loud”** reports bound to verified tones. It allows a test to resume **without autoplay**. The checkpoint can exist before you choose to save a final EQ.
+- **Last finished test:** when you complete a test, Hear keeps its measurements in this browser so “See my last result” can open it again: the estimated digital level per frequency and ear, the map points, the counts of the control trials, the device type and, if you measured your speakers, their response. It contains no audio. Only one is kept: the next one replaces it, and it is deleted with “New test” on the result or with “Delete my data from this browser”.
 - **My EQs (optional):** only when you press “Save to My EQs” does Hear store, in this browser, the name you choose, the device type, and the curve's frequencies and values. Your tone answers are not stored there. Results saved with earlier versions appear in “My EQs” without changing the original copy.
 - **Preferences:** language, theme, device category and band layout can be remembered in the browser. Legacy loudness marks may remain in tab-session storage until cleared.
 - **Hearing baseline and own models (optional):** only if you press “Save as my hearing baseline” or “Save model” does Hear store, in this browser, your hearing deviations per frequency, or the estimated correction of a headphone under the name you choose. Your tone answers are not stored. “Delete my data from this browser” removes them.
@@ -21,7 +22,7 @@ Browser storage is not encrypted.
 
 You can delete a saved EQ from “My EQs”, or discard an incomplete test with the start-over option.
 
-Under “Help and data”, **“Delete my data from this browser”** removes, after a confirmation, everything AudioCal Hear stored here (My EQs, unfinished tests, preferences and data from earlier versions). It only deletes Hear's data and never touches what other sites store. It cannot erase copies on other devices or browsers, or hosting records. **Close other Hear tabs** before deleting to prevent another tab from writing data again.
+Under “Help and data”, **“Delete my data from this browser”** removes, after a confirmation, everything AudioCal Hear stored here (My EQs, the last test, unfinished tests, preferences and data from earlier versions). It only deletes Hear's data and never touches what other sites store. It cannot erase copies on other devices or browsers, or hosting records. **Close other Hear tabs** before deleting to prevent another tab from writing data again.
 
 If the browser clears the site's data, your saved EQs disappear. Anyone with access to your device could see them.
 

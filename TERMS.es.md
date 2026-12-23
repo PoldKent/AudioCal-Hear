@@ -22,7 +22,7 @@ La salida Bluetooth depende del sistema operativo del teléfono. AudioCal Hear n
 
 ## 5. Datos locales
 
-Los perfiles y preferencias se guardan actualmente en el navegador, no en una cuenta de AudioCal Hear. Las personas con acceso al navegador/dispositivo o a un respaldo exportado podrían ver esos datos. Si borras los datos del navegador, puedes perder tus perfiles salvo que tengas un respaldo. Consulta la [Política de privacidad](PRIVACY.es.md).
+Los perfiles y preferencias se guardan actualmente en el navegador, no en una cuenta de AudioCal Hear. Las personas con acceso a tu navegador o dispositivo podrían ver esos datos. Si borras los datos del navegador, se pierden: la aplicación no crea copias de respaldo. Consulta la [Política de privacidad](PRIVACY.es.md).
 
 ## 6. Propiedad intelectual y referencias comerciales
 

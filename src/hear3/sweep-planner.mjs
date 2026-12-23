@@ -132,6 +132,9 @@ export function planSweepConfirmations(plan, events, bands) {
 export function hear3SweepEvidence({plan,events,bands,levelDbfs,startHeard=null,guardOctaves=0.25,
   weight=0.5,binaural=false,untilSeconds=null}={}){
   const reports=checkedReports(plan,events);
+  // Never pressed: the listener may simply not have taken part (watching,
+  // reading). Silence is not evidence of "not heard".
+  if(!reports.some(r=>r.heard))return Object.freeze([]);
   // A sweep stopped early says nothing beyond the frequency it reached.
   const stoppedEarly=finite(untilSeconds)&&untilSeconds<plan.durationSeconds;
   const reachedHz=stoppedEarly?frequencyAtSweepTime(plan,Math.max(0,untilSeconds)):plan.maxHz;

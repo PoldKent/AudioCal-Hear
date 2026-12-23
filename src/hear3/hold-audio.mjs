@@ -17,15 +17,27 @@ export function createHear3HoldAudio({env=globalThis,range,channel='joint',onInt
  check(['left','right','joint'].includes(channel),'Canal inválido.');
  const AC=env.AudioContext??env.webkitAudioContext;
  check(typeof AC==='function','Este navegador no puede reproducir los tonos.');
- let ctx=null,osc=null,level=null,pulse=null,pan=null,running=false,nextPulse=0;
+ let ctx=null,osc=null,level=null,pulse=null,pan=null,running=false,nextPulse=0,request=0;
  const doc=env.document;
- const onHidden=()=>{if(doc?.hidden&&running){stop();onInterrupted('hidden');}};
+ const interrupted=reason=>{if(running){stop();onInterrupted(reason);}};
+ const onHidden=()=>{if(doc?.hidden)interrupted('hidden');};
+ // A phone call, the system or another app paused the audio: the tone is
+ // silent, and "not held" must not be read as "not heard".
+ const onState=()=>{if(ctx&&ctx.state!=='running')interrupted('context-suspended');};
+ // Headphones unplugged or another output: the levels are no longer comparable.
+ const onDevice=()=>interrupted('devicechange');
  async function start({frequencyHz,levelDbfs}){
   check(!running,'El tono ya está sonando.');
   check(finite(frequencyHz)&&frequencyHz>=20&&frequencyHz<=20000,'Frecuencia inválida.');
   check(finite(levelDbfs)&&levelDbfs>=range.minDbfs&&levelDbfs<=range.maxDbfs,'Nivel fuera del rango autorizado.');
-  ctx=new AC();
-  if(ctx.state!=='running')await ctx.resume?.();
+  const mine=++request,next=new AC();
+  ctx=next;
+  const closeNext=()=>{if(ctx===next)ctx=null;try{void next.close?.();}catch{}};
+  try{if(next.state!=='running')await next.resume?.();}
+  catch(error){closeNext();throw error;}
+  // Stopped or hidden while the audio was still starting.
+  if(mine!==request||doc?.hidden){closeNext();return false;}
+  if(next.state!=='running'){closeNext();throw Error('El audio no está activo.');}
   osc=ctx.createOscillator();osc.type='sine';
   osc.frequency.setValueAtTime(frequencyHz,ctx.currentTime);
   pulse=ctx.createGain();pulse.gain.setValueAtTime(0,ctx.currentTime);
@@ -39,7 +51,10 @@ export function createHear3HoldAudio({env=globalThis,range,channel='joint',onInt
   osc.start();
   running=true;nextPulse=ctx.currentTime;
   doc?.addEventListener?.('visibilitychange',onHidden);
+  ctx.addEventListener?.('statechange',onState);
+  env.navigator?.mediaDevices?.addEventListener?.('devicechange',onDevice);
   update({frequencyHz,levelDbfs,silent:false});
+  return true;
  }
  /** Called on every tracker step (about 20 times a second). */
  function update({frequencyHz,levelDbfs,silent=false}){
@@ -58,9 +73,12 @@ export function createHear3HoldAudio({env=globalThis,range,channel='joint',onInt
   }
  }
  function stop(){
+  request++;                    // also cancels a start still waiting
   if(!running)return false;
   running=false;
   doc?.removeEventListener?.('visibilitychange',onHidden);
+  ctx.removeEventListener?.('statechange',onState);
+  env.navigator?.mediaDevices?.removeEventListener?.('devicechange',onDevice);
   try{const now=ctx.currentTime;level.gain.cancelScheduledValues?.(now);level.gain.setValueAtTime(0,now);osc.stop(now+0.02);}catch{}
   for(const n of [osc,pulse,level,pan])try{n?.disconnect();}catch{}
   try{void ctx.close?.();}catch{}

@@ -14,19 +14,18 @@ A free, experimental browser-based listening and EQ personalization tool for hea
 
 1. **Prepare** on short screens: your device (headphones, speakers or a parked car), the bands of your equalizer (4 to 31, or your own frequencies), the headphone model if you want its factory sound removed, the test type and a low, comfortable, fixed volume. Never turn the volume up to chase an inaudible tone.
 2. **Take the test**, one ear at a time:
-   - A 20-second opening sweep: hold while you hear it.
-   - The main test, your choice: **tones** (you answer heard, not heard, not sure or too loud) or **hold while you hear it**, with an optional fine adjustment in the same button.
-   - At the end, the **continuous map**: a sweep that follows your measured curve and finds detail between frequencies.
-   - Everything you answer adds to the result. You can stop the sound at any time.
+   - Choose one of two tests. **Tones:** it opens with a 20-second sweep (hold while you hear it), then you answer each tone: heard, not heard, not sure or too loud. **Hold while you hear it:** you hold while the tone is audible, with an optional fine adjustment in the same button.
+   - At the end of either one, the **continuous map**: a sweep that follows your measured curve and finds detail between frequencies.
+   - Everything you answer adds to the result. You can stop the sound at any time: the test pauses and continues where it was.
 3. **Review your result** on one screen: “Apply it” at the top, the device correction, the equalizer with both ears on one editable graph (with undo and reset), listening with your own song while comparing no EQ / headphone only / hearing only / full EQ, and the map.
 4. **Apply it** by hand in your equalizer with the band-by-band guide. If your equalizer has one setting for both ears, use the average.
-5. If you want, **save it** in “My EQs” or **improve it** by repeating only the frequencies with the widest margin.
+5. If you want, **save it** in “My EQs” or **improve it** by repeating only the frequencies with the widest margin. If you close the page, “See my last result” opens it again.
 
 ## Current capabilities
 
 | Area | Hear 3 |
 |---|---|
-| Test | Opening sweep, tones or “hold while you hear it” with fine adjustment, continuous map; silent checks, 1 kHz retest, noise monitoring |
+| Test | Tones (with an opening sweep) or “hold while you hear it” with fine adjustment, continuous map; silent checks, 1 kHz retest, noise monitoring |
 | EQ | Compared with a normal ear (ISO 226, HearID style), compensates 45 % of what you hear worse (60 % at low volume), headphone factory correction when known, editable |
 | Devices | Headphones (OPRA models and measurements used with permission, or your own models), speakers and cars measured with the microphone |
 | Data | “My EQs”: up to 50 named curves in this browser; “Delete my data” removes only Hear's data |

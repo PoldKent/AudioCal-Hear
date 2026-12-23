@@ -7,13 +7,15 @@
 
 | Area | Modules |
 |---|---|
-| Main experience | `focus-experience.mjs`, `focus-experience.css` |
-| Tone test and audio | `adaptive-discrete-exam.mjs`, `resumable-adaptive-exam.mjs`, `audio-session-controller.mjs`, `checkpointed-audio-session.mjs`, `web-audio-adapter.mjs`, `sweep-planner.mjs`, `sweep-audio-runner.mjs`, `audio-capability-preflight.mjs` |
-| EQ | `reference-hearing-eq.mjs` (HearID-style, per ear), `eq-band-layouts.mjs`, `eq-edit-history.mjs`, `eq-preview-player.mjs`, `immediate-eq-result.mjs` |
-| Saved results (library and editor) | `catalog-*.mjs`, `adaptive-catalog-archive.mjs`, `provisional-eq-editor.mjs`, `bounded-eq-engine.mjs`, `experimental-listening-eq.mjs`, `manual-eq-application-guide.mjs` |
-| Data from the previous version | `legacy-v2-*.mjs`, `guarded-dual-archive-restore.mjs` (only read users' old stored data) |
-| Privacy and diagnostics | `scoped-storage-cleanup.mjs`, `private-photo-sanitizer.mjs`, `local-diagnostics.mjs` |
-| Shell | `app-i18n.mjs` (8 languages), `app-theme.mjs`, `app-shell.css`, `offline-optin.mjs` |
+| Main experience (every screen) | `focus-experience.mjs`, `focus-experience.css`, `ui-icons.mjs`, `app-i18n.mjs` (8 languages) |
+| Which frequencies, how long | `test-frequency-plan.mjs`, `eq-band-layouts.mjs` |
+| Opening sweep | `sweep-planner.mjs`, `sweep-audio-runner.mjs` |
+| Tone test | `adaptive-discrete-exam.mjs`, `threshold-estimator.mjs`, `resumable-adaptive-exam.mjs`, `audio-session-controller.mjs`, `session-contract.mjs`, `web-audio-adapter.mjs`, `retest-control.mjs`, `audio-capability-preflight.mjs` |
+| Hold test and map | `hold-tracker.mjs`, `hold-audio.mjs`, `hearing-map.mjs` |
+| EQ | `reference-hearing-eq.mjs` (HearID-style, per ear), `eq-edit-history.mjs`, `eq-preview-player.mjs`, `eq-apply-guide.mjs` |
+| The device's own sound | `headphone-models.mjs`, `own-headphone-models.mjs`, `hearing-baseline.mjs`, `acoustic-response.mjs` |
+| Microphone | `microphone-choice.mjs`, `ambient-noise-meter.mjs` |
+| Stored in the browser | `adaptive-progress-store.mjs` and `local-checkpoint-store.mjs` (unfinished tone test), `finished-test-store.mjs` (last finished test), `my-eq-store.mjs` («Mis EQ»), `clear-hear-data.mjs` |
 | Release process | `release-evidence-gate.mjs` (used by tests and `docs/hear3/release-evidence-gate.json`) |
 
 ## Maintenance commands
