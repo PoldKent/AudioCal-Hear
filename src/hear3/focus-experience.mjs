@@ -6,9 +6,13 @@
  */
 import {createSweepPlan,planSweepConfirmations,frequencyAtSweepTime,hear3SweepEvidence} from './sweep-planner.mjs';
 import {createSweepAudioRunner} from './sweep-audio-runner.mjs';
-import {createHear3EqPreviewPlayer,planHear3PreviewFilters} from './eq-preview-player.mjs';
+import {createHear3EqPreviewPlayer} from './eq-preview-player.mjs';
 import {calculateHear3ReferenceEq,summarizeHear3DigitalRangeCoverage,hear3ToneEarMeasurements,
- HEAR3_REFERENCE_BOOST_RATIO,HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME} from './reference-hearing-eq.mjs';
+ hear3StrengthRatios} from './reference-hearing-eq.mjs';
+import {planHear3MatchedLevels,HEAR3_LOUDNESS_HZ} from './loudness-match.mjs';
+import {createHear3BlindComparison} from './blind-comparison.mjs';
+import {addHear3Taste,loadHear3Taste,saveHear3Taste,normalizeHear3Taste,isHear3NeutralTaste,
+ HEAR3_NEUTRAL_TASTE,HEAR3_TASTE_LIMIT_DB,HEAR3_TASTE_STEP_DB} from './eq-taste.mjs';
 import {createHear3MyEqStore} from './my-eq-store.mjs';
 import {clearHear3BrowserData,removeHear3OfflineCopy} from './clear-hear-data.mjs';
 import {planHear3EqGuide} from './eq-apply-guide.mjs';
@@ -301,6 +305,11 @@ export function mountHearFocus({doc=document,env=window}={}){
  // The map is the last stage of the main test (hold gesture, both test types).
  let shownMap=null,toneRefining=false,mapEffect=null,mapNote=null,drawnMap='';
  let hearingOnlyRows=null,deviceOnlyRows=null;
+ // Chosen by ear on the result: strength of the hearing part, bass, treble.
+ // resultEars: the measurement shown, to calculate it again with another strength.
+ let taste=loadHear3Taste(env.localStorage),resultEars=null;
+ // Blind A/B test in progress, and the message shown when there is none.
+ let blind=null,blindMessage=null;
  // Gains as last saved in (or opened from) «Mis EQ».
  let savedGains=null;
  // Improving a result with the OTHER test type (chosen on the ready screen):
@@ -432,7 +441,7 @@ export function mountHearFocus({doc=document,env=window}={}){
   // Back from a test (stopped, interrupted): straight to the last step.
   if(next==='ready'&&changed)readyStep=['sweep','tones','hold'].includes(view)?'start':null;
   view=next;
-  if(next!=='result')stopPreview();
+  if(next!=='result'){endBlind();stopPreview();}
   if(next==='tones')void noiseWatch.start();else noiseWatch.stop();
   if(next!=='ready')stopAcousticTwo();
   if(changed){hideFrequencySwitch('tones');hideFrequencySwitch('hold');lastToneBand=null;}
@@ -616,20 +625,20 @@ export function mountHearFocus({doc=document,env=window}={}){
   output('eq-preview-play-label',previewMsg(playing?'pause':'play'));
   addHear3Icon(element('eq-preview-play'),playing?'pause':'play',{doc});
   output('eq-preview-status',previewMsg(previewStatus.key,previewStatus.values));
+  renderBlind();
  }
  const previewMode=()=>doc.querySelector('input[name="preview-mode"]:checked')?.value??'full';
  const plainRows=rows=>rows.map(r=>({channel:r.channel??'joint',frequencyHz:r.frequencyHz,gainDb:r.gainDb}));
- // Every option plays at the SAME digital level (the lowest pre-gain of all),
- // so switching compares sound, not loudness.
- function applyPreviewMode(player){
+ // Every option sounds equally LOUD (a curve that boosts is turned down), so
+ // switching compares sound, not volume.
+ function applyPreviewMode(player,mode=blind?.mode??previewMode()){
   if(!review)return;
-  const sets={full:review.rows,hearing:hearingOnlyRows??review.rows,device:deviceOnlyRows??review.rows};
-  let pre=0;
-  for(const rows of Object.values(sets)){
-   try{pre=Math.min(pre,planHear3PreviewFilters(plainRows(rows)).preGainDb);}catch{}
-  }
-  const mode=previewMode();
-  player.setEq(plainRows(mode==='off'?review.rows:sets[mode]),{preGainDb:pre});
+  const full=plainRows(review.rows);
+  const sets={off:full.map(r=>({...r,gainDb:0})),full,
+   hearing:hearingOnlyRows?plainRows(hearingOnlyRows):full,device:deviceOnlyRows?plainRows(deviceOnlyRows):full};
+  let levels=null;
+  try{levels=planHear3MatchedLevels({sets,power:player.getSongPower()});}catch{}
+  player.setEq(sets[mode],{preGainDb:levels?.[mode]?.preGainDb});
   player.setBypass(mode==='off');
  }
  function ensurePreview(){
@@ -639,7 +648,9 @@ export function mountHearFocus({doc=document,env=window}={}){
    const audio=doc.createElement('audio');
    audio.preload='none';
    audio.addEventListener('ended',()=>{preview?.stop();setPreviewStatus('stopped');});
-   preview=createHear3EqPreviewPlayer({env,audio});
+   preview=createHear3EqPreviewPlayer({env,audio,spectrumHz:HEAR3_LOUDNESS_HZ,
+    // The song itself is known now: match the levels to it, not to typical music.
+    onSpectrum:()=>{try{applyPreviewMode(preview);}catch{}}});
   }
   return preview;
  }
@@ -652,6 +663,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  function previewFile(){
   const file=element('eq-preview-file').files?.[0];
   if(!file)return;
+  endBlind();blindMessage=null;
   try{
    const player=ensurePreview();
    player.loadFile(file);
@@ -672,12 +684,107 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  function previewPlayingStatus(){
   const st=preview?.getState();
-  if(st?.state!=='playing')return;
+  if(st?.state!=='playing'||blind)return;
   const mode=previewMode();
   if(st.bypass)setPreviewStatus('playingFlat');
   else if(mode==='device')setPreviewStatus('playingDevice');
   else if(mode==='hearing')setPreviewStatus('playingHearing');
-  else setPreviewStatus('playingEq',{pre:String(st.preGainDb).replace('-','−')});
+  else setPreviewStatus('playingEq');
+ }
+ // ---- Adjust it by ear: strength, bass and treble (never the measurement) ----
+ const tasteMsg=key=>translateHear3Ui('focus.taste.'+key,uiLang())??key;
+ function renderTaste(){
+  element('taste').hidden=Boolean(blind)||!(measuredDraft&&resultEars&&!resultFromSaved);
+  for(const radio of element('taste-strength').querySelectorAll('input'))radio.checked=radio.value===taste.strength;
+  for(const [id,value] of [['bass',taste.bassDb],['treble',taste.trebleDb]]){
+   output('taste-'+id,formatHearFocusGain(value));
+   element('taste-'+id+'-down').disabled=value<=-HEAR3_TASTE_LIMIT_DB;
+   element('taste-'+id+'-up').disabled=value>=HEAR3_TASTE_LIMIT_DB;
+  }
+  element('taste-reset').disabled=isHear3NeutralTaste(taste);
+ }
+ function changeTaste(change){
+  if(!measuredDraft||!resultEars||resultFromSaved||blind)return;
+  const next=normalizeHear3Taste({...taste,...change});
+  const strengthChanged=next.strength!==taste.strength;
+  taste=next;saveHear3Taste(env.localStorage,taste);
+  if(strengthChanged)measuredDraft=calculateHear3ReferenceEq({ears:resultEars,deviceCategory:resultCategory,...resultRatios(),
+   deviceCorrectionDb:resultCorrection?f=>resultCorrection.atDb(f):null});
+  // The change must be heard: leave «Sin EQ» and the partial options.
+  if(previewMode()!=='full')doc.querySelector('input[name="preview-mode"][value="full"]').checked=true;
+  applyEqLayout({keepEdits:true});
+  renderRatioNote();renderTaste();
+ }
+ // A new test starts from the recommended result, not from an old taste.
+ function resetTaste(){taste=HEAR3_NEUTRAL_TASTE;saveHear3Taste(env.localStorage,taste);}
+ // ---- Blind test: your EQ against another option, without saying which ----
+ const blindMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
+  translateHear3Ui('focus.blind.'+key,uiLang())??key);
+ const blindOther=mode=>previewMsg(mode==='device'?'modeDevice':'modeOff');
+ function blindText(){
+  if(!blindMessage)return (preview?.getState().state??'empty')==='empty'?blindMsg('pickFirst'):'';
+  if(blindMessage.key!=='result')return blindMsg(blindMessage.key);
+  const {result:r,other}=blindMessage;
+  return blindMsg('score',{eq:r.wins.full,other:blindOther(other),n:r.wins[other],same:r.same})+' '+
+   blindMsg(r.preferred==='full'?'clearEq':r.preferred?'clearOther':'unclear');
+ }
+ function renderBlind(){
+  const st=blind?.test.getState();
+  element('blind-intro').hidden=Boolean(blind);
+  element('blind-round').hidden=!blind;
+  element('eq-preview').hidden=Boolean(blind);
+  element('blind-pair-row').hidden=!deviceOnlyRows;
+  element('blind-start').disabled=(preview?.getState().state??'empty')==='empty';
+  output('blind-start',blindMsg(blindMessage?.key==='result'?'again':'start'));
+  output('blind-message',blindText());
+  if(!st)return;
+  output('blind-count',blindMsg('round',{n:st.round,total:st.rounds}));
+  for(const side of ['A','B']){
+   const node=element('blind-'+side.toLowerCase());
+   node.setAttribute('aria-pressed',String(st.playing===side&&preview?.getState().state==='playing'));
+   element('blind-prefer-'+side.toLowerCase()).disabled=!st.canAnswer;
+  }
+  element('blind-same').disabled=!st.canAnswer;
+ }
+ function startBlind(){
+  if(!review||!preview||preview.getState().state==='empty')return;
+  const other=deviceOnlyRows&&element('blind-pair').value==='device'?'device':'off';
+  const base=other==='device'?deviceOnlyRows.map(r=>r.gainDb):review.rows.map(()=>0);
+  if(review.rows.every((r,i)=>r.gainDb===base[i])){blindMessage={key:'identical'};renderBlind();return;}
+  stopPreview();preview.setLoop(true);
+  blindMessage=null;
+  blind={test:createHear3BlindComparison({options:['full',other]}),other,mode:'full'};
+  renderTaste();renderBlind();
+  element('blind-a').focus({preventScroll:true});
+ }
+ async function listenBlind(side){
+  if(!blind)return;
+  const current=blind;
+  current.mode=current.test.listen(side);
+  applyPreviewMode(preview);
+  if(preview.getState().state!=='playing'){
+   try{await preview.play({userInitiated:true});}
+   catch{if(blind===current){endBlind('failed');renderBlind();}return;}
+  }
+  if(blind===current)renderBlind();
+ }
+ function answerBlind(side){
+  if(!blind||!blind.test.getState().canAnswer)return;
+  const {test,other}=blind;
+  if(test.answer(side)){
+   endBlind();blindMessage={key:'result',result:test.result(),other};
+   renderBlind();element('blind-start').focus({preventScroll:true});
+   return;
+  }
+  renderBlind();element('blind-a').focus({preventScroll:true});
+ }
+ // Closes the test (finished, left, or the EQ changed) and silences it.
+ function endBlind(key=null){
+  if(!blind)return;
+  blind=null;blindMessage=key?{key}:null;
+  preview?.setLoop(false);stopPreview();
+  setPreviewStatus('stopped');
+  renderTaste();
  }
  function buildEq(){
   if(!exam)return false;
@@ -714,6 +821,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  function presentResultDraft(ears){
   const category=earMode==='binaural'?'headphones':element('category').value;
   resultCategory=category;savedEqId=null;savedGains=null;resultFromSaved=false;
+  resultEars=ears;blindMessage=null;
   // HearID-style: deviation from a normal-hearing reference, per ear.
   const model=category==='headphones'?chosenModel:null;
   resultCorrection=model?createHear3ModelCorrection(model):null;
@@ -723,23 +831,26 @@ export function mountHearFocus({doc=document,env=window}={}){
   // from hearing exactly like a headphone's factory sound.
   if(category===acousticCategory&&acousticCorrection)resultCorrection=acousticCorrection;
   if(!model&&category==='headphones'&&hearingBaseline&&element('baseline-use').checked){
-   const plain=calculateHear3ReferenceEq({ears,deviceCategory:category,boostRatio:boostRatio()});
+   const plain=calculateHear3ReferenceEq({ears,deviceCategory:category,...resultRatios()});
    resultCorrection=estimateHear3DeviceCorrection({draft:plain,baseline:hearingBaseline});
   }
-  const draft=calculateHear3ReferenceEq({ears,deviceCategory:category,boostRatio:boostRatio(),
+  const draft=calculateHear3ReferenceEq({ears,deviceCategory:category,...resultRatios(),
    deviceCorrectionDb:resultCorrection?f=>resultCorrection.atDb(f):null});
   measuredDraft=draft;
   return draft;
  }
  // Shows the measured result in the equalizer's own bands (any layout).
- function applyEqLayout(){
+ // keepEdits: the same bands with another strength or taste, so what was
+ // adjusted by hand stays on top.
+ function applyEqLayout({keepEdits=false}={}){
   const draft=measuredDraft;
+  const edits=keepEdits&&eqHistory?eqHistory.current().map((v,i)=>v-eqHistory.original()[i]):null;
   let rows=mapHear3EqToBands({rows:draft.rows,eqFrequencies:eqLayout().map(b=>b.frequencyHz),limits:draft.limits});
   // Bands between test frequencies get the map detail the test cannot see.
   if(shownMap&&!resultFromSaved){
    const measured={};
    for(const r of draft.rows)(measured[r.channel??'joint']??=[]).push(r.frequencyHz);
-   rows=addHear3MapDetail({rows,limits:draft.limits,measured,boostRatio:draft.boostRatio,
+   rows=addHear3MapDetail({rows,limits:draft.limits,measured,boostRatio:draft.boostRatio,cutRatio:draft.cutRatio,
     curves:Object.fromEntries(Object.entries(shownMap.ears).map(([c,e])=>[c,e.curve]))});
   }
   // Parts of the EQ, to compare while listening: your hearing only, and
@@ -750,11 +861,15 @@ export function mountHearFocus({doc=document,env=window}={}){
    deviceOnlyRows=addHear3FactoryCorrection({rows:rows.map(r=>({...r,gainDb:0})),correction:resultCorrection,limits:draft.limits});
    rows=addHear3FactoryCorrection({rows,correction:resultCorrection,limits:draft.limits});
   }
+  rows=addHear3Taste({rows,taste,limits:draft.limits});
   originalReview=Object.freeze({rows,capDb:draft.capDb,limits:draft.limits,
    mode:draft.mode,warning:msg('copyCaution')});
   eq=Object.freeze({...draft,rows});
   eqHistory=createHear3EqEditHistory({initial:originalReview.rows.map(r=>r.gainDb),capDb:originalReview.capDb});
-  dragValues=null;selectedBand=null;graphKey='';
+  dragValues=null;
+  if(edits){
+   if(edits.some(v=>v!==0))eqHistory.record(eqHistory.original().map((v,i)=>clampGain(v+edits[i])));
+  }else{selectedBand=null;graphKey='';}
   syncEqEdits();
   renderResultLayout();
  }
@@ -981,6 +1096,8 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  function syncEqEdits(){
   if(!eqHistory||!originalReview)return;
+  // A blind test compares one fixed curve; an old score is not about this one.
+  if(blind)endBlind('changed');else blindMessage=null;
   const values=currentValues();
   if(selectedBand!==null&&selectedBand>=values.length)selectedBand=null;
   const edited=values.some((v,i)=>v!==originalReview.rows[i].gainDb);
@@ -1231,6 +1348,7 @@ export function mountHearFocus({doc=document,env=window}={}){
    go('tones');return;
   }
   if(readCheckpoint())throw fail('pending');
+  resetTaste();
   const selectedLevel=Number(element('start-level').value);
   try{env.localStorage?.setItem(startLevelKey,String(selectedLevel));}catch{}
   if(!HEAR_FOCUS_START_LEVELS.includes(selectedLevel))throw Error('Invalid initial digital level');
@@ -1390,7 +1508,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  const mapKey='hear3:map-include:v1';
  // Low listening volume: music sits closer to threshold, so 60 % instead of 45 %.
  const lowVolumeKey='hear3:low-volume:v1';
- const boostRatio=()=>element('low-volume-toggle').checked?HEAR3_REFERENCE_BOOST_RATIO_LOW_VOLUME:HEAR3_REFERENCE_BOOST_RATIO;
+ const resultRatios=()=>hear3StrengthRatios(taste.strength,{lowVolume:element('low-volume-toggle').checked});
  const mapIncluded=()=>element('map-include-toggle').checked;
  const fineEnabled=()=>element('hold-fine-toggle').checked;
  const fineMsg=(key,values={})=>Object.entries(values).reduce((t,[k,v])=>t.replaceAll('{'+k+'}',String(v)),
@@ -1796,11 +1914,15 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  // ---- Result: one screen with sections (the map section only with a map) ----
  function renderRatioNote(){
-  const ratio=measuredDraft?.boostRatio;
-  output('eq-ratio-note',Number.isFinite(ratio)?translateHear3Ui(ratio>HEAR3_REFERENCE_BOOST_RATIO?'focus.ratio.noteLow':'focus.ratio.note',uiLang()):'');
+  const lowVolume=element('low-volume-toggle').checked;
+  const percent=strength=>Math.round(hear3StrengthRatios(strength,{lowVolume}).boostRatio*100);
+  output('eq-ratio-note',!measuredDraft?'':taste.strength==='normal'
+   ?translateHear3Ui(lowVolume?'focus.ratio.noteLow':'focus.ratio.note',uiLang())
+   :translateHear3Ui('focus.ratio.noteStrength',uiLang()).replace('{s}',tasteMsg(taste.strength))
+    .replace('{p}',percent(taste.strength)).replace('{r}',percent('normal')));
  }
  function renderResultSteps(){
-  renderRatioNote();
+  renderRatioNote();renderTaste();
   for(const node of element('result').querySelectorAll('.result-step')){
    node.hidden=node.dataset.step==='map'&&!(shownMap&&!resultFromSaved);
   }
@@ -2379,6 +2501,7 @@ export function mountHearFocus({doc=document,env=window}={}){
  }
  function closeResult(){
   review=null;eq=null;eqHistory=null;originalReview=null;levelCoverage=null;savedEqId=null;measuredDraft=null;
+  endBlind();blindMessage=null;resultEars=null;
   resultCorrection=null;hearingOnlyRows=null;deviceOnlyRows=null;savedGains=null;mapNote=null;
   element('factory-block').hidden=true;renderSource('factory-source',null);
   element('baseline-save').hidden=true;output('baseline-status','');
@@ -2817,6 +2940,19 @@ export function mountHearFocus({doc=document,env=window}={}){
  });
  element('start-level').addEventListener('change',()=>{resetReference();referenceBlocked=false;element('volume-ok').checked=false;renderReference();});
  element('volume-ok').addEventListener('change',()=>{if(element('volume-ok').checked)notice('');else resetReference();renderReference();});
+ element('taste-strength').addEventListener('change',event=>void run(()=>changeTaste({strength:event.target.value})));
+ for(const [id,key] of [['bass','bassDb'],['treble','trebleDb']]){
+  listen('taste-'+id+'-down',()=>changeTaste({[key]:taste[key]-HEAR3_TASTE_STEP_DB}));
+  listen('taste-'+id+'-up',()=>changeTaste({[key]:taste[key]+HEAR3_TASTE_STEP_DB}));
+ }
+ listen('taste-reset',()=>changeTaste(HEAR3_NEUTRAL_TASTE));
+ listen('blind-start',startBlind);
+ element('blind-a').addEventListener('click',()=>void listenBlind('A').catch(error));
+ element('blind-b').addEventListener('click',()=>void listenBlind('B').catch(error));
+ listen('blind-prefer-a',()=>answerBlind('A'));
+ listen('blind-prefer-b',()=>answerBlind('B'));
+ listen('blind-same',()=>answerBlind('same'));
+ listenNow('blind-exit',()=>{endBlind();renderBlind();});
  listen('reference-play',playReference);
  listen('reference-accept',acceptReference);
  element('reference-stop').addEventListener('click',cancelReference);

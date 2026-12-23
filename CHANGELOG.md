@@ -2,6 +2,14 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-23 — Listen and choose by ear
+
+- **Equal loudness when comparing.** “No EQ” and “Your full EQ” played at the same digital level, but an EQ that boosts sounds louder, and louder is easily taken for better. Each option is now turned down as needed to sound equally loud, using the spectrum of your own song (ITU-R BS.1770 K-weighting).
+- **Blind test.** Eight rounds of A against B without knowing which one is your EQ. The same choice in 7 of 8 is needed to call it a clear preference. With a headphone correction you can also compare “Headphone only” with your full EQ, to learn whether the hearing part adds anything.
+- **Strength:** soft (30 %), recommended (45 %, unchanged) or strong (60 %). At low volume: 45, 60 and 70 %.
+- **Bass and treble** to taste (±6 dB), apart from the measurement. They never raise a band you marked as too loud.
+- Manual adjustments are kept when strength, bass or treble change. A new test starts from the recommended result.
+
 ## 2026-12-23 — Deep review: calculation, data and audio
 
 **Result**

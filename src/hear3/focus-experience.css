@@ -467,3 +467,25 @@ details.more-info>p{margin:6px 0}
 .hold-pad.is-fine .fine-track{display:block;position:absolute;right:22px;top:20px;bottom:20px;left:auto;margin:0;width:4px}
 .hold-pad.is-fine .fine-marker{left:2px}
 .hold-fine .fine-buttons{margin-top:2px}
+
+/* Adjust by ear and blind test: cards below the song */
+.listen-card{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:12px auto 6px;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--surface);text-align:center}
+.listen-card[hidden],.listen-card [hidden]{display:none}
+.listen-card h3{margin:0;font-size:1.05rem}
+.listen-card p{margin:0}
+.listen-card .small-action{margin:0 auto}
+.listen-card .compare-modes{box-sizing:border-box;min-width:0}
+.listen-card .compare-modes label:has(input:checked){background:var(--panel)}
+.taste-label{font-weight:700;font-size:.9rem;color:var(--text)}
+.taste-row{display:grid;grid-template-columns:1fr 46px 72px 46px;align-items:center;gap:10px;text-align:left}
+#taste-strength-label{margin-bottom:-6px}
+#blind-intro,#blind-round{display:flex;flex-direction:column;gap:12px}
+#blind-pair-row{display:flex;flex-direction:column;gap:6px;text-align:left}
+.blind-pair-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.blind-pair-buttons .small-action{width:100%;min-height:50px}
+.blind-side{min-height:84px;border-radius:18px;border:2px solid var(--outline);background:transparent;color:var(--text);font:inherit;font-weight:750;font-size:1.05rem;cursor:pointer}
+.blind-side:hover{border-color:var(--mint2)}
+.blind-side[aria-pressed=true]{border-color:var(--mint2);background:color-mix(in srgb,var(--mint2) 18%,transparent)}
+.blind-side:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.listen-card .text-action{align-self:center;background:none;border:0;padding:8px;color:var(--muted);font:inherit;font-size:.86rem;text-decoration:underline;cursor:pointer}
+#blind-message:empty{display:none}

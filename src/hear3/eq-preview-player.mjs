@@ -3,8 +3,9 @@
  *
  * The file stays on the device (object URL, never uploaded or stored).
  * Playback starts only after an explicit click. A fixed digital pre-gain
- * keeps the filtered peak below 0 dBFS in this ideal model and is the SAME
- * with and without EQ, so the A/B comparison is not "louder = better".
+ * keeps the filtered peak below 0 dBFS in this ideal model. The caller can
+ * ask for a lower one, so that every compared curve sounds equally loud
+ * (loudness-match.mjs) and the comparison is not "louder = better".
  * This is a preview in the browser: it does not change any device EQ and
  * is not a calibrated or SPL-safe measurement.
  */
@@ -13,6 +14,8 @@ const finite=n=>typeof n==='number'&&Number.isFinite(n);
 export const HEAR3_PREVIEW_MAX_FILE_BYTES=200*1024*1024;
 export const HEAR3_PREVIEW_GUARD_DB=1;
 export const HEAR3_PREVIEW_REFERENCE_RATE=48000;
+/** "timeupdate" arrives about 4 times per second. */
+export const HEAR3_PREVIEW_MIN_FRAMES=8;
 const AUDIO_NAME=/\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|webm)$/i;
 
 /** RBJ peaking-filter Q for a bandwidth of N octaves. */
@@ -35,6 +38,10 @@ function cascadeDbAt(filters,hz,rate){
   db+=10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di));
  }
  return db;
+}
+/** Response (dB) of one planned channel at a frequency. */
+export function hear3PreviewChannelDb(channel,hz,rate){
+ return cascadeDbAt(channel.filters,hz,rate);
 }
 /**
  * Plans one peaking filter per declared band (Q from the spacing between
@@ -81,7 +88,7 @@ export function planHear3PreviewFilters(rows,{sampleRateHz=HEAR3_PREVIEW_REFEREN
    for(let i=0;i<=480;i++)points.push(20*(1000**(i/480))); // 20 Hz – 20 kHz, log grid
    for(const hz of points)if(hz<sampleRateHz/2)peakDb=Math.max(peakDb,cascadeDbAt(modelled,hz,sampleRateHz));
   }
-  return Object.freeze({channel,bands:Object.freeze(bands)});
+  return Object.freeze({channel,bands:Object.freeze(bands),filters:Object.freeze(modelled)});
  });
  const need=anyActive?Math.max(0,peakDb)+HEAR3_PREVIEW_GUARD_DB:0;
  const preGainDb=need?-Math.ceil(need*4-1e-9)/4:0;
@@ -97,8 +104,32 @@ export function isHear3PreviewAudioFile(file){
  * Creates a lazily wired Web Audio preview around an <audio> element.
  * Nothing is played, decoded or connected until play({userInitiated:true}).
  */
-export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
+export function createHear3EqPreviewPlayer({env=globalThis,audio,spectrumHz=null,onSpectrum=null}={}){
  check(audio&&typeof audio.play==='function','Falta el reproductor de audio.');
+ // Long-term spectrum of the song, before any EQ, collected while it plays:
+ // it lets the caller match the loudness of the curves for THIS song.
+ let analyser=null,bins=null,power=null,frames=0;
+ function resetSpectrum(){power=Array.isArray(spectrumHz)?spectrumHz.map(()=>0):null;frames=0;}
+ resetSpectrum();
+ function sampleSpectrum(){
+  if(!analyser||!power||state!=='playing')return;
+  analyser.getFloatFrequencyData(bins);
+  const binHz=ctx.sampleRate/analyser.fftSize;
+  let any=false;
+  const next=power.map((sum,i)=>{
+   // One band: from halfway to the previous centre to halfway to the next.
+   const hz=spectrumHz[i],step=i?spectrumHz[i]/spectrumHz[i-1]:spectrumHz[1]/spectrumHz[0],edge=Math.sqrt(step);
+   const from=Math.max(1,Math.round(hz/edge/binHz)),to=Math.max(from+1,Math.round(hz*edge/binHz));
+   let p=0;
+   for(let k=from;k<to&&k<bins.length;k++)if(Number.isFinite(bins[k]))p+=10**(bins[k]/10);
+   // Narrow bass bands share a bin: keep the density, not the whole bin.
+   p*=(hz*edge-hz/edge)/binHz/(to-from);
+   if(p>1e-10)any=true;
+   return sum+p;
+  });
+  if(any){power=next;if(++frames===HEAR3_PREVIEW_MIN_FRAMES)onSpectrum?.();}
+ }
+ audio.addEventListener?.('timeupdate',sampleSpectrum);
  let url=null,ctx=null,pre=null,filters=[],plan=null,rows=null,bypass=false,state='empty',disposed=false,sharedPre=null,playRequest=0;
  const withSharedPre=p=>finite(sharedPre)&&sharedPre<p.preGainDb?Object.freeze({...p,preGainDb:sharedPre}):p;
  const dbToGain=db=>10**(db/20);
@@ -124,6 +155,12 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   const source=ctx.createMediaElementSource(audio);
   pre=ctx.createGain();
   source.connect(pre);
+  if(power&&typeof ctx.createAnalyser==='function'){
+   analyser=ctx.createAnalyser();
+   analyser.fftSize=8192;analyser.smoothingTimeConstant=0;
+   bins=new Float32Array(analyser.frequencyBinCount);
+   source.connect(analyser);
+  }
   const chain=(input,list,output,outIndex=0,inIndex=0)=>{
    let node=input,first=true;
    for(let i=0;i<list.length;i++){
@@ -154,14 +191,14 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   loadFile(file){
    check(!disposed,'Vista previa cerrada.');
    check(isHear3PreviewAudioFile(file),'Elige un archivo de audio de hasta 200 MB.');
-   playRequest++;audio.pause();
+   playRequest++;audio.pause();resetSpectrum();
    if(url)env.URL.revokeObjectURL(url);
    url=env.URL.createObjectURL(file);
    audio.src=url;audio.preload='metadata';
    state='ready';
   },
-  // preGainDb (optional): a lower shared pre-gain, so several curves can be
-  // compared at the same digital level. Never raises the planned pre-gain.
+  // preGainDb (optional): a lower pre-gain, so several curves can be compared
+  // at the same loudness. Never raises the planned (peak-safe) pre-gain.
   setEq(nextRows,{preGainDb}={}){
    check(Array.isArray(nextRows),'Curva inválida.');
    const candidate=nextRows.map(r=>({channel:r.channel??'joint',frequencyHz:r.frequencyHz,gainDb:r.gainDb}));
@@ -170,12 +207,15 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
    if(ctx&&signature(nextPlan)!==layout){
     // Different band layout: rebuild on the next explicit play.
     audio.pause();state=url?'ready':'empty';
-    void ctx.close?.();ctx=null;filters=[];pre=null;
+    void ctx.close?.();ctx=null;filters=[];pre=null;analyser=null;
    }
    rows=candidate;plan=nextPlan;
    applyGains();
    return plan;
   },
+  /** Song power per band, once about two seconds were heard; otherwise null. */
+  getSongPower:()=>frames>=HEAR3_PREVIEW_MIN_FRAMES?power.slice():null,
+  setLoop(value){audio.loop=value===true;},
   setBypass(value){bypass=value===true;applyGains();return bypass;},
   async play({userInitiated=false}={}){
    check(userInitiated===true,'La vista previa solo suena después de pulsar Reproducir.');
