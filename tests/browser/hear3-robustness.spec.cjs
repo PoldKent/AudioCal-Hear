@@ -202,6 +202,8 @@ test('hold test: the Stop button works from the keyboard',async({page})=>{
  await toHold(page);
  await runEar(page);
  await page.getByTestId('focus-hold-stop').focus();
+ // Also while a finger holds the pad: the key belongs to the focused button.
+ await expect(page.getByTestId('focus-hold-pad')).toHaveClass(/is-held/);
  await page.keyboard.press('Space');
  await expect(page.getByTestId('focus-ready')).toBeVisible();
 });
@@ -266,4 +268,33 @@ test('improving a result with tones survives a reload in the middle',async({page
  const kept=await page.evaluate(()=>JSON.parse(localStorage.getItem('hear3:finished-test:v1')));
  expect(kept.session.ears.left.length).toBe(5);
  expect(kept.crossRefine).toBeUndefined();
+});
+
+test('the space bar holds the pad in the sweep and in the hold test',async({page})=>{
+ await fakeAudio(page);
+ await page.goto('/');
+ await page.getByTestId('focus-begin').click();
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ const sweepPad=page.getByTestId('focus-sweep-pad');
+ await expect(sweepPad).toBeVisible();
+ await page.waitForTimeout(100);
+ await page.keyboard.down('Space');
+ await expect(sweepPad).toHaveAttribute('aria-pressed','true');
+ await page.waitForTimeout(50);
+ await page.keyboard.up('Space');
+ await expect(sweepPad).toHaveAttribute('aria-pressed','false');
+ // The same key on «Detener» stops the sweep instead.
+ await page.locator('#sweep-stop').focus();
+ await page.keyboard.press('Space');
+ await expect(page.getByTestId('focus-ready')).toBeVisible();
+ await page.getByTestId('focus-test-type').selectOption('hold');
+ await page.getByTestId('focus-volume').check();
+ await page.getByTestId('focus-confirm').click();
+ await runEar(page);
+ const pad=page.getByTestId('focus-hold-pad');
+ await page.keyboard.down('Space');
+ await expect(pad).toHaveAttribute('aria-pressed','true');
+ await page.keyboard.up('Space');
+ await expect(pad).toHaveAttribute('aria-pressed','false');
 });

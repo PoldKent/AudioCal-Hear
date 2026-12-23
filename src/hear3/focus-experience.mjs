@@ -2646,6 +2646,9 @@ export function mountHearFocus({doc=document,env=window}={}){
   render();
  });
  // Space and Enter belong to a focused button; the pads use them elsewhere.
+ // keyHolding: this hold began with the keyboard, so only its key-up ends it
+ // (a key-up on «Detener» while a finger holds the pad must reach the button).
+ let keyHolding=false;
  const onOtherControl=(event,padNode)=>{
   const control=event.target?.closest?.('button,summary,a,input,select,textarea');
   return Boolean(control)&&control!==padNode;
@@ -2670,10 +2673,10 @@ export function mountHearFocus({doc=document,env=window}={}){
  sweepPad.addEventListener('contextmenu',event=>event.preventDefault());
  const sweepKey=event=>{
   if(view!=='sweep'||event.key!==' ')return;
-  if(event.type==='keydown'&&onOtherControl(event,sweepPad))return;
-  if(event.type==='keyup'&&!sweepHeld)return;
+  if(event.type==='keydown'&&onOtherControl(event,sweepPad)){keyHolding=false;return;}
+  if(event.type==='keyup'&&!keyHolding)return;
   event.preventDefault();
-  if(event.type==='keydown'){if(!event.repeat)sweepHold(true);}else sweepHold(false);
+  if(event.type==='keydown'){if(!event.repeat){keyHolding=true;sweepHold(true);}}else{keyHolding=false;sweepHold(false);}
  };
  doc.addEventListener('keydown',sweepKey);doc.addEventListener('keyup',sweepKey);
  // Switching windows while holding: the key-up never arrives, so let go.
@@ -2754,10 +2757,10 @@ export function mountHearFocus({doc=document,env=window}={}){
   }
   if(hold?.fineState)return;
   if(view!=='hold'||!hold?.timer||(event.key!==' '&&event.key!=='Enter'))return;
-  if(event.type==='keydown'&&onOtherControl(event,pad))return;
-  if(event.type==='keyup'&&!hold.pressed)return;
+  if(event.type==='keydown'&&onOtherControl(event,pad)){keyHolding=false;return;}
+  if(event.type==='keyup'&&!keyHolding)return;
   event.preventDefault();
-  if(event.type==='keydown'){if(!event.repeat)setHoldPressed(true);}else setHoldPressed(false);
+  if(event.type==='keydown'){if(!event.repeat){keyHolding=true;setHoldPressed(true);}}else{keyHolding=false;setHoldPressed(false);}
  };
  doc.addEventListener('keydown',holdKey);doc.addEventListener('keyup',holdKey);
  env.addEventListener?.('blur',()=>{if(view==='hold'&&hold?.timer)holdAction(()=>abortHold('interrupted'));});
