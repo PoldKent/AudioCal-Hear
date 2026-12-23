@@ -20,7 +20,7 @@
  * and never applied automatically.
  */
 import {mergeHear3RetestBand} from './retest-control.mjs';
-import {estimateHear3Threshold,estimateHear3FalseYesRate} from './threshold-estimator.mjs';
+import {estimateHear3Threshold,estimateHear3FalseYesRate,HEAR3_THRESHOLD_MODEL} from './threshold-estimator.mjs';
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const half=n=>Math.round(n*2)/2;
@@ -129,9 +129,11 @@ function readEar(ear,deviceCorrectionDb=null){
   if(e.kind==='estimate'){
    kind='bracket';thresholdDbfs=e.thresholdDbfs-device;width=2*e.sdDbfs;
   }else if(e.kind==='floor'){
-   kind='floor';thresholdDbfs=range.minDbfs;      // real threshold is at or below
+   // The device part is removed from the bounds too, exactly like from a
+   // measured threshold: the factory correction is added back later.
+   kind='floor';thresholdDbfs=range.minDbfs-device;      // real threshold is at or below
   }else if(e.kind==='ceiling'){
-   kind='ceiling';thresholdDbfs=range.maxDbfs;    // real threshold is above
+   kind='ceiling';thresholdDbfs=range.maxDbfs-device;    // real threshold is above
   }
   return {bandId:band.id,frequencyHz:band.frequencyHz,kind,thresholdDbfs,width,
    sdDbfs:e.kind==='estimate'?e.sdDbfs:null,
@@ -180,11 +182,14 @@ function readHoldEar(ear,deviceCorrectionDb=null){
   check(finite(device),'Corrección del auricular inválida.');
   let kind='inconclusive',thresholdDbfs=null,width=null,sd=null;
   if(r.kind==='estimate'){
-   check(finite(r.thresholdDbfs)&&r.thresholdDbfs>=range.minDbfs-1&&r.thresholdDbfs<=range.maxDbfs+1,'Umbral fuera de rango.');
+   // A tone-test estimate at the very edge can lie a little outside what
+   // was played (the estimator's own margin): valid, as in readEar.
+   const margin=HEAR3_THRESHOLD_MODEL.marginDb;
+   check(finite(r.thresholdDbfs)&&r.thresholdDbfs>=range.minDbfs-margin&&r.thresholdDbfs<=range.maxDbfs+margin,'Umbral fuera de rango.');
    sd=Math.max(HEAR3_HOLD_MIN_SD_DB,2*(finite(r.seDbfs)?r.seDbfs:HEAR3_HOLD_MIN_SD_DB));
    kind='bracket';thresholdDbfs=r.thresholdDbfs-device;width=2*sd;
-  }else if(r.kind==='floor'){kind='floor';thresholdDbfs=range.minDbfs;}
-  else if(r.kind==='ceiling'){kind='ceiling';thresholdDbfs=range.maxDbfs;}
+  }else if(r.kind==='floor'){kind='floor';thresholdDbfs=range.minDbfs-device;}
+  else if(r.kind==='ceiling'){kind='ceiling';thresholdDbfs=range.maxDbfs-device;}
   return {bandId:'hold-'+i,frequencyHz:r.frequencyHz,kind,thresholdDbfs,width,sdDbfs:sd,
    reference:hear3NormalThresholdDb(r.frequencyHz),observations:r.kind==='estimate'?Math.max(4,r.turns??4):1};
  });

@@ -15,7 +15,7 @@
  * then shifted so the ear's best-heard quarter is 0 dB. Positive = that zone
  * needs more level than the best zones of the same ear. Not an audiogram.
  */
-import {hear3NormalThresholdDb} from './reference-hearing-eq.mjs';
+import {hear3NormalThresholdDb,HEAR3_REFERENCE_BOOST_RATIO} from './reference-hearing-eq.mjs';
 import {hear3CurveFromTurns} from './hold-tracker.mjs';
 import {hear3SmoothCurveAt} from './test-frequency-plan.mjs';
 
@@ -150,7 +150,7 @@ export function hear3MapSvg(map,labels={}){
  * - disagreeDb: map and test differ this much → suggest improving.
  */
 export const HEAR3_MAP_EQ=Object.freeze({combineSdDb:3,widthOctaves:1/3,minTurns:2,detailMinDb:3,disagreeDb:6,
- boostRatio:0.6,cutRatio:0.5});
+ cutRatio:0.5});
 const inMapRange=f=>f>=HEAR3_MAP_LIMITS.minHz&&f<=HEAR3_MAP_LIMITS.maxHz;
 /** Map thresholds (dBFS) at the test frequencies inside 200 Hz–10 kHz. */
 export function hear3MapThresholdsAt(turns,frequencies,{widthOctaves=HEAR3_MAP_EQ.widthOctaves,
@@ -201,9 +201,12 @@ const half=x=>Math.round(x*2)/2;
  * Equalizer bands BETWEEN test frequencies get the map detail, with the
  * same partial compensation as measured bands and at most half the boost
  * limit. Bands at a test frequency, or outside the tested span, unchanged.
- * curves: {left|right|joint: map curve}; measured: {channel: test Hz}.
+ * curves: {left|right|joint: map curve}; measured: {channel: test Hz};
+ * boostRatio: the one used for the measured bands (45 % or 60 %).
  */
-export function addHear3MapDetail({rows,curves,measured,limits,minDb=HEAR3_MAP_EQ.detailMinDb}={}){
+export function addHear3MapDetail({rows,curves,measured,limits,minDb=HEAR3_MAP_EQ.detailMinDb,
+ boostRatio=HEAR3_REFERENCE_BOOST_RATIO}={}){
+ check(finite(boostRatio)&&boostRatio>0&&boostRatio<=1,'Proporción de compensación inválida.');
  check(Array.isArray(rows)&&limits&&finite(limits.boostDb)&&finite(limits.cutDb),'Resultado inválido.');
  const cap=limits.boostDb/2;
  return Object.freeze(rows.map(row=>{
@@ -212,7 +215,7 @@ export function addHear3MapDetail({rows,curves,measured,limits,minDb=HEAR3_MAP_E
   if(!curve||row.source!=='interpolated')return row;
   const detail=hear3MapDetailDb(curve,measured?.[channel]??[],row.frequencyHz);
   if(detail===null||Math.abs(detail)<minDb)return row;
-  const add=Math.max(-cap,Math.min(cap,detail*(detail>0?HEAR3_MAP_EQ.boostRatio:HEAR3_MAP_EQ.cutRatio)));
+  const add=Math.max(-cap,Math.min(cap,detail*(detail>0?boostRatio:HEAR3_MAP_EQ.cutRatio)));
   let gainDb=half(Math.max(-limits.cutDb,Math.min(limits.boostDb,row.gainDb+add)));
   if(Object.is(gainDb,-0))gainDb=0;
   return Object.freeze({...row,gainDb,source:'interpolated-map-detail',mapDetailDb:Math.round(detail*10)/10});

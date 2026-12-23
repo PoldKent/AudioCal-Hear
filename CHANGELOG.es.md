@@ -2,6 +2,34 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## 2026-12-23 — Revisión profunda: cálculo, datos y audio
+
+**Resultado**
+- Con una frecuencia justo en el límite de lo reproducible y respuestas contradictorias, la prueba de tonos con mapa podía terminar sin mostrar el resultado. Ya no ocurre.
+- La corrección de fábrica del auricular se descontaba en las frecuencias medidas, pero no en las oídas al nivel mínimo ni en las no oídas. Ahora se trata igual en todas.
+- El detalle del mapa se compensaba siempre al 60 %. Ahora usa la misma proporción que el resto: 45 %, o 60 % a volumen bajo.
+- Si nadie aprieta durante el barrido inicial, no se toma como «no lo oigo».
+
+**La prueba ya no se pierde**
+- Al recargar durante el mapa o en el resultado, «Ver mi último resultado» lo abre de nuevo. También se conserva a mitad de «Mejorar este resultado».
+- «Mantener apretado» se pausa al detenerla o al interrumpirse, y continúa con las frecuencias que faltan. Antes se empezaba de cero.
+- Las marcas del barrido se conservan si recargas a mitad de los tonos.
+- «Prueba nueva» pregunta antes de descartar un resultado sin guardar.
+
+**Audio**
+- Abrir «Mis EQ» durante el barrido o un tono dejaba el sonido encendido. Ahora se detiene.
+- «Mantener apretado» se detiene si se desconecta el auricular, cambia la salida o el sistema interrumpe el audio.
+- «Detener» responde siempre, también con el teclado y mientras el sonido está empezando. Los tonos de la medición de parlantes se pueden detener.
+- Una canción detenida justo al empezar ya no puede sonar después.
+
+**Pantalla**
+- Un EQ guardado mostraba la corrección y la línea del auricular del resultado anterior.
+- Al repetir una prueba a −12 dBFS se podía cambiar el nivel y quedar sin poder continuar.
+- El mapa muestra el nombre del auricular.
+- La medición de parlantes no se aplica al auto, ni al revés.
+- Los micrófonos USB ya no se confunden con el micrófono propio del equipo.
+- Preguntas y errores en los 8 idiomas (varios salían solo en español o en inglés técnico).
+
 ## 2026-12-09 — Depuración del código
 
 - Se quitó código que ya no se usaba: funciones y estilos de pantallas antiguas (resultado en etapas, mapa como prueba aparte, botones sí/no del barrido, almohadilla de ajuste fino separada) y 21 textos sin uso en los 8 idiomas.

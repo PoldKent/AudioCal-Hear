@@ -1,20 +1,19 @@
 # AudioCal Hear — Auditoría vigente del repositorio
 
-[English](AUDIT.md) · **Español** · 26/11/2026
+[English](AUDIT.md) · **Español** · 23/12/2026
 
-Base: [commit publicado e5bdc69](https://github.com/PoldKent/AudioCal-Hear/commit/e5bdc69d8ee537e891dcc79de839c511931c0963). Revisión de fuentes, documentación y navegador simulado, no prueba de penetración independiente, certificación WCAG ni calibración acústica.
+Revisión completa del código, la documentación y el recorrido en navegadores con audio simulado, sobre la versión del 09/12/2026 (#144). No es una prueba de penetración independiente, una certificación WCAG ni una calibración acústica.
 
 | Área | Hallazgo / acción |
 |---|---|
-| Publicación | [Despliegue Pages](https://github.com/PoldKent/AudioCal-Hear/actions/runs/45869971878) exitoso; #105 y #106 fusionadas, sin PR abiertas en la comprobación inicial |
-| Navegadores | Escritorio 21:9 (240 aprobadas), escritorio 4:3 y Android aprobados; iPhone aprobado al revisar. [Matriz](https://github.com/PoldKent/AudioCal-Hear/actions/runs/45869972411) |
-| Documentación | README y guía de desarrollo distinguen la web modular Hear 3 del respaldo histórico Hear 2. Las descripciones históricas siguen accesibles. |
-| Apoyo | Guía bilingüe, metadatos de financiación de GitHub y enlaces traducidos en Ayuda; datos de depósito exactos de [Stickers Sonoros](https://github.com/PoldKent/stickers-sonoros/blob/main/SUPPORT.md). Sin pago ni transferencia automática. |
-| Privacidad | Borrado delimitado, limpieza de imagen en BFCache, diario de restauración y registros separados del EQ original/manual; sin borrado indiscriminado. |
-| Sin conexión | Manifiesto estático y versión de caché sincronizada; sin guardar datos personales ni enlaces externos de apoyo. |
-| Pendientes | Examen técnico, historial y editor guardado parcialmente traducidos; equivalencias por modelo y síntesis por canales sin evidencia suficiente. Sin certificación acústica ni de accesibilidad independiente. |
+| Cálculo | La corrección del auricular ahora también se descuenta en las frecuencias oídas al mínimo o no oídas. El detalle del mapa usa la misma compensación (45 % o 60 %) que las bandas medidas. |
+| Datos de la prueba | Recargar durante el mapa o en el resultado ya no pierde la prueba. «Mantener apretado» se pausa y continúa. |
+| Audio | Ningún sonido sigue al cambiar de pantalla. La prueba «mantener apretado» se detiene si cambia la salida o el sistema interrumpe el audio. |
+| Idiomas | Avisos, preguntas y errores que ve el usuario en los 8 idiomas. |
+| Pruebas | Pruebas unitarias, 4 configuraciones de navegador y recorridos de acciones al azar. [Actions](https://github.com/PoldKent/AudioCal-Hear/actions) |
+| Pendientes | Validación con personas y equipos reales. `focus-experience.mjs` concentra casi toda la interfaz en una función muy larga. Sin certificación acústica ni de accesibilidad independiente. |
 
-La revisión nueva de colaboración/documentación requiere sus propios resultados de CI: [Actions](https://github.com/PoldKent/AudioCal-Hear/actions) e [incidencia #90](https://github.com/PoldKent/AudioCal-Hear/issues/90). La aceptación del hardware está registrada en #96; se mantiene `stableReleaseClaim:false`. No se deduce exactitud clínica, SPL real ni compatibilidad universal.
+Se mantiene `stableReleaseClaim:false`. No se deduce exactitud clínica, SPL real ni compatibilidad universal.
 
 ## Auditoría histórica (30/10/2026)
 

@@ -14,19 +14,18 @@ Herramienta web gratuita y experimental de escucha y personalización de EQ para
 
 1. **Prepara** en pantallas cortas: tu equipo (auriculares, parlantes o auto detenido), las bandas de tu ecualizador (4 a 31, o frecuencias propias), el modelo de auriculares si quieres quitar su sonido de fábrica, el tipo de prueba y un volumen bajo, cómodo y fijo. Nunca subas el volumen para perseguir un tono inaudible.
 2. **Haz la prueba**, oído por oído:
-   - Barrido inicial de 20 segundos: mantén apretado mientras lo oigas.
-   - Prueba principal, a elegir: **tonos** (respondes lo escucho, no lo escucho, no estoy seguro o demasiado fuerte) o **mantener apretado** mientras escuches, con ajuste fino opcional en el mismo botón.
-   - Al final, el **mapa continuo**: un barrido que sigue tu curva medida y encuentra detalle entre frecuencias.
-   - Todo lo que respondes suma al resultado. Puedes detener el sonido en cualquier momento.
+   - Eliges una de dos pruebas. **Tonos:** empieza con un barrido de 20 segundos (mantén apretado mientras lo oigas) y después respondes a cada tono: lo escucho, no lo escucho, no estoy seguro o demasiado fuerte. **Mantener apretado:** aprietas mientras escuches el tono, con ajuste fino opcional en el mismo botón.
+   - Al final de cualquiera de las dos, el **mapa continuo**: un barrido que sigue tu curva medida y encuentra detalle entre frecuencias.
+   - Todo lo que respondes suma al resultado. Puedes detener el sonido en cualquier momento: la prueba queda en pausa y continúa donde estaba.
 3. **Revisa tu resultado** en una sola pantalla: «Aplícalo» arriba, la corrección del equipo, el ecualizador con ambos oídos en un gráfico editable (con deshacer y restablecer), escucharlo con una canción tuya comparando sin EQ / solo el auricular / solo tu audición / EQ completo, y el mapa.
 4. **Aplícalo** a mano en tu ecualizador con la guía banda por banda. Si tu ecualizador tiene un solo ajuste para ambos oídos, usa el promedio.
-5. Si quieres, **guárdalo** en «Mis EQ» o **mejóralo** repitiendo solo las frecuencias con más margen.
+5. Si quieres, **guárdalo** en «Mis EQ» o **mejóralo** repitiendo solo las frecuencias con más margen. Si cierras la página, «Ver mi último resultado» lo vuelve a abrir.
 
 ## Funciones actuales
 
 | Área | Hear 3 |
 |---|---|
-| Prueba | Barrido inicial, tonos o «mantener apretado» con ajuste fino, mapa continuo; controles silenciosos, repetición de 1 kHz, vigilancia de ruido |
+| Prueba | Tonos (con barrido inicial) o «mantener apretado» con ajuste fino, mapa continuo; controles silenciosos, repetición de 1 kHz, vigilancia de ruido |
 | EQ | Comparación con un oído normal (ISO 226, estilo HearID), compensa el 45 % de lo que se oye peor (60 % a volumen bajo), corrección de fábrica del auricular si se conoce, editable |
 | Equipos | Auriculares (modelos de OPRA y mediciones con permiso, o modelos propios), parlantes y auto medidos con el micrófono |
 | Datos | «Mis EQ»: hasta 50 curvas con nombre en este navegador; «Borrar mis datos» elimina solo lo de Hear |

@@ -2,6 +2,34 @@
 
 **English** | [Español](CHANGELOG.es.md)
 
+## 2026-12-23 — Deep review: calculation, data and audio
+
+**Result**
+- With a frequency right at the edge of what can be played and contradictory answers, the tone test with the map could end without showing the result. It no longer happens.
+- The headphone's factory correction was removed at measured frequencies, but not at those heard at the quietest level or not heard at all. Now all are treated alike.
+- Map detail was always compensated at 60 %. It now uses the same ratio as the rest: 45 %, or 60 % at low volume.
+- If nobody presses during the opening sweep, it is not taken as "not heard".
+
+**The test is no longer lost**
+- After reloading during the map or on the result, “See my last result” opens it again. It is also kept halfway through “Improve this result”.
+- The hold test pauses when stopped or interrupted, and continues with the remaining frequencies. Before, it started over.
+- Sweep marks are kept if you reload halfway through the tones.
+- “New test” asks before discarding an unsaved result.
+
+**Audio**
+- Opening “My EQs” during the sweep or a tone left the sound on. It now stops.
+- The hold test stops if the headphones are unplugged, the output changes or the system interrupts the audio.
+- Stop always responds, also from the keyboard and while the sound is starting. The speaker measurement tones can be stopped.
+- A song stopped just as it starts can no longer play later.
+
+**Screen**
+- A saved EQ showed the correction and headphone line of the previous result.
+- When repeating a test at −12 dBFS the level could be changed, leaving no way to continue.
+- The map shows the headphone's name.
+- A speaker measurement is not applied to the car, or the other way round.
+- USB microphones are no longer mistaken for the device's own microphone.
+- Questions and errors in the 8 languages (several appeared only in Spanish or in technical English).
+
 ## 2026-12-09 — Code clean-up
 
 - Removed code no longer used: functions and styles of old screens (result in stages, the map as a separate test, the sweep's yes/no buttons, the separate fine-adjustment pad) and 21 unused texts in the 8 languages.

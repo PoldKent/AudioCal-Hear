@@ -216,6 +216,7 @@ test('a hold result can be improved with yes/no tones (the type chosen on the re
  await expect(page.getByTestId('focus-improve')).toBeVisible();
  // The temporary tone test was removed from storage.
  await expect.poll(()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('hear3:adaptive-progress')).length)).toBe(0);
+ page.once('dialog',d=>d.accept());      // an unsaved result asks first
  await page.getByTestId('focus-new-test').click();
  await expect(page.getByTestId('focus-ready')).toBeVisible();
  await expect(page.getByTestId('focus-confirm')).not.toContainText('Continuar');

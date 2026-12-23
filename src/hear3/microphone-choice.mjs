@@ -7,8 +7,10 @@
  * lets the user pick another one. Browsers only reveal microphone names after
  * the first permission, so the first open may use the default one.
  */
-const BLUETOOTH=/bluetooth|\bbt\b|hands[- ]?free|manos libres|headset|auricular|airpods|buds|\bcar\b|carplay|android auto|sco|hfp/i;
-const BUILT_IN=/built[- ]?in|internal|interno|integrad|speakerphone|phone|tel[eé]fono|bottom|front|back|inferior|del dispositivo|microphone array|matriz/i;
+const BLUETOOTH=/bluetooth|\bbt\b|hands[- ]?free|manos libres|headset|auricular|airpods|buds|\bcar\b|carplay|android auto|\bsco\b|hfp/i;
+// "phone" only as a whole word (or iPhone): "Microphone (USB…)" and
+// "Headphones" contain it too, and they are not the device's own microphone.
+const BUILT_IN=/built[- ]?in|internal|interno|integrad|speakerphone|\biphone|\bphone\b|tel[eé]fono|bottom|front|back|inferior|del dispositivo|microphone array|matriz/i;
 export const HEAR3_MICROPHONE_KEY='hear3:microphone:v1';
 
 export function classifyHear3Microphone(label=''){

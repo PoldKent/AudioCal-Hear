@@ -99,7 +99,7 @@ export function isHear3PreviewAudioFile(file){
  */
 export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
  check(audio&&typeof audio.play==='function','Falta el reproductor de audio.');
- let url=null,ctx=null,pre=null,filters=[],plan=null,rows=null,bypass=false,state='empty',disposed=false,sharedPre=null;
+ let url=null,ctx=null,pre=null,filters=[],plan=null,rows=null,bypass=false,state='empty',disposed=false,sharedPre=null,playRequest=0;
  const withSharedPre=p=>finite(sharedPre)&&sharedPre<p.preGainDb?Object.freeze({...p,preGainDb:sharedPre}):p;
  const dbToGain=db=>10**(db/20);
  function applyGains(){
@@ -154,7 +154,7 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   loadFile(file){
    check(!disposed,'Vista previa cerrada.');
    check(isHear3PreviewAudioFile(file),'Elige un archivo de audio de hasta 200 MB.');
-   audio.pause();
+   playRequest++;audio.pause();
    if(url)env.URL.revokeObjectURL(url);
    url=env.URL.createObjectURL(file);
    audio.src=url;audio.preload='metadata';
@@ -180,14 +180,20 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
   async play({userInitiated=false}={}){
    check(userInitiated===true,'La vista previa solo suena después de pulsar Reproducir.');
    check(!disposed&&url&&rows,'Primero elige una canción.');
+   // Stopped (or the result closed) while the audio was still starting:
+   // the song must not begin later, over another screen or a test.
+   const request=++playRequest;
    if(!ctx)wire();
    await ctx.resume?.();
+   if(request!==playRequest)return false;
    await audio.play();
+   if(request!==playRequest){audio.pause();return false;}
    state='playing';
+   return true;
   },
-  pause(){audio.pause();if(state==='playing')state='paused';},
+  pause(){playRequest++;audio.pause();if(state==='playing')state='paused';},
   stop(){
-   audio.pause();
+   playRequest++;audio.pause();
    try{audio.currentTime=0;}catch{}
    if(state==='playing'||state==='paused')state='ready';
   },
@@ -195,7 +201,7 @@ export function createHear3EqPreviewPlayer({env=globalThis,audio}={}){
    modelledPeakDb:plan?.modelledPeakDb??null}),
   async dispose(){
    if(disposed)return;
-   disposed=true;audio.pause();
+   disposed=true;playRequest++;audio.pause();
    if(url)env.URL.revokeObjectURL(url);
    url=null;audio.removeAttribute?.('src');state='empty';
    await ctx?.close?.();ctx=null;
